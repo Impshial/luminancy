@@ -1,5 +1,19 @@
 plugins {
+    id 'maven-publish'
     id 'net.minecraftforge.gradle' version "${forgegradle_version}"
+}
+
+publishing {
+    publications {
+        luminancy(MavenPublication) {
+            artifactId = mod_id
+            artifact tasks.jar
+        }
+    }
+}
+
+tasks.withType(PublishToMavenLocal).configureEach {
+    dependsOn 'reobfJar'
 }
 
 version = mod_version
@@ -8,6 +22,7 @@ base.archivesName = mod_id
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 minecraft {
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
     mappings channel: mapping_channel, version: minecraft_version
     runs {
         configureEach {

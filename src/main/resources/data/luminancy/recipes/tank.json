@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GGG",
+    "GEG",
+    "GGG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "E": {
+      "item": "luminancy:empty_core"
+    }
+  },
+  "result": {
+    "item": "luminancy:tank",
+    "count": 1
+  }
+}

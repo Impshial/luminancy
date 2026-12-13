@@ -1,0 +1,30 @@
+package dev.luminancy;
+
+import java.util.Objects;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Optional access checks and notifications. Vanilla interaction checks apply independently. */
+public class LuminaHooks {
+  private static LuminaHooks current = new LuminaHooks();
+
+  public static void install(LuminaHooks hooks) {
+    current = Objects.requireNonNull(hooks);
+  }
+
+  public static LuminaHooks get() { return current; }
+
+  public UUID owner(ServerLevel level, UUID donor) { return donor; }
+  public boolean canProcess(ServerLevel level, BlockPos pos, UUID player) { return true; }
+  public boolean canDraw(ServerLevel level, BlockPos pos, UUID owner) { return true; }
+  public boolean structure(ServerLevel level, BlockPos pos) { return false; }
+  public boolean packingTool(ItemStack stack) { return false; }
+  public void placed(ServerLevel level, BlockPos pos, boolean grown) {}
+  public void removed(ServerLevel level, BlockPos pos, BlockState before) {}
+  public void harvested(ServerPlayer player) {}
+  public void infused(ServerPlayer player) {}
+}

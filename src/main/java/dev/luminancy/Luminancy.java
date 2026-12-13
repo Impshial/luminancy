@@ -1,15 +1,119 @@
 package dev.luminancy;
 
 import com.mojang.logging.LogUtils;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.crafting.CraftingHelper;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.registries.*;
 
 @Mod(Luminancy.MOD_ID)
 public final class Luminancy {
-    public static final String MOD_ID = "luminancy";
+  public static final String MOD_ID = "luminancy";
 
-    public Luminancy(FMLJavaModLoadingContext context) {
-        var info = context.getContainer().getModInfo();
-        LogUtils.getLogger().info("Loaded {} ({}) {}", info.getDisplayName(), info.getModId(), info.getVersion());
-    }
+  public static ResourceLocation id(String path) {
+    return new ResourceLocation(MOD_ID, path);
+  }
+
+  public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>>
+      FEATURES = DeferredRegister.create(ForgeRegistries.FEATURES, MOD_ID);
+  public static final RegistryObject<LumiteFeature> LUMITE_FEATURE =
+      FEATURES.register("lumite", LumiteFeature::new);
+  public static final DeferredRegister<Block> BLOCKS =
+      DeferredRegister.create(ForgeRegistries.BLOCKS, MOD_ID);
+  public static final DeferredRegister<Item> ITEMS =
+      DeferredRegister.create(ForgeRegistries.ITEMS, MOD_ID);
+  public static final DeferredRegister<EntityType<?>> ENTITIES =
+      DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MOD_ID);
+  public static final DeferredRegister<BlockEntityType<?>> BES =
+      DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, MOD_ID);
+  public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
+      DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, MOD_ID);
+  public static final DeferredRegister<CreativeModeTab> TABS =
+      DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
+  public static final RegistryObject<Block> INFUSER =
+      BLOCKS.register("infusing_pedestal", InfuserBlock::new);
+  public static final RegistryObject<BlockEntityType<Infuser>> INFUSER_BE =
+      BES.register(
+          "infuser", () -> BlockEntityType.Builder.of(Infuser::new, INFUSER.get()).build(null));
+  public static final RegistryObject<Item> EMPTY_CORE =
+      ITEMS.register("empty_core", () -> new Item(new Item.Properties()));
+  public static final RegistryObject<Item> LUMINA_CORE =
+      ITEMS.register("lumina_core", () -> new Item(new Item.Properties()));
+  public static final RegistryObject<Block> LUMITE_ORE =
+      BLOCKS.register(
+          "lumite_ore",
+          () ->
+              new net.minecraft.world.level.block.DropExperienceBlock(
+                  net.minecraft.world.level.block.state.BlockBehaviour.Properties.copy(
+                          net.minecraft.world.level.block.Blocks.IRON_ORE)
+                      .lightLevel(s -> 0)));
+  public static final RegistryObject<Block> DEEPSLATE_LUMITE_ORE =
+      BLOCKS.register(
+          "deepslate_lumite_ore",
+          () ->
+              new net.minecraft.world.level.block.DropExperienceBlock(
+                  net.minecraft.world.level.block.state.BlockBehaviour.Properties.copy(
+                          net.minecraft.world.level.block.Blocks.DEEPSLATE_IRON_ORE)
+                      .lightLevel(s -> 0)));
+  public static final RegistryObject<Item> LUMITE_SHARD =
+      ITEMS.register("lumite_shard", LumiteShardItem::new);
+  public static final RegistryObject<Item> INFUSED_LUMITE =
+      ITEMS.register("infused_lumite_shard", () -> new Item(new Item.Properties()));
+  public static final RegistryObject<EntityType<LuminaOrb>> LUMINA_ORB =
+      ENTITIES.register(
+          "lumina_orb",
+          () ->
+              EntityType.Builder.<LuminaOrb>of(LuminaOrb::new, MobCategory.MISC)
+                  .sized(.5f, .5f)
+                  .clientTrackingRange(6)
+                  .updateInterval(20)
+                  .build("lumina_orb"));
+
+  public static final RegistryObject<Block> LANTERN =
+      BLOCKS.register("lumina_lantern", () -> new LanternBlock(BlockBehaviour.Properties.copy(Blocks.LANTERN)));
+
+  public Luminancy(FMLJavaModLoadingContext context) {
+    var info = context.getContainer().getModInfo();
+    LogUtils.getLogger().info("Loaded {} ({}) {}", info.getDisplayName(), info.getModId(), info.getVersion());
+    var bus = context.getModEventBus();
+    ITEMS.register("lumite_ore", () -> new BlockItem(LUMITE_ORE.get(), new Item.Properties()));
+    ITEMS.register(
+        "deepslate_lumite_ore",
+        () -> new BlockItem(DEEPSLATE_LUMITE_ORE.get(), new Item.Properties()));
+    ITEMS.register("infusing_pedestal", () -> new BlockItem(INFUSER.get(), new Item.Properties()));
+
+    ITEMS.register("lumina_lantern", () -> new BlockItem(LANTERN.get(), new Item.Properties()));
+    TABS.register("luminancy", () -> CreativeModeTab.builder()
+        .title(Component.translatable("itemGroup.luminancy"))
+        .icon(() -> new ItemStack(LUMINA_CORE.get()))
+        .displayItems((parameters, output) -> ITEMS.getEntries().forEach(item -> output.accept(item.get())))
+        .build());
+    net.minecraftforge.common.ForgeMod.enableMilkFluid();
+    Luminall.register(bus);
+    FEATURES.register(bus);
+    BLOCKS.register(bus);
+    ITEMS.register(bus);
+    ENTITIES.register(bus);
+    BES.register(bus);
+    SERIALIZERS.register(bus);
+    TABS.register(bus);
+    context.registerConfig(ModConfig.Type.SERVER, LuminaConfig.SPEC);
+    bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(
+        () -> CraftingHelper.register(id("empty_tank"), EmptyTankIngredient.SERIALIZER)));
+    MinecraftForge.EVENT_BUS.register(LuminaHarvest.class);
+    LuminaNetwork.init();
+  }
 }

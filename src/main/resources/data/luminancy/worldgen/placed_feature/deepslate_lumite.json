@@ -1,0 +1,8 @@
+{
+  "feature": "luminancy:deepslate_lumite",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

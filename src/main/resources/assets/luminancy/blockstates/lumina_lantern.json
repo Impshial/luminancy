@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "luminancy:block/lumina_lantern"
+    },
+    "hanging=true": {
+      "model": "luminancy:block/lumina_lantern_hanging"
+    }
+  }
+}

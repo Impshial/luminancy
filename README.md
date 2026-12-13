@@ -1,6 +1,19 @@
 # Luminancy
 
-Luminancy 0.1.0 is a Forge mod shell for Minecraft Java Edition 1.20.1 and Forge 47.4.10. It logs its version at startup. The package `dev.luminancy.client.lighting` is reserved for future client lighting work.
+Luminancy 0.2.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.22.0 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+
+## Getting started
+
+1. Mine Lumite in the Overworld with a stone pickaxe or better. Stone Lumite is most common at Y 16 and Deepslate Lumite at Y −32. Both drop raw Lumite Shards.
+2. Harvest natural vegetation or mature crops and collect the orbs. The Lumina bar tracks your balance, including thirds of a point.
+3. Craft an Infusing Pedestal. Place one raw shard on each corner you want to use. Stay within four blocks to donate your Lumina. Loaded Tanks and Collectors within eight blocks can supply Luminall. Each shard costs 50 Lumina. Right-click its corner to retrieve it. Partial charge stays on the shard.
+4. Surround an uncharged shard with four glass blocks to make an Empty Core. Surround that core with four infused shards to make a Lumina Core. To craft a Lumina Lantern, surround an infused shard with eight iron nuggets.
+
+## Collecting and storing Luminall
+
+One mB of Luminall equals one Lumina. Place a Lumina Drain over a Tank and stand on it to deposit your balance. An ordinary Tank holds 8,000 mB. Sneak and right-click it with both hands empty to pack it for transport. Breaking a Tank spills its contents.
+
+Craft a Lumina Collector with four stone, two infused shards and an empty Tank. Sneak with both hands empty while looking at it to see its range. Collectors share nearby sources. Finite plants and crops eventually die. A Collector holds 4,000 mB. Place a Tank on top or use a glass bottle on the Collector to fill a 250 mB serving.
 
 ## Build and run
 
@@ -11,7 +24,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.1.0.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.2.0.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+
+To build Automatons, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes the production JAR as `dev.luminancy:luminancy:0.2.0`. Build Automatons in its own checkout. Install the two JARs separately.
 
 ## Install and verify
 
@@ -23,4 +38,4 @@ On Windows, the installer requires Python 3.11 or newer to read Forge's TOML met
 
 It targets the existing CurseForge instance `%USERPROFILE%\curseforge\minecraft\Instances\Rackworks Tester`. Use `-InstanceDirectory 'C:\path\to\instance'` for another instance with the same Minecraft and Forge versions. The installer waits for the game to exit. It identifies older copies by mod ID, moves them to `.luminancy-backups` inside the instance, and verifies the installed JAR's SHA-256 against the build.
 
-Launch the instance from CurseForge. At the main menu, open **Mods** and search for **Luminancy**. Check that one entry reports version **0.1.0** and that the instance's fresh `logs/latest.log` contains `Loaded Luminancy (luminancy) 0.1.0`.
+If the instance includes Automatons, replace older standalone versions with 0.22.0 before launching. At the main menu, open **Mods** and search for **Luminancy**. Check that one entry reports **0.2.0** and that the instance's fresh `logs/latest.log` contains `Loaded Luminancy (luminancy) 0.2.0`.

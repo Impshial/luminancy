@@ -6,7 +6,7 @@ license="${mod_license}"
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
-description="Base module for Luminancy."
+description="Lumite ore, Lumina harvesting and infusion, Luminall storage, and Lumina Lanterns."
 
 [[dependencies.${mod_id}]]
 modId="forge"

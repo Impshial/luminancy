@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "GSG",
+    " G "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "S": {
+      "item": "luminancy:lumite_shard",
+      "type": "forge:nbt"
+    }
+  },
+  "result": {
+    "item": "luminancy:empty_core",
+    "count": 1
+  }
+}
