@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.2.1 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.22.0 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.2.2 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.22.0 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -28,9 +28,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.2.1.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.2.2.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.2.1`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.2.1`. Install the two JARs separately.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.2.2`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.2.2`. Install the two JARs separately.
 
 ## Install and verify
 
@@ -42,4 +42,4 @@ On Windows, the installer requires Python 3.11 or newer to read Forge's TOML met
 
 It targets the existing CurseForge instance `%USERPROFILE%\curseforge\minecraft\Instances\Rackworks Tester`. Use `-InstanceDirectory 'C:\path\to\instance'` for another instance with the same Minecraft and Forge versions. The installer waits for the game to exit. It identifies older copies by mod ID, moves them to `.luminancy-backups` inside the instance, and verifies the installed JAR's SHA-256 against the build.
 
-If the instance includes Automatons, replace older standalone versions with 0.22.0 before launching. At the main menu, open **Mods** and search for **Luminancy**. Check that one entry reports **0.2.1** and that the instance's fresh `logs/latest.log` contains `Loaded Luminancy (luminancy) 0.2.1`.
+If the instance includes Automatons, replace older standalone versions with 0.22.0 before launching. At the main menu, open **Mods** and search for **Luminancy**. Check that one entry reports **0.2.2** and that the instance's fresh `logs/latest.log` contains `Loaded Luminancy (luminancy) 0.2.2`.
