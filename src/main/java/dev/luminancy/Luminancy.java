@@ -45,6 +45,8 @@ public final class Luminancy {
       DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
   public static final RegistryObject<Block> INFUSER =
       BLOCKS.register("infusing_pedestal", InfuserBlock::new);
+  public static final RegistryObject<Block> PEDESTAL =
+      BLOCKS.register("pedestal", PedestalBlock::new);
   public static final RegistryObject<BlockEntityType<Infuser>> INFUSER_BE =
       BES.register(
           "infuser", () -> BlockEntityType.Builder.of(Infuser::new, INFUSER.get()).build(null));
@@ -94,6 +96,7 @@ public final class Luminancy {
         "deepslate_lumite_ore",
         () -> new BlockItem(DEEPSLATE_LUMITE_ORE.get(), new Item.Properties()));
     ITEMS.register("infusing_pedestal", () -> new BlockItem(INFUSER.get(), new Item.Properties()));
+    ITEMS.register("pedestal", () -> new BlockItem(PEDESTAL.get(), new Item.Properties()));
 
     ITEMS.register("lumina_lantern", () -> new BlockItem(LANTERN.get(), new Item.Properties()));
     TABS.register("luminancy", () -> CreativeModeTab.builder()
