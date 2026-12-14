@@ -184,20 +184,8 @@ public final class ReservoirBlock extends BaseEntityBlock {
 
   public static boolean pack(net.minecraft.server.level.ServerPlayer player, BlockPos pos) {
     var level = player.serverLevel();
-    if (!player.mayBuild()
-        || player.isSpectator()
-        || !level.mayInteract(player, pos)
-        || !(level.getBlockEntity(pos) instanceof Reservoir tank)
-        || tank.collector
-        || !LuminaHooks.get().canProcess(level, pos, player.getUUID()))
-      return false;
-    ItemStack packed = new ItemStack(tank.getBlockState().getBlock());
-    BlockItem.setBlockEntityData(packed, tank.getType(), tank.saveWithoutMetadata());
-    // Remove the BE first: this authorized move must bypass the normal spill path.
-    level.removeBlockEntity(pos);
-    level.removeBlock(pos, false);
-    popResource(level, pos, packed);
-    return true;
+    return level.getBlockEntity(pos) instanceof Reservoir tank && !tank.collector
+        && EquipmentPickup.pickUp(player, pos, false).consumesAction();
   }
 
   public static boolean pickupBottle(net.minecraft.server.level.ServerPlayer player, BlockPos pos, InteractionHand hand) {
@@ -253,7 +241,7 @@ public final class ReservoirBlock extends BaseEntityBlock {
         && !state.is(next.getBlock())
         && level instanceof net.minecraft.server.level.ServerLevel server
         && level.getBlockEntity(pos) instanceof Reservoir tank
-        && !tank.creative) {
+        && !tank.creative && !tank.beingPacked) {
       FluidSpill.queue(server, pos, tank.tank.getFluid().copy());
     }
     super.onRemove(state, level, pos, next, moving);

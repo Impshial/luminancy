@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.2.2 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.22.0 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.3.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.0 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -12,6 +12,14 @@ Luminancy 0.2.2 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 
 ## Luminancy Pedestal
 
 The Luminancy Pedestal is an empty, round platform. Get it from the Luminancy creative tab or with `/give @s luminancy:pedestal`. Use a pickaxe to recover it. Shard infusion uses the separate Infusing Pedestal.
+
+## Luminance Wand
+
+Craft a Luminance Wand Head using an Infused Lumite Shard, a Lumina Core, two gold ingots and three gold nuggets. In the crafting table, put the head at the upper right, a stick in the center, leather at the middle right and a gold ingot at the lower left.
+
+Sneak and right-click a Luminancy Pedestal, Infusing Pedestal, Tank, Collector, Drain or Lantern to pack it. The item goes into your inventory or drops at the block if your inventory is full. Fluid, bottles and shard progress travel with the equipment. The Creative Luminall Tank requires Creative mode. The wand is reusable and consumes no Lumina.
+
+Wrench is the standalone wand's only mode. Sneak-scroll moves through the hotbar. With Automatons 0.23.0 installed, sneak-scroll selects Assign, Protect, Revoke or Wrench.
 
 ## Collecting and storing Luminall
 
@@ -28,9 +36,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.2.2.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.3.0.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.2.2`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.2.2`. Install the two JARs separately.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.0`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.0`. Install the two JARs separately.
 
 ## Install and verify
 
@@ -42,4 +50,4 @@ On Windows, the installer requires Python 3.11 or newer to read Forge's TOML met
 
 It targets the existing CurseForge instance `%USERPROFILE%\curseforge\minecraft\Instances\Rackworks Tester`. Use `-InstanceDirectory 'C:\path\to\instance'` for another instance with the same Minecraft and Forge versions. The installer waits for the game to exit. It identifies older copies by mod ID, moves them to `.luminancy-backups` inside the instance, and verifies the installed JAR's SHA-256 against the build.
 
-If the instance includes Automatons, replace older standalone versions with 0.22.0 before launching. At the main menu, open **Mods** and search for **Luminancy**. Check that one entry reports **0.2.2** and that the instance's fresh `logs/latest.log` contains `Loaded Luminancy (luminancy) 0.2.2`.
+If the instance includes Automatons, replace older standalone versions with 0.23.0 before launching. At the main menu, open **Mods** and search for **Luminancy**. Check that one entry reports **0.3.0** and that the instance's fresh `logs/latest.log` contains `Loaded Luminancy (luminancy) 0.3.0`.

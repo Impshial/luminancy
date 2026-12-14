@@ -52,6 +52,10 @@ public final class Luminancy {
           "infuser", () -> BlockEntityType.Builder.of(Infuser::new, INFUSER.get()).build(null));
   public static final RegistryObject<Item> EMPTY_CORE =
       ITEMS.register("empty_core", () -> new Item(new Item.Properties()));
+  public static final RegistryObject<Item> LUMINANCE_WAND_HEAD =
+      ITEMS.register("luminance_wand_head", () -> new Item(new Item.Properties()));
+  public static final RegistryObject<Item> LUMINANCE_WAND =
+      ITEMS.register("luminance_wand", LuminanceWandItem::new);
   public static final RegistryObject<Item> LUMINA_CORE =
       ITEMS.register("lumina_core", () -> new Item(new Item.Properties()));
   public static final RegistryObject<Block> LUMITE_ORE =

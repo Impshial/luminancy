@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  H",
+    " SL",
+    "G  "
+  ],
+  "key": {
+    "H": {
+      "item": "luminancy:luminance_wand_head"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "result": {
+    "item": "luminancy:luminance_wand",
+    "count": 1
+  }
+}

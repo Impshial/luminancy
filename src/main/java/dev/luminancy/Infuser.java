@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.*;
 
 public final class Infuser extends BlockEntity {
+  boolean beingPacked;
   private static final int RESERVOIR_RANGE = 8;
 
   /** The actual payer of a transfer. Entity IDs are only sent to tracking clients. */

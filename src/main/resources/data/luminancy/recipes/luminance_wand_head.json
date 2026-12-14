@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NSN",
+    "ICI",
+    " N "
+  ],
+  "key": {
+    "N": {
+      "item": "minecraft:gold_nugget"
+    },
+    "S": {
+      "item": "luminancy:infused_lumite_shard"
+    },
+    "I": {
+      "item": "minecraft:gold_ingot"
+    },
+    "C": {
+      "item": "luminancy:lumina_core"
+    }
+  },
+  "result": {
+    "item": "luminancy:luminance_wand_head",
+    "count": 1
+  }
+}

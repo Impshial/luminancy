@@ -1,4 +1,12 @@
 {
+  "item.luminancy.luminance_wand": "Luminance Wand",
+  "item.luminancy.luminance_wand_head": "Luminance Wand Head",
+  "tooltip.luminancy.wand.pickup": "Sneak and right-click to pack equipment.",
+  "message.luminancy.pickup.denied": "You cannot pack this equipment here.",
+  "message.luminancy.pickup.changed": "The equipment changed. Try again.",
+  "message.luminancy.pickup.contents": "The equipment's stored contents could not be read.",
+  "message.luminancy.pickup.donor": "Another donor has a shard on this pedestal.",
+  "message.luminancy.pickup.destination": "Make room in your inventory to pack this equipment.",
   "block.luminancy.lumina_lantern": "Lumina Lantern",
   "item.luminancy.empty_core": "Empty Core",
   "item.luminancy.lumina_core": "Lumina Core",

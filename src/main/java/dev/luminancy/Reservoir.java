@@ -16,6 +16,7 @@ import net.minecraftforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
 public final class Reservoir extends BlockEntity {
+  boolean beingPacked;
   public final boolean collector, creative;
   public ItemStack bottle = ItemStack.EMPTY;
   public int machineFuelThirds;

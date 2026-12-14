@@ -89,7 +89,7 @@ public final class InfuserBlock extends BaseEntityBlock {
     return InteractionResult.CONSUME;
   }
 
-  private static boolean ownsDonor(Player player, java.util.UUID donor) {
+  static boolean ownsDonor(Player player, java.util.UUID donor) {
     if (player.getUUID().equals(donor)) return true;
     if (donor == null || !(player.level() instanceof net.minecraft.server.level.ServerLevel level)) return false;
     return player.getUUID().equals(LuminaHooks.get().owner(level, donor));
@@ -128,7 +128,7 @@ public final class InfuserBlock extends BaseEntityBlock {
 
   @Override
   public void onRemove(BlockState old, Level l, BlockPos p, BlockState next, boolean moving) {
-    if (!old.is(next.getBlock()) && l.getBlockEntity(p) instanceof Infuser s) {
+    if (!old.is(next.getBlock()) && l.getBlockEntity(p) instanceof Infuser s && !s.beingPacked) {
       if (!l.isClientSide) {
         for (int i = 0; i < 4; i++) {
           ItemStack stack = s.shards[i];

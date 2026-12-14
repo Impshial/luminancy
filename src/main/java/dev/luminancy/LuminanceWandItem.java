@@ -1,0 +1,66 @@
+package dev.luminancy;
+
+import java.util.List;
+import java.util.Objects;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+
+public final class LuminanceWandItem extends Item {
+  /** Additional modes and their controls are supplied by the add-on. */
+  public interface Modes {
+    boolean isWrench(ItemStack wand);
+    InteractionResult useOn(UseOnContext context);
+    InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand);
+    InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity entity, InteractionHand hand);
+    void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag);
+  }
+
+  private static Modes modes;
+
+  public static void installModes(Modes extension) {
+    modes = Objects.requireNonNull(extension);
+  }
+
+  public LuminanceWandItem() {
+    super(new Properties().stacksTo(1));
+  }
+
+  @Override
+  public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
+    var player = context.getPlayer();
+    if (player == null || !player.isShiftKeyDown() || !player.getItemInHand(context.getHand()).is(this)
+        || (modes != null && !modes.isWrench(stack))) return InteractionResult.PASS;
+    var level = context.getLevel();
+    var pos = context.getClickedPos();
+    if (!EquipmentPickup.supports(level.getBlockState(pos))) return InteractionResult.PASS;
+    if (level.isClientSide) return InteractionResult.SUCCESS;
+    return player instanceof ServerPlayer server ? EquipmentPickup.pickUp(server, pos, true) : InteractionResult.FAIL;
+  }
+
+  @Override
+  public InteractionResult useOn(UseOnContext context) {
+    return modes == null ? InteractionResult.PASS : modes.useOn(context);
+  }
+
+  @Override
+  public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity entity, InteractionHand hand) {
+    return modes == null ? InteractionResult.PASS : modes.interactLivingEntity(stack, player, entity, hand);
+  }
+
+  @Override
+  public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    return modes == null ? super.use(level, player, hand) : modes.use(level, player, hand);
+  }
+
+  @Override
+  public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+    if (modes != null) modes.appendHoverText(stack, level, lines, flag);
+    if (modes == null || modes.isWrench(stack)) lines.add(Component.translatable("tooltip.luminancy.wand.pickup"));
+  }
+}
