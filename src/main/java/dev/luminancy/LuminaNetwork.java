@@ -8,14 +8,37 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.*;
 import net.minecraftforge.network.simple.SimpleChannel;
 
-final class LuminaNetwork {
+public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
       Luminancy.id("main"), () -> "1", "1"::equals, "1"::equals);
 
   private record BalanceUpdate(int points, int thirds) {}
   private record Pickup(int orb, int player) {}
+  private record Turn(net.minecraft.core.BlockPos pos, int step) {}
+  public static void rotate(net.minecraft.core.BlockPos pos, int step) { CHANNEL.sendToServer(new Turn(pos,step)); }
 
   static void init() {
+    CHANNEL.registerMessage(3, RitualAreas.State.class,
+        (s,b)->b.writeBlockPos(s.center()).writeBoolean(s.floor()).writeInt(s.installed()).writeLong(s.start()),
+        b->new RitualAreas.State(b.readBlockPos(),b.readBoolean(),b.readInt(),b.readLong()),
+        (s,context)->{
+          var ctx=context.get();
+          ctx.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->dev.luminancy.client.RitualView.receive(s)));
+          ctx.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    CHANNEL.registerMessage(2, Turn.class, (m,b)->b.writeBlockPos(m.pos).writeByte(m.step),
+        b->new Turn(b.readBlockPos(),b.readByte()), (m,context)->{
+          var ctx=context.get(); var p=ctx.getSender();
+          ctx.enqueueWork(()->{
+            if(p==null || Math.abs(m.step)!=1 || !p.isShiftKeyDown() || p.containerMenu!=p.inventoryMenu
+                || !p.serverLevel().hasChunkAt(m.pos) || !p.canReach(m.pos,0)
+                || LuminaHooks.get().packingTool(p.getMainHandItem()) || LuminaHooks.get().packingTool(p.getOffhandItem()))return;
+            var hit=p.pick(p.getBlockReach(),1,false);
+            if(hit instanceof net.minecraft.world.phys.BlockHitResult b && b.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK
+                && b.getBlockPos().equals(m.pos) && p.level().getBlockEntity(m.pos) instanceof OpticDevice d && d.allowed(p))
+              d.rotate(m.step);
+          });ctx.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_SERVER));
     CHANNEL.registerMessage(0, BalanceUpdate.class,
         (m, b) -> b.writeVarInt(m.points).writeByte(m.thirds),
         b -> new BalanceUpdate(b.readVarInt(), b.readUnsignedByte()),
@@ -36,6 +59,14 @@ final class LuminaNetwork {
 
   static void balance(ServerPlayer player, int points, int thirds) {
     CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new BalanceUpdate(points, thirds));
+  }
+
+  static void ritual(ServerPlayer player,RitualAreas.State state) {
+    CHANNEL.send(PacketDistributor.PLAYER.with(()->player),state);
+  }
+  static void ritual(net.minecraft.server.level.ServerLevel level,RitualAreas.State state) {
+    var chunk=new net.minecraft.world.level.ChunkPos(state.center());
+    for (var p:level.getChunkSource().chunkMap.getPlayers(chunk,false)) ritual(p,state);
   }
 
   static void pickup(LuminaOrb orb, Player player) {

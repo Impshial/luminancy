@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.blockentity.*;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.*;
 import net.minecraft.world.phys.Vec3;
 
 public final class InfuserRenderer implements BlockEntityRenderer<Infuser> {
@@ -21,6 +22,7 @@ public final class InfuserRenderer implements BlockEntityRenderer<Infuser> {
     {-1, -1, 0, .25f}, {1, -1, .25f, .25f}, {1, 1, .25f, 0}, {-1, 1, 0, 0}
   };
   private final Map<Infuser, Spray[]> sprays = new WeakHashMap<>();
+  private final Map<PedestalInfusion, InfusionFill> fills = new EnumMap<>(PedestalInfusion.class);
 
   private static final class Spray {
     Infuser.TransferSource source;
@@ -63,12 +65,28 @@ public final class InfuserRenderer implements BlockEntityRenderer<Infuser> {
       double time = s.getLevel().getGameTime() + (double) partial;
       double bob = Math.sin(time / 24) * .025;
       Vec3 end = Infuser.offset(corner).add(0, bob, 0);
-      int charge = LumiteShardItem.paid(s.shards[corner]);
+      var stack = s.shards[corner];
+      var recipe = PedestalInfusion.forInput(stack);
+      boolean completed = PedestalInfusion.isOutput(stack);
+      int paid = recipe == null ? 0 : recipe.paid(stack);
+      int brightness = completed ? 15 : 5 + (recipe == null ? 0 : 10 * paid / recipe.costThirds);
+      int itemLight = LightTexture.pack(Math.max(LightTexture.block(light), brightness), LightTexture.sky(light));
+      if (recipe == PedestalInfusion.OBSIDIAN || stack.is(Items.CRYING_OBSIDIAN)) itemLight = light;
       pose.pushPose();
       pose.translate(end.x, end.y, end.z);
       pose.mulPose(Axis.YP.rotationDegrees((float) (time * 2 % 360)));
-      pose.scale(.45f, .45f, .45f);
-      InfusionFill.render(s.shards[corner], pose, buffers, shardLight(light, charge));
+      float scale = stack.getItem() instanceof BlockItem ? .28f : .45f;
+      pose.scale(scale, scale, scale);
+      if (recipe != null && paid > 0) {
+        // Bound the obsidian cache to its sixteen texture rows on the long infusion.
+        int steps = recipe == PedestalInfusion.OBSIDIAN ? 16 : recipe.costThirds;
+        var fill = fills.computeIfAbsent(recipe, key -> new InfusionFill());
+        fill.render(stack.getItem(), recipe.outputItem(), paid * steps / recipe.costThirds,
+            steps, pose, buffers, itemLight);
+      } else {
+        Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED,
+            itemLight, OverlayTexture.NO_OVERLAY, pose, buffers, s.getLevel(), corner);
+      }
       pose.popPose();
       if (!effects(s)) continue;
       spray(s, corner, partial, time, end, pose, buffers);
@@ -85,7 +103,7 @@ public final class InfuserRenderer implements BlockEntityRenderer<Infuser> {
             dot(pose,buffers,end.add((glyph==0?-.23:.23)+Math.cos(a)*.045,.16+Math.sin(a)*.065,0),.008f,color);
           }
       }
-      if (charge == LumiteShardItem.CAPACITY)
+      if (completed)
         for (int i = 0; i < 4; i++) {
           double a = time / 18 + i * Math.PI / 2;
           dot(

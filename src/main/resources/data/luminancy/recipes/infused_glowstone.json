@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "luminancy:infused_glowstone_dust"
+    }
+  },
+  "result": {
+    "item": "luminancy:infused_glowstone",
+    "count": 1
+  }
+}

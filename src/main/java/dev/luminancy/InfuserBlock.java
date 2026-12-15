@@ -12,7 +12,11 @@ import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.*;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.*;
+import net.minecraftforge.fml.common.Mod;
 
+@Mod.EventBusSubscriber(modid = Luminancy.MOD_ID)
 public final class InfuserBlock extends BaseEntityBlock {
   public InfuserBlock() {
     super(
@@ -54,29 +58,42 @@ public final class InfuserBlock extends BaseEntityBlock {
         : createTickerHelper(t, Luminancy.INFUSER_BE.get(), Infuser::tick);
   }
 
+  // Sneaking normally skips Block.use and places a held BlockItem against the pedestal.
+  @SubscribeEvent(priority = EventPriority.LOWEST)
+  public static void handleHeldMaterial(PlayerInteractEvent.RightClickBlock event) {
+    if (!event.getEntity().isSecondaryUseActive() || event.getUseBlock() == Event.Result.DENY
+        || !event.getLevel().getBlockState(event.getPos()).is(Luminancy.INFUSER.get())) return;
+    var held = event.getItemStack();
+    if (held.getItem() instanceof net.minecraft.world.item.BlockItem
+        || PedestalInfusion.forInput(held) != null || PedestalInfusion.isOutput(held))
+      event.setUseBlock(Event.Result.ALLOW);
+  }
+
   @Override
   public InteractionResult use(
       BlockState state, Level l, BlockPos pos, Player p, InteractionHand hand, BlockHitResult hit) {
     if (!(l.getBlockEntity(pos) instanceof Infuser infuser)) return InteractionResult.PASS;
     ItemStack held = p.getItemInHand(hand);
-    // Vanilla retries the offhand when the main hand already holds a completed shard.
-    // Never make that fallback silently retrieve another completed shard into the offhand.
-    if (hand == InteractionHand.OFF_HAND
-        && held.isEmpty()
-        && p.getMainHandItem().is(Luminancy.INFUSED_LUMITE.get())
-        && infuser.shards[corner(hit, p)].is(Luminancy.INFUSED_LUMITE.get()))
+    int corner = corner(hit, p);
+    if (hand == InteractionHand.OFF_HAND && held.isEmpty() && !p.getMainHandItem().isEmpty())
       return InteractionResult.CONSUME;
-    boolean collecting = held.isEmpty() || held.is(Luminancy.INFUSED_LUMITE.get());
-    if (!collecting && !held.is(Luminancy.LUMITE_SHARD.get())) return InteractionResult.PASS;
+    var offhand = p.getOffhandItem();
+    if (hand == InteractionHand.MAIN_HAND && held.isEmpty()
+        && ((infuser.shards[corner].isEmpty() && PedestalInfusion.forInput(offhand) != null)
+            || (!infuser.shards[corner].isEmpty() && PedestalInfusion.isOutput(offhand))))
+      return InteractionResult.PASS;
+    boolean collecting = held.isEmpty() || PedestalInfusion.isOutput(held);
+    if (!collecting && PedestalInfusion.forInput(held) == null)
+      return held.getItem() instanceof net.minecraft.world.item.BlockItem
+          ? InteractionResult.CONSUME : InteractionResult.PASS;
     if (p.isSpectator() || !p.mayBuild() || !l.mayInteract(p, pos)) return InteractionResult.FAIL;
     if (l.isClientSide) return InteractionResult.SUCCESS;
-    int corner = corner(hit, p);
     if (infuser.shards[corner].isEmpty()) {
       if (collecting) return InteractionResult.CONSUME;
       if (infuser.place(corner, held, p.getUUID())) held.shrink(1);
     } else if (collecting) {
       if (!ownsDonor(p, infuser.donors[corner]) && !p.hasPermissions(2)) {
-        p.displayClientMessage(Component.literal("This shard belongs to its donor"), true);
+        p.displayClientMessage(Component.translatable("message.luminancy.infuser.owner"), true);
         return InteractionResult.CONSUME;
       }
       if (!takeIntoHand(p, hand, infuser.shards[corner])) return InteractionResult.CONSUME;
@@ -95,20 +112,19 @@ public final class InfuserBlock extends BaseEntityBlock {
     return player.getUUID().equals(LuminaHooks.get().owner(level, donor));
   }
 
-  private static boolean takeIntoHand(Player player, InteractionHand hand, ItemStack shard) {
+  private static boolean takeIntoHand(Player player, InteractionHand hand, ItemStack stored) {
     ItemStack held = player.getItemInHand(hand);
     if (held.isEmpty()) {
-      player.setItemInHand(hand, shard);
+      player.setItemInHand(hand, stored);
       return true;
     }
-    if (shard.is(Luminancy.INFUSED_LUMITE.get())
-        && ItemStack.isSameItemSameTags(held, shard)
-        && shard.getCount() <= held.getMaxStackSize() - held.getCount()) {
-      held.grow(shard.getCount());
+    if (PedestalInfusion.isOutput(stored) && ItemStack.isSameItemSameTags(held, stored)
+        && stored.getCount() <= held.getMaxStackSize() - held.getCount()) {
+      held.grow(stored.getCount());
       return true;
     }
     player.displayClientMessage(
-        Component.literal("Use an empty hand or a matching infused-shard stack with room"), true);
+        Component.translatable("message.luminancy.infuser.hand"), true);
     return false;
   }
 

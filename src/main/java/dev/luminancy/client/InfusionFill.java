@@ -15,19 +15,18 @@ import net.minecraft.world.item.*;
 
 /** Clip the actual empty/full item meshes at a shared height; never overlay coplanar faces. */
 final class InfusionFill {
-  private static BakedModel emptyModel, fullModel;
-  private static final Map<Integer, List<BakedQuad>> meshes = new HashMap<>();
+  private BakedModel emptyModel, fullModel;
+  private final Map<Integer, List<BakedQuad>> meshes = new HashMap<>();
 
-  static void render(ItemStack shard, PoseStack pose, MultiBufferSource buffers, int light) {
+  void render(Item input, Item output, int charge, int capacity, PoseStack pose, MultiBufferSource buffers, int light) {
     var mc = Minecraft.getInstance();
     var renderer = mc.getItemRenderer();
-    BakedModel empty = renderer.getModel(new ItemStack(Luminancy.LUMITE_SHARD.get()), mc.level, null, 0);
-    BakedModel full = renderer.getModel(new ItemStack(Luminancy.INFUSED_LUMITE.get()), mc.level, null, 0);
+    BakedModel empty = renderer.getModel(input.getDefaultInstance(), mc.level, null, 0);
+    BakedModel full = renderer.getModel(output.getDefaultInstance(), mc.level, null, 0);
     if (emptyModel != empty || fullModel != full) {
       emptyModel = empty; fullModel = full; meshes.clear();
     }
-    int charge = LumiteShardItem.paid(shard);
-    var mesh = meshes.computeIfAbsent(charge, paid -> mesh(empty, full, paid));
+    var mesh = meshes.computeIfAbsent(charge, paid -> mesh(empty, full, paid, capacity));
     pose.pushPose();
     empty.applyTransform(ItemDisplayContext.FIXED, pose, false);
     pose.translate(-.5, -.5, -.5);
@@ -45,19 +44,25 @@ final class InfusionFill {
     return result;
   }
 
-  private static List<BakedQuad> mesh(BakedModel empty, BakedModel full, int charge) {
+  private static List<BakedQuad> mesh(BakedModel empty, BakedModel full, int charge, int capacity) {
     var raw = quads(empty); var filled = quads(full);
     if (charge <= 0) return raw;
-    if (charge >= LumiteShardItem.CAPACITY) return filled;
+    if (charge >= capacity) return filled;
     float low = Float.POSITIVE_INFINITY, high = Float.NEGATIVE_INFINITY;
-    for (var quad : raw) {
+    // Generated sprites have full-canvas front and back quads, including transparent
+    // padding. Their upper and lower edge quads delimit the visible pile of dust.
+    var bounds = new ArrayList<BakedQuad>(raw);
+    bounds.addAll(filled);
+    boolean hasCaps = bounds.stream().anyMatch(q -> q.getDirection().getAxis() == Direction.Axis.Y);
+    for (var quad : bounds) {
+      if (hasCaps && quad.getDirection().getAxis() != Direction.Axis.Y) continue;
       int[] data = quad.getVertices(); int stride = data.length / 4;
       for (int i = 0; i < 4; i++) {
         float y = Float.intBitsToFloat(data[i * stride + 1]);
         low = Math.min(low, y); high = Math.max(high, y);
       }
     }
-    float cut = low + (high - low) * charge / LumiteShardItem.CAPACITY;
+    float cut = low + (high - low) * charge / capacity;
     List<BakedQuad> result = new ArrayList<>();
     for (var quad : raw) clip(quad, cut, false, result);
     for (var quad : filled) clip(quad, cut, true, result);

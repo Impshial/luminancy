@@ -13,7 +13,8 @@ import net.minecraftforge.event.level.BlockEvent;
 
 final class EquipmentPickup {
   static boolean supports(BlockState state) {
-    return state.is(Luminancy.PEDESTAL.get()) || state.is(Luminancy.INFUSER.get())
+    return state.getBlock() instanceof OpticBlock || state.getBlock() instanceof RitualBlock || state.is(Optics.PLATFORM.get())
+        || state.is(Luminancy.PEDESTAL.get()) || state.is(Luminancy.INFUSER.get())
         || state.is(Luminall.COLLECTOR.get()) || state.is(Luminall.TANK.get())
         || state.is(Luminall.CREATIVE_TANK.get()) || state.is(Luminall.DRAIN.get())
         || state.is(Luminancy.LANTERN.get());
@@ -24,6 +25,8 @@ final class EquipmentPickup {
     if (!level.hasChunkAt(pos) || !player.canReach(pos, 0)) return InteractionResult.FAIL;
     var state = level.getBlockState(pos);
     if (!supports(state)) return InteractionResult.PASS;
+    if (state.is(Optics.PLATFORM.get()) && level.getBlockState(pos.above()).getBlock() instanceof OpticBlock)
+      return pickUp(player, pos.above(), preferInventory);
     if (player.isSpectator() || !player.mayBuild() || !level.mayInteract(player, pos)
         || !level.getWorldBorder().isWithinBounds(pos)
         || (state.is(Luminall.CREATIVE_TANK.get()) && !player.isCreative())
@@ -37,14 +40,15 @@ final class EquipmentPickup {
     }
     var entity = level.getBlockEntity(pos);
     var packed = new ItemStack(state.getBlock());
-    if (state.hasBlockEntity()) {
+    // A removed altar drops its deposit through the normal block removal callback.
+    if (state.hasBlockEntity() && !(entity instanceof RitualEntity)) {
       if (state.is(Luminancy.INFUSER.get())) {
         if (!(entity instanceof Infuser infuser)) return fail(player, "contents");
         for (int i = 0; i < infuser.shards.length; i++) {
           if (!infuser.shards[i].isEmpty() && !player.hasPermissions(2)
               && !InfuserBlock.ownsDonor(player, infuser.donors[i])) return fail(player, "donor");
         }
-      } else if (!(entity instanceof Reservoir)) return fail(player, "contents");
+      } else if (!(entity instanceof Reservoir) && !(entity instanceof OpticDevice)) return fail(player, "contents");
       BlockItem.setBlockEntityData(packed, entity.getType(), entity.saveWithoutMetadata());
     }
 
@@ -63,6 +67,7 @@ final class EquipmentPickup {
     }
 
     if (entity instanceof Reservoir reservoir) reservoir.beingPacked = true;
+    if (entity instanceof OpticDevice optic) optic.beingPacked = true;
     if (entity instanceof Infuser infuser) infuser.beingPacked = true;
     boolean removed = false;
     try {
@@ -70,6 +75,7 @@ final class EquipmentPickup {
           && level.removeBlock(pos, false);
     } finally {
       if (entity instanceof Reservoir reservoir) reservoir.beingPacked = false;
+      if (entity instanceof OpticDevice optic) optic.beingPacked = false;
       if (entity instanceof Infuser infuser) infuser.beingPacked = false;
       if (!removed) {
         if (drop != null) drop.discard();

@@ -1,0 +1,43 @@
+package dev.luminancy;
+
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class Ritual {
+  public enum Part { PLATFORM, ALTAR, FOUNDATION, PYLON }
+  public static final RegistryObject<RitualBlock> PLATFORM = block("ritual_platform", Part.PLATFORM);
+  public static final RegistryObject<RitualBlock> ALTAR = Luminancy.BLOCKS.register("imbuement_altar", () -> new RitualBlock.WithEntity(Part.ALTAR));
+  public static final RegistryObject<RitualBlock> FOUNDATION = block("ring_foundation", Part.FOUNDATION);
+  public static final RegistryObject<RitualBlock> PYLON = Luminancy.BLOCKS.register("pylon", () -> new RitualBlock.WithEntity(Part.PYLON));
+  public static final RegistryObject<BlockEntityType<RitualEntity>> ENTITY = Luminancy.BES.register("ritual_component",
+      () -> BlockEntityType.Builder.of(RitualEntity::new, ALTAR.get(), PYLON.get()).build(null));
+  public static final List<BlockPos> OFFSETS = layout();
+  public static final int COMPLETE = (1 << 17) - 1;
+  public static final int DURATION = 160;
+
+  private static RegistryObject<RitualBlock> block(String id, Part part) {
+    return Luminancy.BLOCKS.register(id, () -> new RitualBlock(part));
+  }
+  static void register() {
+    for (var entry : List.of(PLATFORM, ALTAR, FOUNDATION, PYLON))
+      Luminancy.ITEMS.register(entry.getId().getPath(), () -> new BlockItem(entry.get(), new Item.Properties()));
+  }
+  private static List<BlockPos> layout() {
+    List<BlockPos> offsets = new ArrayList<>();
+    offsets.add(new BlockPos(0, 1, 0));
+    for (int x=-1; x<=1; x++) for (int z=-1; z<=1; z++)
+      if (x!=0 || z!=0) offsets.add(new BlockPos(x,1,z));
+    for (int sign : new int[]{-1,1}) for (int side : new int[]{-1,1}) {
+      offsets.add(new BlockPos(sign*2,1,side*4));
+      offsets.add(new BlockPos(sign*4,1,side*2));
+    }
+    return List.copyOf(offsets);
+  }
+  public static Block required(int index) {
+    return index == 0 ? ALTAR.get() : index < 9 ? FOUNDATION.get() : PYLON.get();
+  }
+}

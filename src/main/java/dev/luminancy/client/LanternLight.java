@@ -17,21 +17,27 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /**
- * Blend a small amount of violet onto exposed faces reached by the lantern. Vanilla supplies
+ * Blend violet onto exposed faces near lanterns and luminous materials. Vanilla supplies
  * brightness.
  */
 @Mod.EventBusSubscriber(modid = Luminancy.MOD_ID, value = Dist.CLIENT)
 public final class LanternLight {
   private record Face(BlockPos block, Direction normal) {}
+  private record NearbyLight(BlockPos pos, double distance) {}
 
   private static final Map<Face, List<BlockPos>> faces = new HashMap<>();
   private static ClientLevel previous;
   private static long refreshed;
   private static final int RANGE = 4;
+  private static final int MATERIAL_LIGHT_LIMIT = 24;
 
   private static void index(ClientLevel level, BlockPos camera) {
     faces.clear();
     var lantern = Luminancy.LANTERN.get();
+    var glowstone = Luminancy.INFUSED_GLOWSTONE.get();
+    // A build can have thousands of luminous cubes. Bound the decorative tint work.
+    var nearby = new PriorityQueue<NearbyLight>(Comparator.comparingDouble(NearbyLight::distance).reversed());
+    var pos = new BlockPos.MutableBlockPos();
     for (int x = (camera.getX() - 24) >> 4; x <= (camera.getX() + 24) >> 4; x++)
       for (int z = (camera.getZ() - 24) >> 4; z <= (camera.getZ() + 24) >> 4; z++) {
         var chunk = level.getChunkSource().getChunkNow(x, z);
@@ -40,14 +46,28 @@ public final class LanternLight {
             y < Math.min(level.getMaxSection(), ((camera.getY() + 24) >> 4) + 1);
             y++) {
           var section = chunk.getSection(level.getSectionIndexFromSectionY(y));
-          if (!section.maybeHas(s -> s.is(lantern))) continue;
+          if (!section.maybeHas(s -> s.is(lantern) || s.is(glowstone))) continue;
           for (int i = 0; i < 4096; i++) {
             int bx = i & 15, by = i >> 8, bz = (i >> 4) & 15;
-            if (section.getBlockState(bx, by, bz).is(lantern))
-              surfaces(level, new BlockPos(x * 16 + bx, y * 16 + by, z * 16 + bz));
+            var state = section.getBlockState(bx, by, bz);
+            if (!state.is(lantern) && !state.is(glowstone)) continue;
+            pos.set(x * 16 + bx, y * 16 + by, z * 16 + bz);
+            if (state.is(lantern)) {
+              surfaces(level, pos.immutable());
+              continue;
+            }
+            double distance = pos.distSqr(camera);
+            if (nearby.size() == MATERIAL_LIGHT_LIMIT && distance >= nearby.peek().distance()) continue;
+            if (Arrays.stream(Direction.values()).allMatch(dir -> {
+              var neighbor = pos.relative(dir);
+              return level.getBlockState(neighbor).isSolidRender(level, neighbor);
+            })) continue;
+            if (nearby.size() == MATERIAL_LIGHT_LIMIT) nearby.remove();
+            nearby.add(new NearbyLight(pos.immutable(), distance));
           }
         }
       }
+    for (var material : nearby) surfaces(level, material.pos());
   }
 
   private static void surfaces(ClientLevel level, BlockPos lamp) {

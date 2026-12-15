@@ -47,6 +47,13 @@ public final class Luminancy {
       BLOCKS.register("infusing_pedestal", InfuserBlock::new);
   public static final RegistryObject<Block> PEDESTAL =
       BLOCKS.register("pedestal", PedestalBlock::new);
+  public static final RegistryObject<Block> INFUSED_GLOWSTONE =
+      BLOCKS.register("infused_glowstone", () -> new Block(BlockBehaviour.Properties.copy(Blocks.GLOWSTONE)));
+  public static final RegistryObject<Block> POLISHED_CRYING_OBSIDIAN =
+      BLOCKS.register("polished_crying_obsidian",
+          () -> new Block(BlockBehaviour.Properties.copy(Blocks.CRYING_OBSIDIAN).lightLevel(s -> 0)));
+  public static final RegistryObject<Item> INFUSED_DUST =
+      ITEMS.register("infused_glowstone_dust", () -> new Item(new Item.Properties()));
   public static final RegistryObject<BlockEntityType<Infuser>> INFUSER_BE =
       BES.register(
           "infuser", () -> BlockEntityType.Builder.of(Infuser::new, INFUSER.get()).build(null));
@@ -95,12 +102,17 @@ public final class Luminancy {
     var info = context.getContainer().getModInfo();
     LogUtils.getLogger().info("Loaded {} ({}) {}", info.getDisplayName(), info.getModId(), info.getVersion());
     var bus = context.getModEventBus();
+    Optics.register(bus);
+    Ritual.register();
     ITEMS.register("lumite_ore", () -> new BlockItem(LUMITE_ORE.get(), new Item.Properties()));
     ITEMS.register(
         "deepslate_lumite_ore",
         () -> new BlockItem(DEEPSLATE_LUMITE_ORE.get(), new Item.Properties()));
     ITEMS.register("infusing_pedestal", () -> new BlockItem(INFUSER.get(), new Item.Properties()));
     ITEMS.register("pedestal", () -> new BlockItem(PEDESTAL.get(), new Item.Properties()));
+    ITEMS.register("infused_glowstone", () -> new BlockItem(INFUSED_GLOWSTONE.get(), new Item.Properties()));
+    ITEMS.register("polished_crying_obsidian",
+        () -> new BlockItem(POLISHED_CRYING_OBSIDIAN.get(), new Item.Properties()));
 
     ITEMS.register("lumina_lantern", () -> new BlockItem(LANTERN.get(), new Item.Properties()));
     TABS.register("luminancy", () -> CreativeModeTab.builder()
@@ -118,8 +130,10 @@ public final class Luminancy {
     SERIALIZERS.register(bus);
     TABS.register(bus);
     context.registerConfig(ModConfig.Type.SERVER, LuminaConfig.SPEC);
-    bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(
-        () -> CraftingHelper.register(id("empty_tank"), EmptyTankIngredient.SERIALIZER)));
+    bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
+      Blocks.CRYING_OBSIDIAN.defaultBlockState().lightEmission = 0;
+      CraftingHelper.register(id("empty_tank"), EmptyTankIngredient.SERIALIZER);
+    }));
     MinecraftForge.EVENT_BUS.register(LuminaHarvest.class);
     LuminaNetwork.init();
   }

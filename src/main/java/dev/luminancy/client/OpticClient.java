@@ -1,0 +1,60 @@
+package dev.luminancy.client;
+
+import dev.luminancy.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.*;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.*;
+import net.minecraftforge.eventbus.api.*;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+
+@Mod.EventBusSubscriber(modid=Luminancy.MOD_ID,value=Dist.CLIENT)
+public final class OpticClient {
+  private static OpticDevice last;
+  private static double accumulated;
+  private static OpticDevice target() {
+    var mc=Minecraft.getInstance();
+    if(mc.screen!=null || mc.player==null || !mc.player.isShiftKeyDown() || mc.player.isSpectator()
+        || !(mc.hitResult instanceof BlockHitResult h) || h.getType()!=HitResult.Type.BLOCK
+        || !mc.player.canReach(h.getBlockPos(),0)
+        || LuminaHooks.get().packingTool(mc.player.getMainHandItem()) || LuminaHooks.get().packingTool(mc.player.getOffhandItem()))return null;
+    return mc.level.getBlockEntity(h.getBlockPos()) instanceof OpticDevice d?d:null;
+  }
+  @SubscribeEvent(priority=EventPriority.HIGHEST)
+  public static void scroll(InputEvent.MouseScrollingEvent e) {
+    var d=target();if(d!=last){last=d;accumulated=0;} if(d==null)return;
+    e.setCanceled(true);double delta=e.getScrollDelta();
+    if(Math.signum(delta)!=Math.signum(accumulated))accumulated=0;
+    accumulated+=delta;int steps=(int)accumulated;accumulated-=steps;
+    for(int i=0;i<Math.min(16,Math.abs(steps));i++) LuminaNetwork.rotate(d.getBlockPos(),Integer.signum(steps));
+  }
+  @SubscribeEvent public static void hud(RenderGuiOverlayEvent.Post e) {
+    if(!e.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.CROSSHAIR.id()))return;
+    var d=target();if(d!=last){last=d;accumulated=0;}if(d==null)return;
+    var g=e.getGuiGraphics(); int w=Math.min(190,g.guiWidth()-4),x=(g.guiWidth()-w)/2,y=g.guiHeight()/2+10;
+    g.fill(x,y,x+w,y+16,0xff4d2e68);g.fill(x+1,y+1,x+w-1,y+15,0xffc392e9);
+    g.fill(x+2,y+2,x+w-2,y+14,0xff221729);
+    for(int i=0;i<=72;i++){
+      int at=x+11+Math.round((w-22)*i/72f);
+      g.fill(at,y+(i%9==0?4:8),at+(i%9==0?2:1),y+12,i%9==0?0xffe7c5fa:0xff89649c);
+    }
+    var font=Minecraft.getInstance().font;String s=d.degrees()+"°";
+    int width=font.width(s)+4,at=x+11+Math.round((w-22)*d.degrees()/360f);
+    int left=Math.max(x+2,Math.min(x+w-width-2,at-width/2));
+    g.fill(left,y+2,left+width,y+14,0xff8149a9);g.drawString(font,s,left+2,y+4,0xffffffff,false);
+  }
+  @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID,bus=Mod.EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
+  public static final class Registration {
+    @SubscribeEvent public static void setup(FMLClientSetupEvent e){e.enqueueWork(()->MenuScreens.register(Optics.MENU.get(),OpticScreen::new));}
+    @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e){e.registerBlockEntityRenderer(Optics.ENTITY.get(),OpticRenderer::new);}
+    @SubscribeEvent public static void models(ModelEvent.RegisterAdditional e) {
+      for(var k:Optics.Kind.values()) e.register(Luminancy.id("block/"+k.id()));
+      e.register(Luminancy.id("block/resonator_empty"));
+      for(var c:Optics.Color.values()) if(c!=Optics.Color.WHITE) for(String base:new String[]{"splitter","spectra_collector"})
+        e.register(Luminancy.id("block/"+base+"_"+c.id()));
+    }
+  }
+}

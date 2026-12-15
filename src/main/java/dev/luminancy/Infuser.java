@@ -75,8 +75,7 @@ public final class Infuser extends BlockEntity {
   }
 
   private boolean eligible(int i, ServerPlayer p) {
-    return shards[i].is(Luminancy.LUMITE_SHARD.get())
-        && p != null
+    return p != null
         && p.getUUID().equals(donors[i])
         && p.isAlive()
         && p.level() == level
@@ -166,7 +165,7 @@ public final class Infuser extends BlockEntity {
   }
 
   private void completed(int corner, ServerPlayer player) {
-    if (player != null) LuminaHooks.get().infused(player);
+    if (player != null && shards[corner].is(Luminancy.INFUSED_LUMITE.get())) LuminaHooks.get().infused(player);
     Vec3 at = shardPosition(corner);
     ((ServerLevel) level)
         .sendParticles(
@@ -185,12 +184,12 @@ public final class Infuser extends BlockEntity {
 
   public void advance(Function<UUID, ServerPlayer> players) {
     if (!(level instanceof ServerLevel server)) return;
-    boolean any = Arrays.stream(shards).anyMatch(s -> s.is(Luminancy.LUMITE_SHARD.get()));
+    boolean any = Arrays.stream(shards).anyMatch(s -> PedestalInfusion.forInput(s) != null);
     boolean update = false;
     for (int i = 0; i < 4; i++)
       if (transferring[i]
           && (level.getGameTime() - lastTransfer[i] > LuminaConfig.INFUSE_INTERVAL.get() + 1
-              || !shards[i].is(Luminancy.LUMITE_SHARD.get()))) {
+              || PedestalInfusion.forInput(shards[i]) == null)) {
         transferring[i] = false;
         update = true;
       }
@@ -204,7 +203,7 @@ public final class Infuser extends BlockEntity {
         ServerPlayer player = null;
         for (int n = 0; n < 4; n++) {
           int i = (nextCorner + n) % 4;
-          if (!shards[i].is(Luminancy.LUMITE_SHARD.get())) continue;
+          if (PedestalInfusion.forInput(shards[i]) == null) continue;
           ServerPlayer candidate = donors[i] == null ? null : players.apply(donors[i]);
           TransferSource source = payment(i, candidate);
           if (source != null) {
@@ -217,16 +216,17 @@ public final class Infuser extends BlockEntity {
         if (selected < 0) break;
         int i = selected;
         nextCorner = (i + 1) % 4;
-        shards[i] = LumiteShardItem.charge(shards[i], 1);
+        var recipe = PedestalInfusion.forInput(shards[i]);
+        shards[i] = recipe.payThird(shards[i]);
         // Extra paid transfers apply only to this donor.
         InfusionDonor contributor = entityDonor(i);
         int rate = contributor == null ? 1 : contributor.transferRate();
-        for (int extra = 1; extra < rate && shards[i].is(Luminancy.LUMITE_SHARD.get()); extra++) {
+        for (int extra = 1; extra < rate && PedestalInfusion.forInput(shards[i]) != null; extra++) {
           if (!donorPayment(contributor)) break;
-          shards[i] = LumiteShardItem.charge(shards[i], 1);
+          shards[i] = recipe.payThird(shards[i]);
         }
         lastTransfer[i] = level.getGameTime();
-        transferring[i] = shards[i].is(Luminancy.LUMITE_SHARD.get());
+        transferring[i] = PedestalInfusion.forInput(shards[i]) != null;
         if (!transferring[i]) completed(i, player);
         budget--;
         update = true;
@@ -238,11 +238,13 @@ public final class Infuser extends BlockEntity {
   }
 
   public boolean place(int corner, ItemStack raw, UUID donor) {
+    var recipe = PedestalInfusion.forInput(raw);
     if (!(level instanceof ServerLevel)
         || corner < 0
         || corner >= 4
         || !shards[corner].isEmpty()
-        || !raw.is(Luminancy.LUMITE_SHARD.get())) return false;
+        || recipe == null
+        || (raw.getCount() > 1 && recipe.paid(raw) > 0)) return false;
     shards[corner] = raw.copyWithCount(1);
     donors[corner] = donor;
     transferring[corner] = false;
@@ -258,7 +260,7 @@ public final class Infuser extends BlockEntity {
         || corner < 0
         || corner >= 4
         || contributor.donorEntity().level() != level
-        || !shards[corner].is(Luminancy.LUMITE_SHARD.get())
+        || PedestalInfusion.forInput(shards[corner]) == null
         || !contributor.canDonate(shardPosition(corner))) return false;
     UUID id = contributor.donorEntity().getUUID();
     if (donors[corner] != null && !id.equals(donors[corner])
