@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.*;
 
 public final class BeamTrace {
@@ -28,16 +29,32 @@ public final class BeamTrace {
   public static BeamTrace solve(OpticDevice d,boolean preview){return new BeamTrace(d,preview);}
   private static Vec3 center(BlockPos p){return Vec3.atBottomCenterOf(p).add(0,.25,0);}
   private void member(BlockEntity e){members.put(e.getBlockPos(),e);}
+  private LevelChunk loadedChunk(BlockPos pos) {
+    return world.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+  }
+  /** A level block lookup renews a temporary FULL ticket. An active beam must allow its chunks to unload. */
+  boolean intact() {
+    for (var member : members.entrySet()) {
+      var chunk = loadedChunk(member.getKey());
+      if (chunk == null || chunk.getBlockEntity(member.getKey()) != member.getValue()) return false;
+    }
+    for (var cell : terrain.entrySet()) {
+      var chunk = loadedChunk(cell.getKey());
+      if (chunk == null || chunk.getBlockState(cell.getKey()) != cell.getValue()) return false;
+    }
+    return true;
+  }
   private void segment(Vec3 a,Vec3 b,Map<Optics.Color,Integer> mix){
     if(a.distanceToSqr(b)>1e-8)segments.add(new Segment(a,b,preview?Map.of():mix));
   }
   private void follow(BlockPos p,Vec3 start,int dir,Map<Optics.Color,Integer> mix,int range,int splits,Set<Visit> visited){
     while(range-->0&&segments.size()<255){
       var next=p.offset(X[dir],0,Z[dir]);var end=center(next);var prev=center(p);
-      if(!world.hasChunkAt(next)){segment(start,prev.lerp(end,.5),mix);return;}
-      var state=world.getBlockState(next);terrain.put(next,state);
-      if(world.getBlockEntity(next) instanceof OpticDevice d){
-        member(d);terrain.put(next.below(),world.getBlockState(next.below()));
+      var chunk=loadedChunk(next);
+      if(chunk==null){segment(start,prev.lerp(end,.5),mix);return;}
+      var state=chunk.getBlockState(next);terrain.put(next,state);
+      if(chunk.getBlockEntity(next) instanceof OpticDevice d){
+        member(d);terrain.put(next.below(),chunk.getBlockState(next.below()));
         segment(start,end,mix);if(!visited.add(new Visit(next,dir,mix)))return;
         switch(d.kind()){
           case MIRROR -> {
@@ -59,7 +76,7 @@ public final class BeamTrace {
         // Clip the part of the centerline inside this cell, including its outgoing half.
         var hit=state.getCollisionShape(world,next).clip(prev,end.add(X[dir]*.5,0,Z[dir]*.5),next);
         if(hit!=null){segment(start,hit.getLocation(),mix);return;}
-        if(mix.isEmpty()&&sample==null&&world.getBlockEntity(next.below()) instanceof PlatformSample s){
+        if(mix.isEmpty()&&sample==null&&chunk.getBlockEntity(next.below()) instanceof PlatformSample s){
           var profile=SpectraProfiles.lookup(s.stack());
           if(preview&&s.stack().isEmpty()){
             var virtual=new EnumMap<Optics.Color,Integer>(Optics.Color.class);

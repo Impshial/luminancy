@@ -51,8 +51,7 @@ public final class ExtractionCycles {
     var cycles=active.get(w);if(cycles==null)return;
     for(var it=cycles.iterator();it.hasNext();){
       var c=it.next();var s=c.state;
-      boolean valid=c.trace.members.entrySet().stream().allMatch(m->w.hasChunkAt(m.getKey())&&w.getBlockEntity(m.getKey())==m.getValue())
-          &&c.trace.terrain.entrySet().stream().allMatch(t->w.hasChunkAt(t.getKey())&&w.getBlockState(t.getKey())==t.getValue());
+      boolean valid=c.trace.intact();
       if(valid&&w.getGameTime()-s.start()<BeamState.DURATION)continue;
       if(valid)s.gains().forEach((p,g)->{
         var d=(OpticDevice)c.trace.members.get(p);int accepted=Math.min(g.amount(),Math.max(0,SpectraEquipment.collectorCapacity()-g.initial()));
