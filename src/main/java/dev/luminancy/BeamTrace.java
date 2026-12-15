@@ -1,0 +1,75 @@
+package dev.luminancy;
+
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.*;
+
+public final class BeamTrace {
+  public record Segment(Vec3 from,Vec3 to,Map<Optics.Color,Integer> mix){}
+  record Arrival(OpticDevice target,Optics.Color color,int units){}
+  private record Visit(BlockPos at,int heading,Map<Optics.Color,Integer> mix){}
+  final List<Segment> segments=new ArrayList<>();
+  final List<Arrival> arrivals=new ArrayList<>();
+  final Map<BlockPos,BlockState> terrain=new LinkedHashMap<>();
+  final Map<BlockPos,BlockEntity> members=new LinkedHashMap<>();
+  PlatformSample sample;
+  private final Level world;
+  private final boolean preview;
+  private static final int[] X={0,1,1,1,0,-1,-1,-1},Z={-1,-1,0,1,1,1,0,-1};
+  private BeamTrace(OpticDevice source,boolean preview){
+    this.world=source.getLevel();this.preview=preview;
+    member(source);int dir=source.heading();var p=source.getBlockPos();
+    Vec3 start=center(p).add(new Vec3(X[dir],0,Z[dir]).normalize().scale(.45));
+    follow(p,start,dir,Map.of(),LuminaConfig.PREVIEW_RANGE.get(),0,new HashSet<>());
+  }
+  public static BeamTrace solve(OpticDevice d,boolean preview){return new BeamTrace(d,preview);}
+  private static Vec3 center(BlockPos p){return Vec3.atBottomCenterOf(p).add(0,.25,0);}
+  private void member(BlockEntity e){members.put(e.getBlockPos(),e);}
+  private void segment(Vec3 a,Vec3 b,Map<Optics.Color,Integer> mix){
+    if(a.distanceToSqr(b)>1e-8)segments.add(new Segment(a,b,preview?Map.of():mix));
+  }
+  private void follow(BlockPos p,Vec3 start,int dir,Map<Optics.Color,Integer> mix,int range,int splits,Set<Visit> visited){
+    while(range-->0&&segments.size()<255){
+      var next=p.offset(X[dir],0,Z[dir]);var end=center(next);var prev=center(p);
+      if(!world.hasChunkAt(next)){segment(start,prev.lerp(end,.5),mix);return;}
+      var state=world.getBlockState(next);terrain.put(next,state);
+      if(world.getBlockEntity(next) instanceof OpticDevice d){
+        member(d);terrain.put(next.below(),world.getBlockState(next.below()));
+        segment(start,end,mix);if(!visited.add(new Visit(next,dir,mix)))return;
+        switch(d.kind()){
+          case MIRROR -> {
+            dir=BeamRouting.reflect(dir,d.heading());if(dir<0)return;start=end;
+          }
+          case SPLITTER -> {
+            if(dir!=d.heading()||splits>=6||mix.isEmpty())return;
+            var split=BeamRouting.split(mix,Optics.lens(d.parts.getStackInSlot(0)),d.dampened());
+            if(!split.left().isEmpty())follow(next,end,(dir+7)%8,split.left(),range,splits+1,new HashSet<>(visited));
+            if(!split.right().isEmpty())follow(next,end,(dir+1)%8,split.right(),range,splits+1,visited);
+            return;
+          }
+          case SPECTRA_COLLECTOR -> {
+            if(mix.size()==1){var e=mix.entrySet().iterator().next();arrivals.add(new Arrival(d,e.getKey(),e.getValue()));}return;
+          }
+          default -> {return;}
+        }
+      }else{
+        // Clip the part of the centerline inside this cell, including its outgoing half.
+        var hit=state.getCollisionShape(world,next).clip(prev,end.add(X[dir]*.5,0,Z[dir]*.5),next);
+        if(hit!=null){segment(start,hit.getLocation(),mix);return;}
+        if(mix.isEmpty()&&sample==null&&world.getBlockEntity(next.below()) instanceof PlatformSample s){
+          var profile=SpectraProfiles.lookup(s.stack());
+          if(preview&&s.stack().isEmpty()){
+            var virtual=new EnumMap<Optics.Color,Integer>(Optics.Color.class);
+            for(var c:Optics.Color.values())if(c!=Optics.Color.WHITE)virtual.put(c,1);profile=Map.copyOf(virtual);
+          }
+          if(!profile.isEmpty()){segment(start,end,mix);sample=s;member(s);mix=profile;start=end;}
+        }
+      }
+      p=next;
+    }
+    segment(start,center(p),mix);
+  }
+}

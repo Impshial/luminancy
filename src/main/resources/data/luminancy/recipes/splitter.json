@@ -1,25 +1,23 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " G ",
-    "ALA",
-    " I "
+    " B ",
+    " Q ",
+    "BIB"
   ],
   "key": {
-    "G": {
-      "item": "minecraft:gold_nugget"
+    "B": {
+      "item": "luminancy:binding_glass"
     },
-    "A": {
-      "item": "minecraft:glass"
-    },
-    "L": {
-      "item": "luminancy:infused_lumite_shard"
+    "Q": {
+      "item": "minecraft:quartz"
     },
     "I": {
       "item": "minecraft:iron_ingot"
     }
   },
   "result": {
-    "item": "luminancy:splitter"
+    "item": "luminancy:splitter",
+    "count": 1
   }
 }

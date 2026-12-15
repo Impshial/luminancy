@@ -1,0 +1,17 @@
+package dev.luminancy;
+
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.registries.*;
+
+@Mod.EventBusSubscriber(modid=Luminancy.MOD_ID)
+public final class SpectraMappings {
+  @SubscribeEvent public static void remap(MissingMappingsEvent e){
+    for(var m:e.getMappings(ForgeRegistries.Keys.BLOCKS,Luminancy.MOD_ID))
+      if(m.getKey().getPath().equals("pedestal"))m.remap(Optics.PLATFORM.get());
+    for(var m:e.getMappings(ForgeRegistries.Keys.ITEMS,Luminancy.MOD_ID)){
+      if(m.getKey().getPath().equals("pedestal"))m.remap(Optics.PLATFORM.get().asItem());
+      if(m.getKey().getPath().equals("indigo_focal_lens"))m.remap(Optics.LENSES.get(Optics.Color.CYAN).get());
+    }
+  }
+}

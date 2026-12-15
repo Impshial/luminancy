@@ -1,0 +1,8 @@
+{
+  "resonator_beam": {
+    "subtitle": "subtitles.luminancy.resonator_beam",
+    "sounds": [
+      "luminancy:resonator_beam"
+    ]
+  }
+}

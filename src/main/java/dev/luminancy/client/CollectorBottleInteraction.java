@@ -25,7 +25,7 @@ public final class CollectorBottleInteraction {
     if (!event.isUseItem() || event.getHand()!=InteractionHand.MAIN_HAND || mc.player==null
         || mc.gameMode==null || mc.screen!=null || mc.player.isShiftKeyDown()
         || mc.player.isSpectator() || suspended.getAsBoolean()) return;
-    var pos=ReservoirBlock.bottleTarget(mc.player);
+    var pos=LuminallTankBlock.bottleTarget(mc.player);
     if (pos==null) return;
     // The item floats in the air cell above the Collector; vanilla block raycasting may miss it.
     // Use the Collector's block position so vanilla validates reach and protection on the server.

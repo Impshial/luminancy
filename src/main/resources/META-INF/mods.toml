@@ -21,3 +21,10 @@ mandatory=true
 versionRange="[${minecraft_version}]"
 ordering="NONE"
 side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="automatons"
+mandatory=false
+versionRange="[0.23.1,)"
+ordering="NONE"
+side="BOTH"

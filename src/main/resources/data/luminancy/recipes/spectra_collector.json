@@ -1,25 +1,23 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "GGG",
-    "ACA",
-    "III"
+    "NNN",
+    "PRP",
+    "NNN"
   ],
   "key": {
-    "G": {
-      "item": "minecraft:gold_nugget"
-    },
-    "I": {
+    "N": {
       "item": "minecraft:iron_nugget"
     },
-    "C": {
-      "item": "luminancy:empty_core"
+    "P": {
+      "item": "luminancy:binding_glass_pane"
     },
-    "A": {
-      "item": "minecraft:glass_pane"
+    "R": {
+      "type": "luminancy:empty_spectra_reservoir"
     }
   },
   "result": {
-    "item": "luminancy:spectra_collector"
+    "item": "luminancy:spectra_collector",
+    "count": 1
   }
 }

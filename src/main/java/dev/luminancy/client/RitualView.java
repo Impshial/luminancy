@@ -50,6 +50,23 @@ public final class RitualView {
   @SubscribeEvent public static void unload(ChunkEvent.Unload e) {
     if(e.getLevel() instanceof ClientLevel) previews.keySet().removeIf(p->new ChunkPos(p).equals(e.getChunk().getPos()));
   }
+  private record Emitter(BlockPos floor,int index){}
+  static void lights(ClientLevel w,Map<Object,dev.luminancy.client.light.LightSources.Moving> out){
+    for(var preview:previews.values()){
+      var s=preview.state;if(!s.running(w.getGameTime()))continue;
+      float t=w.getGameTime()-s.start();var floor=s.center();float lift=RitualRenderer.lift(t);
+      var pivot=net.minecraft.world.phys.Vec3.atBottomCenterOf(floor.above()).add(0,(9.04+(44-9.04)*lift)/16,0);
+      for(int i=0;i<3;i++){
+        double tilt=Math.toRadians(RitualRenderer.angle(i,t));double axis=i*Math.PI/3, radius=(23-3*i)/16.0;
+        var dir=new net.minecraft.world.phys.Vec3(Math.sin(axis)*Math.cos(tilt),Math.sin(tilt),Math.cos(axis)*Math.cos(tilt)).scale(radius);
+        out.put(new Emitter(floor,i),new dev.luminancy.client.light.LightSources.Moving(pivot.subtract(dir),pivot.add(dir),0xf9f3ff,3,5));
+      }
+      float gap=RitualRenderer.cap(t);if(gap>.02f)for(int i=9;i<Ritual.OFFSETS.size();i++){
+        var at=net.minecraft.world.phys.Vec3.atBottomCenterOf(floor.offset(Ritual.OFFSETS.get(i))).add(0,1,0);
+        out.put(new Emitter(floor,i),new dev.luminancy.client.light.LightSources.Moving(at,at.add(0,gap,0),0xfff8ff,2.5,4));
+      }
+    }
+  }
   private static boolean builds(ItemStack s) {
     return s.is(Ritual.ALTAR.get().asItem()) || s.is(Ritual.PYLON.get().asItem())
         || s.is(Ritual.FOUNDATION.get().asItem()) || s.is(Luminancy.LUMINANCE_WAND.get());

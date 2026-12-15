@@ -98,7 +98,7 @@ public final class Infuser extends BlockEntity {
             worldPosition.offset(RESERVOIR_RANGE, RESERVOIR_RANGE, RESERVOIR_RANGE)))
       if (at.distSqr(worldPosition) <= RESERVOIR_RANGE * RESERVOIR_RANGE
           && level.hasChunkAt(at)
-          && level.getBlockEntity(at) instanceof Reservoir) sources.add(at.immutable());
+          && level.getBlockEntity(at) instanceof LuminallTankBlockEntity) sources.add(at.immutable());
     sources.sort(
         Comparator.comparingDouble((BlockPos p) -> p.distSqr(worldPosition))
             .thenComparingLong(BlockPos::asLong));
@@ -117,11 +117,11 @@ public final class Infuser extends BlockEntity {
         net.minecraftforge.common.util.FakePlayerFactory.get(
             server, new com.mojang.authlib.GameProfile(owner, "[Luminancy]"));
     for (BlockPos at : sources) {
-      if (!level.hasChunkAt(at) || !(level.getBlockEntity(at) instanceof Reservoir reservoir))
+      if (!level.hasChunkAt(at) || !(level.getBlockEntity(at) instanceof LuminallTankBlockEntity luminallTank))
         continue;
       if (!LuminaHooks.get().canDraw(server, at, owner) || !server.mayInteract(actor, at)) continue;
       var handler =
-          reservoir
+          luminallTank
               .getCapability(
                   net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER,
                   net.minecraft.core.Direction.DOWN)

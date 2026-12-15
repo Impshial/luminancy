@@ -3,7 +3,6 @@
   "values": [
     "luminancy:deepslate_lumite_ore",
     "luminancy:infusing_pedestal",
-    "luminancy:pedestal",
     "luminancy:lumina_collector",
     "luminancy:lumite_ore",
     "luminancy:tank",
@@ -18,6 +17,7 @@
     "luminancy:ritual_platform",
     "luminancy:imbuement_altar",
     "luminancy:ring_foundation",
-    "luminancy:pylon"
+    "luminancy:pylon",
+    "luminancy:reservoir"
   ]
 }

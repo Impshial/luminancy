@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.3.5 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.0 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.3.6 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -24,11 +24,19 @@ Craft four Infused Glowstone Dust in a 2 Ã— 2 square for one Infused Glowstone. 
 
 ## Extraction devices
 
-Place a Platform, then place a Resonator, Splitter, Mirror or Spectra Collector on top. Hold Shift and scroll over the device to turn it in 45Â° steps. Shift-right-click with an empty hand to detach it and drop its parts. Use the Luminance Wand in Wrench mode to pack a device with its parts, rotation and fluid.
+Craft an Iron Gear, then craft a Platform Socket with an iron nugget, an uncharged Lumite Shard and the gear down the center column. Use the socket, five polished deepslate, two gold nuggets and a Lumina Core to craft a round Platform. Right-click its top or socket with an optical device to mount it. Right-click a free top with an item to display one sample. Use an empty hand to retrieve it.
 
-Open a Resonator to install a White Focal Lens and toggle the alignment beam. Craft the lens from a glass pane surrounded by eight Lumite Shards. The Resonator accepts Luminall through fluid containers and pipes. The preview travels four pixels above the Platform and reflects off the silver face of a Mirror. It uses no Luminall. The default tank capacity is 4,000 mB and the preview range is 48 cells. Both are in the server configuration under `optics`.
+Hold Shift and scroll over a mounted device to rotate it. Mirrors turn in 22.5° steps. Resonators, Splitters and Spectra Collectors turn in 45° steps. Shift-right-click with an empty hand to detach equipment. Use the Luminance Wand in Wrench mode to pack it with its parts and rotation.
 
-Open a Splitter to install a colored Focal Lens or a Dampener. The screen shows the selected left output and whether the right outlet is capped. All seven colored lenses are available in the creative tab. Extraction, colored beam splitting and Spectra collection are reserved for a later release.
+Install a White Focal Lens inside the Resonator. Craft it with eight uncharged Lumite Shards surrounding a glass pane. Supply Luminall by container or pipe. **Simulate** toggles a free white alignment guide four pixels above the tabletop. **Extract** spends 100 mB and one eligible sample. All branches run for 160 server ticks. Breaking the route cancels pending collection. The default Resonator capacity is 4,000 mB and its range is 48 cells.
+
+A Mirror reflects from its silver face. A Splitter sends the strongest color left and the remaining colors right. An installed colored lens selects its matching color first. A pure beam always goes left. A Dampener absorbs the right output. A Spectra Collector accepts a pure beam matching its stored color or any pure beam when empty.
+
+Right-click the Collector with a Reservoir to draw committed Spectra. A Collector holds at least 2,000 SU and a Reservoir holds 1,000 SU by default. Use an empty Transference Vial on a placed Reservoir to draw up to 100 SU. Use a filled vial to deposit into an empty or matching Reservoir. Inspect a placed container with an empty hand. Wrench pickup preserves stored SU.
+
+Sugar Cane supplies 4 Green SU. Data packs can add or override material profiles under `data/luminancy/spectra/items/<namespace>/<path>.json` and `data/luminancy/spectra/blocks/<namespace>/<path>.json`. Each object maps lowercase color names to positive whole SU. An item definition takes precedence over its block definition. The seven colors, in tie order, are Red, Orange, Yellow, Green, Cyan, Blue and Violet.
+
+Client lighting options control placed Luminancy sources, vanilla source colors and moving light separately. A carried Lumina Lantern lights nearby surfaces visually. Only a placed lantern changes gameplay light levels.
 
 ## Ritual setup
 
@@ -38,17 +46,13 @@ Before placing components, Shift-right-click the top of a floor tile with the Wa
 
 Right-click the Altar to deposit one item or block. Use an empty hand to retrieve it. Once the three white rings appear, right-click with the Wand to run the eight-second simulation. The Altar returns the deposited stack with its original name, enchantments and durability.
 
-## Luminancy Pedestal
-
-The Luminancy Pedestal is an empty, round platform. Get it from the Luminancy creative tab or with `/give @s luminancy:pedestal`. Use a pickaxe to recover it. Material infusion uses the separate Infusing Pedestal.
-
 ## Luminance Wand
 
 Craft a Luminance Wand Head using an Infused Lumite Shard, a Lumina Core, two gold ingots and three gold nuggets. In the crafting table, put the head at the upper right, a stick in the center, leather at the middle right and a gold ingot at the lower left.
 
-Sneak and right-click a Luminancy Pedestal, Infusing Pedestal, Tank, Collector, Drain or Lantern to pack it. The item goes into your inventory or drops at the block if your inventory is full. Fluid, bottles and infusion progress travel with the equipment. The Creative Luminall Tank requires Creative mode. The wand is reusable and consumes no Lumina.
+Sneak and right-click a Platform, Reservoir, Infusing Pedestal, Tank, Collector, Drain or Lantern to pack it. The item goes into your inventory or drops at the block if your inventory is full. Fluid, bottles and infusion progress travel with the equipment. The Creative Luminall Tank requires Creative mode. The wand is reusable and consumes no Lumina.
 
-Wrench is the standalone wand's only mode. Sneak-scroll moves through the hotbar. With Automatons 0.23.0 installed, sneak-scroll selects Assign, Protect, Revoke or Wrench.
+Wrench is the standalone wand's only mode. Sneak-scroll moves through the hotbar. With Automatons 0.23.1 installed, sneak-scroll selects Assign, Protect, Revoke or Wrench.
 
 ## Collecting and storing Luminall
 
@@ -65,9 +69,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.3.5.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.3.6.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.5`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.5`. Install the two JARs separately.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.6`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.6`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 
@@ -81,4 +85,4 @@ On Windows, the installer requires Python 3.11 or newer to read Forge's TOML met
 
 It targets the existing CurseForge instance `%USERPROFILE%\curseforge\minecraft\Instances\Rackworks Tester`. Use `-InstanceDirectory 'C:\path\to\instance'` for another instance with the same Minecraft and Forge versions. The installer waits for the game to exit. It identifies older copies by mod ID, moves them to `.luminancy-backups` inside the instance, and verifies the installed JAR's SHA-256 against the build.
 
-If the instance includes Automatons, replace older standalone versions with 0.23.0 before launching.
+If the instance includes Automatons, replace older standalone versions with 0.23.1 before launching.

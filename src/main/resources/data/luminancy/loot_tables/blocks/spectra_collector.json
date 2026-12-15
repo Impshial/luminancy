@@ -6,7 +6,25 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "luminancy:spectra_collector"
+          "name": "luminancy:spectra_collector",
+          "functions": [
+            {
+              "function": "minecraft:copy_nbt",
+              "source": "block_entity",
+              "ops": [
+                {
+                  "source": "Units",
+                  "target": "BlockEntityTag.Units",
+                  "op": "replace"
+                },
+                {
+                  "source": "Spectra",
+                  "target": "BlockEntityTag.Spectra",
+                  "op": "replace"
+                }
+              ]
+            }
+          ]
         }
       ],
       "conditions": [

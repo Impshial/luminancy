@@ -58,25 +58,25 @@ public final class Luminall {
                   SOURCE, new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
   public static final RegistryObject<Item> BOTTLE =
       Luminancy.ITEMS.register("luminall_bottle", LuminallBottle::new);
-  public static final RegistryObject<ReservoirBlock> TANK =
-      Luminancy.BLOCKS.register("tank", () -> new ReservoirBlock(false));
-  public static final RegistryObject<ReservoirBlock> CREATIVE_TANK =
-      Luminancy.BLOCKS.register("creative_luminall_tank", () -> new ReservoirBlock(false));
-  public static final RegistryObject<ReservoirBlock> COLLECTOR =
-      Luminancy.BLOCKS.register("lumina_collector", () -> new ReservoirBlock(true));
-  public static final RegistryObject<BlockEntityType<Reservoir>> TANK_BE =
+  public static final RegistryObject<LuminallTankBlock> TANK =
+      Luminancy.BLOCKS.register("tank", () -> new LuminallTankBlock(false));
+  public static final RegistryObject<LuminallTankBlock> CREATIVE_TANK =
+      Luminancy.BLOCKS.register("creative_luminall_tank", () -> new LuminallTankBlock(false));
+  public static final RegistryObject<LuminallTankBlock> COLLECTOR =
+      Luminancy.BLOCKS.register("lumina_collector", () -> new LuminallTankBlock(true));
+  public static final RegistryObject<BlockEntityType<LuminallTankBlockEntity>> TANK_BE =
       Luminancy.BES.register(
-          "tank", () -> BlockEntityType.Builder.of(Reservoir::new, TANK.get(), CREATIVE_TANK.get()).build(null));
-  public static final RegistryObject<BlockEntityType<Reservoir>> COLLECTOR_BE =
+          "tank", () -> BlockEntityType.Builder.of(LuminallTankBlockEntity::new, TANK.get(), CREATIVE_TANK.get()).build(null));
+  public static final RegistryObject<BlockEntityType<LuminallTankBlockEntity>> COLLECTOR_BE =
       Luminancy.BES.register(
           "lumina_collector",
-          () -> BlockEntityType.Builder.of(Reservoir::new, COLLECTOR.get()).build(null));
+          () -> BlockEntityType.Builder.of(LuminallTankBlockEntity::new, COLLECTOR.get()).build(null));
   public static final RegistryObject<Item> TANK_ITEM =
-      Luminancy.ITEMS.register("tank", () -> new ReservoirItem(TANK.get()));
+      Luminancy.ITEMS.register("tank", () -> new LuminallTankItem(TANK.get()));
   public static final RegistryObject<Item> CREATIVE_TANK_ITEM =
-      Luminancy.ITEMS.register("creative_luminall_tank", () -> new ReservoirItem(CREATIVE_TANK.get()));
+      Luminancy.ITEMS.register("creative_luminall_tank", () -> new LuminallTankItem(CREATIVE_TANK.get()));
   public static final RegistryObject<Item> COLLECTOR_ITEM =
-      Luminancy.ITEMS.register("lumina_collector", () -> new ReservoirItem(COLLECTOR.get()));
+      Luminancy.ITEMS.register("lumina_collector", () -> new LuminallTankItem(COLLECTOR.get()));
   public static final RegistryObject<LuminaDrain> DRAIN =
       Luminancy.BLOCKS.register("lumina_drain", LuminaDrain::new);
   public static final RegistryObject<Item> DRAIN_ITEM =

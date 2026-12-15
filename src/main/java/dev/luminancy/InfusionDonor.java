@@ -3,7 +3,7 @@ package dev.luminancy;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
-/** An entity can pay for its own corner between player and reservoir payments. */
+/** An entity can pay for its own corner between player and Luminall tank payments. */
 public interface InfusionDonor {
   Entity donorEntity();
   boolean sharesCornerWith(java.util.UUID donor);

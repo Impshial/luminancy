@@ -7,7 +7,7 @@
   ],
   "key": {
     "S": {
-      "item": "luminancy:lumite_shard"
+      "type": "luminancy:uncharged_shard"
     },
     "G": {
       "item": "minecraft:glass_pane"

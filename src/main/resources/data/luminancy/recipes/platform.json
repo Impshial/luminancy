@@ -1,18 +1,26 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "III",
+    "DSD",
+    "GCG",
     "DDD"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_nugget"
-    },
     "D": {
       "item": "minecraft:polished_deepslate"
+    },
+    "S": {
+      "item": "luminancy:platform_socket"
+    },
+    "G": {
+      "item": "minecraft:gold_nugget"
+    },
+    "C": {
+      "item": "luminancy:lumina_core"
     }
   },
   "result": {
-    "item": "luminancy:platform"
+    "item": "luminancy:platform",
+    "count": 1
   }
 }

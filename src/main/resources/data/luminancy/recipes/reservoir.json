@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "B B",
+    "BBB"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:polished_deepslate_slab"
+    },
+    "B": {
+      "item": "luminancy:binding_glass"
+    }
+  },
+  "result": {
+    "item": "luminancy:reservoir",
+    "count": 1
+  }
+}

@@ -16,7 +16,8 @@ public final class OpticScreen extends AbstractContainerScreen<OpticMenu> {
   @Override protected void init() {
     super.init();
     if(menu.sockets==1) simulate=addRenderableWidget(Button.builder(toggleLabel(), b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId,0))
-        .bounds(leftPos+8,topPos+63,110,20).build());
+        .bounds(leftPos+8,topPos+63,76,20).build());
+    if(menu.sockets==1)addRenderableWidget(Button.builder(Component.translatable("luminancy.optics.extract"),b->minecraft.gameMode.handleInventoryButtonClick(menu.containerId,1)).bounds(leftPos+89,topPos+63,78,20).build());
   }
   private Component toggleLabel() { return Component.translatable(menu.device.simulating()?"luminancy.optics.sim_on":"luminancy.optics.sim_off"); }
   @Override protected void containerTick() { if(simulate!=null)simulate.setMessage(toggleLabel()); }
@@ -33,7 +34,7 @@ public final class OpticScreen extends AbstractContainerScreen<OpticMenu> {
   }
   @Override protected void renderLabels(GuiGraphics g,int mx,int my) {
     super.renderLabels(g,mx,my); var d=menu.device;
-    var angle=d.degrees()+"°"; g.drawString(font,angle,imageWidth-8-font.width(angle),6,0x403749,false);
+    var angle=d.angleText(); g.drawString(font,angle,imageWidth-8-font.width(angle),6,0x403749,false);
     g.drawString(font,I18n.get(menu.sockets==1?"luminancy.optics.white_lens":"luminancy.optics.lens"),8,22,0x403749,false);
     if(menu.sockets==1) g.drawString(font,I18n.get("luminancy.optics.fluid",d.tank.getFluidAmount(),d.tank.getCapacity()),8,53,0x403749,false);
     else {

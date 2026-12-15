@@ -14,7 +14,7 @@ import net.minecraftforge.event.level.BlockEvent;
 final class EquipmentPickup {
   static boolean supports(BlockState state) {
     return state.getBlock() instanceof OpticBlock || state.getBlock() instanceof RitualBlock || state.is(Optics.PLATFORM.get())
-        || state.is(Luminancy.PEDESTAL.get()) || state.is(Luminancy.INFUSER.get())
+        || state.is(SpectraEquipment.RESERVOIR.get()) || state.is(Luminancy.INFUSER.get())
         || state.is(Luminall.COLLECTOR.get()) || state.is(Luminall.TANK.get())
         || state.is(Luminall.CREATIVE_TANK.get()) || state.is(Luminall.DRAIN.get())
         || state.is(Luminancy.LANTERN.get());
@@ -34,21 +34,22 @@ final class EquipmentPickup {
         || MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)))
       return fail(player, "denied");
     if (level.getBlockState(pos) != state) return fail(player, "changed");
-    if (state.is(Luminancy.PEDESTAL.get())) {
+    if (ExtractionCycles.locked(level,pos)) return InteractionResult.FAIL;
+    if (state.is(Optics.PLATFORM.get())) {
       var result = LuminaHooks.get().removePedestalAttachment(player, pos);
       if (result != InteractionResult.PASS) return result;
     }
     var entity = level.getBlockEntity(pos);
     var packed = new ItemStack(state.getBlock());
     // A removed altar drops its deposit through the normal block removal callback.
-    if (state.hasBlockEntity() && !(entity instanceof RitualEntity)) {
+    if (state.hasBlockEntity() && !(entity instanceof RitualEntity) && !(entity instanceof PlatformSample)) {
       if (state.is(Luminancy.INFUSER.get())) {
         if (!(entity instanceof Infuser infuser)) return fail(player, "contents");
         for (int i = 0; i < infuser.shards.length; i++) {
           if (!infuser.shards[i].isEmpty() && !player.hasPermissions(2)
               && !InfuserBlock.ownsDonor(player, infuser.donors[i])) return fail(player, "donor");
         }
-      } else if (!(entity instanceof Reservoir) && !(entity instanceof OpticDevice)) return fail(player, "contents");
+      } else if (!(entity instanceof LuminallTankBlockEntity) && !(entity instanceof OpticDevice) && !(entity instanceof SpectraReservoirBlockEntity)) return fail(player, "contents");
       BlockItem.setBlockEntityData(packed, entity.getType(), entity.saveWithoutMetadata());
     }
 
@@ -66,7 +67,7 @@ final class EquipmentPickup {
       if (!level.addFreshEntity(drop)) return fail(player, "destination");
     }
 
-    if (entity instanceof Reservoir reservoir) reservoir.beingPacked = true;
+    if (entity instanceof LuminallTankBlockEntity luminallTank) luminallTank.beingPacked = true;
     if (entity instanceof OpticDevice optic) optic.beingPacked = true;
     if (entity instanceof Infuser infuser) infuser.beingPacked = true;
     boolean removed = false;
@@ -74,7 +75,7 @@ final class EquipmentPickup {
       removed = level.getBlockState(pos) == state && level.getBlockEntity(pos) == entity
           && level.removeBlock(pos, false);
     } finally {
-      if (entity instanceof Reservoir reservoir) reservoir.beingPacked = false;
+      if (entity instanceof LuminallTankBlockEntity luminallTank) luminallTank.beingPacked = false;
       if (entity instanceof OpticDevice optic) optic.beingPacked = false;
       if (entity instanceof Infuser infuser) infuser.beingPacked = false;
       if (!removed) {

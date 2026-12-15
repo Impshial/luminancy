@@ -49,7 +49,7 @@ public final class LuminaDrain extends Block {
 
   @Override
   public void tick(BlockState s, ServerLevel l, BlockPos p, RandomSource random) {
-    if (!(l.getBlockEntity(p.below()) instanceof Reservoir tank) || tank.collector) return;
+    if (!(l.getBlockEntity(p.below()) instanceof LuminallTankBlockEntity tank) || tank.collector) return;
     for (ServerPlayer player :
         l.getEntitiesOfClass(ServerPlayer.class, new AABB(p).inflate(0, .3, 0))) {
       if (player.isSpectator()
@@ -66,7 +66,7 @@ public final class LuminaDrain extends Block {
     l.scheduleTick(p, this, 20);
   }
 
-  public static int transfer(ServerPlayer player, Reservoir tank) {
+  public static int transfer(ServerPlayer player, LuminallTankBlockEntity tank) {
     if (player.isSpectator() || tank.collector) return 0;
     // Integer mB/third quanta conserve energy under configurable conversion rates.
     int volume = 1, energy = 3;

@@ -1,25 +1,29 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "GIG",
-    "ACA",
-    "GIG"
+    "III",
+    "GCP",
+    "ITI"
   ],
   "key": {
-    "G": {
-      "item": "minecraft:gold_nugget"
-    },
     "I": {
       "item": "minecraft:iron_ingot"
+    },
+    "G": {
+      "item": "luminancy:infused_glowstone"
     },
     "C": {
       "item": "luminancy:lumina_core"
     },
-    "A": {
-      "item": "minecraft:amethyst_shard"
+    "P": {
+      "item": "minecraft:glass_pane"
+    },
+    "T": {
+      "type": "luminancy:empty_tank"
     }
   },
   "result": {
-    "item": "luminancy:resonator"
+    "item": "luminancy:resonator",
+    "count": 1
   }
 }

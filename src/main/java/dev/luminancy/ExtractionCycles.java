@@ -1,0 +1,75 @@
+package dev.luminancy;
+
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.*;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.level.*;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fml.common.Mod;
+
+/** Server-thread ownership of reservations. Only completed payouts ever enter saved block data. */
+@Mod.EventBusSubscriber(modid=Luminancy.MOD_ID)
+public final class ExtractionCycles {
+  private record Cycle(BeamTrace trace,BeamState state,Set<net.minecraft.world.level.ChunkPos> chunks,Set<UUID> viewers){
+    void show(ServerPlayer player,boolean attack){
+      if(viewers.add(player.getUUID()))LuminaNetwork.beam(player,attack?state:state.quiet());
+    }
+  }
+  private static final Map<Level,List<Cycle>> active=new IdentityHashMap<>();
+  public static boolean locked(Level w,BlockPos p){return active.getOrDefault(w,List.of()).stream().anyMatch(c->c.trace.members.containsKey(p));}
+  static boolean start(OpticDevice source,ServerPlayer player){
+    var w=player.serverLevel();
+    if(!source.allowed(player)||locked(w,source.getBlockPos())||Optics.lens(source.parts.getStackInSlot(0))!=Optics.Color.WHITE
+        ||source.tank.getFluidAmount()<100)return false;
+    var trace=BeamTrace.solve(source,false);
+    if(trace.sample==null||trace.sample.stack().isEmpty()||locked(w,trace.sample.getBlockPos())||!LuminaHooks.get().canProcess(w,trace.sample.getBlockPos(),player.getUUID()))return false;
+    var gains=new LinkedHashMap<BlockPos,BeamState.Gain>();int cap=SpectraEquipment.collectorCapacity();
+    for(var a:trace.arrivals){
+      var p=a.target().getBlockPos();var before=a.target().contents();var prior=gains.get(p);
+      if(locked(w,p)||!LuminaHooks.get().canProcess(w,p,player.getUUID())||!before.accepts(a.color())||prior!=null&&prior.color()!=a.color())continue;
+      int reserved=prior==null?0:prior.amount(),n=Math.min(a.units(),cap-before.units()-reserved);
+      if(n>0)gains.put(p,new BeamState.Gain(a.color(),before.units(),reserved+n,cap));
+    }
+    source.stopPreview();
+    var state=new BeamState(UUID.randomUUID(),source.getBlockPos(),w.getGameTime(),true,List.copyOf(trace.segments),
+        trace.sample.getBlockPos(),trace.sample.take(),Map.copyOf(gains));
+    source.tank.drain(100,IFluidHandler.FluidAction.EXECUTE);
+    var chunks=new HashSet<net.minecraft.world.level.ChunkPos>();
+    trace.terrain.keySet().forEach(p->chunks.add(new net.minecraft.world.level.ChunkPos(p)));
+    chunks.add(new net.minecraft.world.level.ChunkPos(source.getBlockPos()));
+    var cycle=new Cycle(trace,state,Set.copyOf(chunks),new HashSet<>());
+    active.computeIfAbsent(w,k->new ArrayList<>()).add(cycle);
+    for(var chunk:chunks)for(var viewer:w.getChunkSource().chunkMap.getPlayers(chunk,false))cycle.show(viewer,true);
+    return true;
+  }
+  @SubscribeEvent public static void tick(TickEvent.LevelTickEvent e){
+    if(e.phase!=TickEvent.Phase.END||!(e.level instanceof ServerLevel w))return;
+    var cycles=active.get(w);if(cycles==null)return;
+    for(var it=cycles.iterator();it.hasNext();){
+      var c=it.next();var s=c.state;
+      boolean valid=c.trace.members.entrySet().stream().allMatch(m->w.hasChunkAt(m.getKey())&&w.getBlockEntity(m.getKey())==m.getValue())
+          &&c.trace.terrain.entrySet().stream().allMatch(t->w.hasChunkAt(t.getKey())&&w.getBlockState(t.getKey())==t.getValue());
+      if(valid&&w.getGameTime()-s.start()<BeamState.DURATION)continue;
+      if(valid)s.gains().forEach((p,g)->{
+        var d=(OpticDevice)c.trace.members.get(p);int accepted=Math.min(g.amount(),Math.max(0,SpectraEquipment.collectorCapacity()-g.initial()));
+        d.setContents(new SpectraContents(g.color(),g.initial()+accepted));
+      });
+      it.remove();var ended=BeamState.ended(s,valid);
+      for(var viewer:w.players())if(c.viewers.contains(viewer.getUUID()))LuminaNetwork.beam(viewer,ended);
+    }
+    if(cycles.isEmpty())active.remove(w);
+  }
+  @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){forget(e.getEntity().getUUID());}
+  @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e){forget(e.getEntity().getUUID());}
+  private static void forget(UUID player){active.values().forEach(list->list.forEach(c->c.viewers.remove(player)));}
+  @SubscribeEvent public static void leave(LevelEvent.Unload e){active.remove(e.getLevel());}
+  @SubscribeEvent public static void watch(ChunkWatchEvent.Watch e){
+    var p=e.getPos();for(var c:active.getOrDefault(e.getLevel(),List.of())){
+      if(c.chunks.contains(p))c.show(e.getPlayer(),false);
+    }
+  }
+}

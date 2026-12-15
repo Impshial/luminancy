@@ -1,22 +1,20 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " G ",
-    " I ",
-    " S "
+    " N ",
+    "NPN",
+    " N "
   ],
   "key": {
-    "G": {
+    "N": {
+      "item": "minecraft:iron_nugget"
+    },
+    "P": {
       "item": "minecraft:glass_pane"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "S": {
-      "item": "minecraft:smooth_stone_slab"
     }
   },
   "result": {
-    "item": "luminancy:mirror"
+    "item": "luminancy:mirror",
+    "count": 1
   }
 }

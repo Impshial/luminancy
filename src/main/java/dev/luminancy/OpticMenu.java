@@ -32,11 +32,17 @@ public final class OpticMenu extends AbstractContainerMenu {
         && (!(p instanceof ServerPlayer server) || device.allowed(server));
   }
   @Override public boolean clickMenuButton(Player p,int id) {
-    if(id!=0 || device.kind()!=Optics.Kind.RESONATOR || !stillValid(p) || !(p instanceof ServerPlayer)) return false;
+    if(id<0 || id>1 || device.kind()!=Optics.Kind.RESONATOR || !stillValid(p) || !(p instanceof ServerPlayer)) return false;
+    if(ExtractionCycles.locked(p.level(),device.getBlockPos()))return false;
+    if(id==1)return ExtractionCycles.start(device,(ServerPlayer)p);
     device.toggle(); return true;
+  }
+  @Override public void clicked(int slot,int button,ClickType action,Player p){
+    if(stillValid(p)&&!ExtractionCycles.locked(p.level(),device.getBlockPos()))super.clicked(slot,button,action,p);
   }
   @Override public ItemStack quickMoveStack(Player p,int index) {
     if(index<0 || index>=slots.size())return ItemStack.EMPTY;
+    if(!stillValid(p)||ExtractionCycles.locked(p.level(),device.getBlockPos()))return ItemStack.EMPTY;
     Slot slot=slots.get(index); ItemStack source=slot.getItem();
     if(source.isEmpty())return ItemStack.EMPTY;
     var before=source.copy();

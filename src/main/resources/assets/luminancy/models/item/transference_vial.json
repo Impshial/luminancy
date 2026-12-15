@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "luminancy:item/transference_vial"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "luminancy:filled": 1
+      },
+      "model": "luminancy:item/transference_vial_filled"
+    }
+  ]
+}

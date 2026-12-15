@@ -1,0 +1,23 @@
+{
+  "type": "luminancy:centered_socket",
+  "pattern": [
+    " N ",
+    " S ",
+    " G "
+  ],
+  "key": {
+    "N": {
+      "item": "minecraft:iron_nugget"
+    },
+    "S": {
+      "type": "luminancy:uncharged_shard"
+    },
+    "G": {
+      "tag": "forge:gears/iron"
+    }
+  },
+  "result": {
+    "item": "luminancy:platform_socket",
+    "count": 1
+  }
+}

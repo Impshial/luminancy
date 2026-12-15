@@ -32,7 +32,7 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
   private static float ease(float value) {float x=Mth.clamp(value,0,1); return x*x*(3-2*x);}
   static float lift(float t) {return ease((t-10)/20)*ease((150-t)/20);}
   static float cap(float t) {return .5f*ease(t/10)*ease((160-t)/10);}
-  private static float angle(int ring,float t) {
+  static float angle(int ring,float t) {
     if(t<=30 || t>=130) return 0;
     float speed=SPEED[ring]/20;
     float spinning=Math.min(t-30,80);

@@ -9,7 +9,7 @@ public final class LuminaConfig {
   public static final ForgeConfigSpec SPEC;
   public static final ForgeConfigSpec.IntValue PLANT_RESERVE, CROP_RESERVE, INFUSE_INTERVAL, INFUSE_RANGE;
   public static final ForgeConfigSpec.BooleanValue KEEP_LUMINA;
-  public static final ForgeConfigSpec.IntValue RESONATOR_CAPACITY, PREVIEW_RANGE;
+  public static final ForgeConfigSpec.IntValue RESONATOR_CAPACITY, PREVIEW_RANGE, SPECTRA_CAPACITY, RESERVOIR_SU, VIAL_SU;
   public static final ForgeConfigSpec.IntValue COLLECTOR_HEIGHT,
       COLLECTOR_CAPACITY,
       TANK_CAPACITY,
@@ -77,6 +77,9 @@ public final class LuminaConfig {
     b.pop();
     b.pop();
     b.push("optics");
+    SPECTRA_CAPACITY = b.defineInRange("spectraCollectorCapacitySu",2000,2000,1000000000);
+    RESERVOIR_SU = b.defineInRange("reservoirCapacitySu",1000,1,1000000000);
+    VIAL_SU = b.defineInRange("transferenceVialCapacitySu",100,1,1000000000);
     RESONATOR_CAPACITY = b.defineInRange("resonatorCapacityMb", 4000, 1000, 1000000);
     PREVIEW_RANGE = b.defineInRange("alignmentRange", 48, 1, 128);
     b.pop();

@@ -13,13 +13,13 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 /** One shared production budget per producer per interval, across all active collectors. */
 public final class LuminaCollection {
   public static final int RADIUS = 4;
-  private static final Set<Reservoir> loaded = Collections.newSetFromMap(new WeakHashMap<>());
+  private static final Set<LuminallTankBlockEntity> loaded = Collections.newSetFromMap(new WeakHashMap<>());
 
-  public static void loaded(Reservoir machine) {
+  public static void loaded(LuminallTankBlockEntity machine) {
     if (!machine.getLevel().isClientSide) loaded.add(machine);
   }
 
-  public static void unloaded(Reservoir machine) {
+  public static void unloaded(LuminallTankBlockEntity machine) {
     loaded.remove(machine);
   }
 
@@ -74,7 +74,7 @@ public final class LuminaCollection {
     if (event.phase != TickEvent.Phase.END
         || !(event.level instanceof ServerLevel level)
         || level.getGameTime() % LuminaConfig.COLLECTOR_INTERVAL.get() != 0) return;
-    List<Reservoir> active =
+    List<LuminallTankBlockEntity> active =
         loaded.stream()
             .filter(
                 machine ->
@@ -88,12 +88,12 @@ public final class LuminaCollection {
     collect(level, active, level.getGameTime() / LuminaConfig.COLLECTOR_INTERVAL.get());
   }
 
-  public static void collect(ServerLevel level, List<Reservoir> machines, long cycle) {
-    Map<BlockPos, List<Reservoir>> producers =
+  public static void collect(ServerLevel level, List<LuminallTankBlockEntity> machines, long cycle) {
+    Map<BlockPos, List<LuminallTankBlockEntity>> producers =
         new TreeMap<>(Comparator.comparingLong(BlockPos::asLong));
-    Map<Reservoir, Integer> budgets = new HashMap<>();
+    Map<LuminallTankBlockEntity, Integer> budgets = new HashMap<>();
     int height = LuminaConfig.COLLECTOR_HEIGHT.get();
-    for (Reservoir machine : machines) {
+    for (LuminallTankBlockEntity machine : machines) {
       if (machine.space() <= 0 || machine.isRemoved()) continue;
       budgets.put(machine, LuminaConfig.COLLECTOR_MAX.get());
       BlockPos origin = machine.getBlockPos();
@@ -118,13 +118,13 @@ public final class LuminaCollection {
         continue;
       int available = SourceReserves.get(level).available(pos, before, category, configured.get());
       int collectedUnits = 0;
-      List<Reservoir> candidates = entry.getValue();
+      List<LuminallTankBlockEntity> candidates = entry.getValue();
       int start = SourceReserves.get(level).recipient(pos, before, category, candidates.size());
       int next = start;
       while (available > 0) {
         boolean accepted = false;
         for (int i = 0; i < candidates.size() && available > 0; i++) {
-          Reservoir machine = candidates.get((start + i) % candidates.size());
+          LuminallTankBlockEntity machine = candidates.get((start + i) % candidates.size());
           int budget = budgets.getOrDefault(machine, 0);
           if (budget <= 0 || machine.space() <= 0) continue;
           if (!machine.collectPlantUnit()) continue;
@@ -141,7 +141,7 @@ public final class LuminaCollection {
       if (collectedUnits > 0) SourceReserves.get(level).nextRecipient(pos, before, category, next);
       SourceReserves.get(level).debit(level, pos, before, category, collectedUnits);
     }
-    for (Reservoir machine : machines) machine.synchronize();
+    for (LuminallTankBlockEntity machine : machines) machine.synchronize();
   }
 
   @SubscribeEvent

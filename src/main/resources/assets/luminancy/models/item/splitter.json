@@ -1,3 +1,168 @@
 {
-  "parent": "luminancy:block/splitter"
+  "parent": "luminancy:block/splitter",
+  "display": {
+    "gui": {
+      "rotation": [
+        26,
+        213,
+        0
+      ],
+      "translation": [
+        0.0,
+        5.7132,
+        2.7867
+      ],
+      "scale": [
+        1.518,
+        1.518,
+        1.518
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0.0,
+        7.328,
+        0.0
+      ],
+      "scale": [
+        1.75,
+        1.75,
+        1.75
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0.0,
+        6.664,
+        0.0
+      ],
+      "scale": [
+        0.875,
+        0.875,
+        0.875
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        215,
+        0
+      ],
+      "translation": [
+        -2.35,
+        8.832,
+        -2.4
+      ],
+      "scale": [
+        0.7839,
+        0.7839,
+        0.7839
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        70,
+        45,
+        0
+      ],
+      "translation": [
+        0.0,
+        3.746,
+        3.423
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        215,
+        0
+      ],
+      "translation": [
+        -2.35,
+        8.832,
+        -2.4
+      ],
+      "scale": [
+        0.7839,
+        0.7839,
+        0.7839
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        70,
+        45,
+        0
+      ],
+      "translation": [
+        0.0,
+        3.746,
+        3.423
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "luminancy:lens": 0.125
+      },
+      "model": "luminancy:item/splitter_red"
+    },
+    {
+      "predicate": {
+        "luminancy:lens": 0.25
+      },
+      "model": "luminancy:item/splitter_orange"
+    },
+    {
+      "predicate": {
+        "luminancy:lens": 0.375
+      },
+      "model": "luminancy:item/splitter_yellow"
+    },
+    {
+      "predicate": {
+        "luminancy:lens": 0.5
+      },
+      "model": "luminancy:item/splitter_green"
+    },
+    {
+      "predicate": {
+        "luminancy:lens": 0.625
+      },
+      "model": "luminancy:item/splitter_cyan"
+    },
+    {
+      "predicate": {
+        "luminancy:lens": 0.75
+      },
+      "model": "luminancy:item/splitter_blue"
+    },
+    {
+      "predicate": {
+        "luminancy:lens": 0.875
+      },
+      "model": "luminancy:item/splitter_violet"
+    }
+  ]
 }

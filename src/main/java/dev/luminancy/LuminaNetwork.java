@@ -10,14 +10,19 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      Luminancy.id("main"), () -> "1", "1"::equals, "1"::equals);
+      Luminancy.id("main"), () -> "2", "2"::equals, "2"::equals);
 
   private record BalanceUpdate(int points, int thirds) {}
   private record Pickup(int orb, int player) {}
   private record Turn(net.minecraft.core.BlockPos pos, int step) {}
   public static void rotate(net.minecraft.core.BlockPos pos, int step) { CHANNEL.sendToServer(new Turn(pos,step)); }
 
+  static void beam(ServerPlayer p,BeamState state){CHANNEL.send(PacketDistributor.PLAYER.with(()->p),state);}
   static void init() {
+    CHANNEL.registerMessage(4,BeamState.class,BeamState::write,BeamState::read,(state,context)->{
+      var ctx=context.get();ctx.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->dev.luminancy.client.OpticalEffects.receive(state)));
+      ctx.setPacketHandled(true);
+    },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     CHANNEL.registerMessage(3, RitualAreas.State.class,
         (s,b)->b.writeBlockPos(s.center()).writeBoolean(s.floor()).writeInt(s.installed()).writeLong(s.start()),
         b->new RitualAreas.State(b.readBlockPos(),b.readBoolean(),b.readInt(),b.readLong()),

@@ -14,19 +14,11 @@ public final class OpticRenderer implements BlockEntityRenderer<OpticDevice> {
   @Override public void render(OpticDevice d,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay) {
     var mc=Minecraft.getInstance();
     var model=mc.getModelManager().getModel(Luminancy.id("block/"+d.model()));
-    pose.pushPose();pose.translate(.5,0,.5);pose.mulPose(Axis.YP.rotationDegrees(-45f*d.heading()));pose.translate(-.5,0,-.5);
+    pose.pushPose();pose.translate(.5,0,.5);pose.mulPose(Axis.YP.rotationDegrees(-d.degrees()));pose.translate(-.5,0,-.5);
     mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(),buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS)),
         d.getBlockState(),model,1,1,1,light,overlay);pose.popPose();
-    if(d.path().isEmpty())return;
-    var buffer=buffers.getBuffer(RenderType.lines());var start=new Vec3(.5,.25,.5);
-    var origin=d.getBlockPos();
-    for(var point:d.path()){
-      var end=new Vec3(.5+point.getX()-origin.getX(),.25,.5+point.getZ()-origin.getZ());
-      var normal=end.subtract(start).normalize();
-      for(var v:new Vec3[]{start,end}) buffer.vertex(pose.last().pose(),(float)v.x,(float)v.y,(float)v.z)
-          .color(244,231,255,245).normal(pose.last().normal(),(float)normal.x,(float)normal.y,(float)normal.z).endVertex();
-      start=end;
-    }
+    for(var beam:d.beams())OpticalEffects.draw(beam,pose,buffers,Vec3.atLowerCornerOf(d.getBlockPos()),0,true);
+    if(d.kind()==Optics.Kind.SPECTRA_COLLECTOR)SpectraReservoirRenderer.crystal(d,partial,pose,buffers);
   }
   @Override public int getViewDistance(){return 160;}
 }

@@ -48,8 +48,8 @@ public final class LuminallClient {
   public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
     event.registerEntityRenderer(Luminancy.LUMINA_ORB.get(), LuminaOrbRenderer::new);
     event.registerBlockEntityRenderer(Luminancy.INFUSER_BE.get(), InfuserRenderer::new);
-    event.registerBlockEntityRenderer(Luminall.TANK_BE.get(), ReservoirRenderer::new);
-    event.registerBlockEntityRenderer(Luminall.COLLECTOR_BE.get(), ReservoirRenderer::new);
+    event.registerBlockEntityRenderer(Luminall.TANK_BE.get(), LuminallTankRenderer::new);
+    event.registerBlockEntityRenderer(Luminall.COLLECTOR_BE.get(), LuminallTankRenderer::new);
   }
 
   @SubscribeEvent

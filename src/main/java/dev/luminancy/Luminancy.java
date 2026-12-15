@@ -45,8 +45,6 @@ public final class Luminancy {
       DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
   public static final RegistryObject<Block> INFUSER =
       BLOCKS.register("infusing_pedestal", InfuserBlock::new);
-  public static final RegistryObject<Block> PEDESTAL =
-      BLOCKS.register("pedestal", PedestalBlock::new);
   public static final RegistryObject<Block> INFUSED_GLOWSTONE =
       BLOCKS.register("infused_glowstone", () -> new Block(BlockBehaviour.Properties.copy(Blocks.GLOWSTONE)));
   public static final RegistryObject<Block> POLISHED_CRYING_OBSIDIAN =
@@ -109,7 +107,7 @@ public final class Luminancy {
         "deepslate_lumite_ore",
         () -> new BlockItem(DEEPSLATE_LUMITE_ORE.get(), new Item.Properties()));
     ITEMS.register("infusing_pedestal", () -> new BlockItem(INFUSER.get(), new Item.Properties()));
-    ITEMS.register("pedestal", () -> new BlockItem(PEDESTAL.get(), new Item.Properties()));
+    SpectraEquipment.register(bus);
     ITEMS.register("infused_glowstone", () -> new BlockItem(INFUSED_GLOWSTONE.get(), new Item.Properties()));
     ITEMS.register("polished_crying_obsidian",
         () -> new BlockItem(POLISHED_CRYING_OBSIDIAN.get(), new Item.Properties()));
@@ -129,9 +127,11 @@ public final class Luminancy {
     BES.register(bus);
     SERIALIZERS.register(bus);
     TABS.register(bus);
+    context.registerConfig(ModConfig.Type.CLIENT, LightingConfig.SPEC);
     context.registerConfig(ModConfig.Type.SERVER, LuminaConfig.SPEC);
     bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
       Blocks.CRYING_OBSIDIAN.defaultBlockState().lightEmission = 0;
+      SpectraIngredient.register();
       CraftingHelper.register(id("empty_tank"), EmptyTankIngredient.SERIALIZER);
     }));
     MinecraftForge.EVENT_BUS.register(LuminaHarvest.class);

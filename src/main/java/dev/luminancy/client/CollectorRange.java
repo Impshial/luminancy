@@ -25,7 +25,7 @@ public final class CollectorRange {
             || mc.player.isShiftKeyDown() && mc.player.getMainHandItem().isEmpty()
                 && mc.player.getOffhandItem().isEmpty())
         && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
-        && mc.level.getBlockEntity(hit.getBlockPos()) instanceof Reservoir machine
+        && mc.level.getBlockEntity(hit.getBlockPos()) instanceof LuminallTankBlockEntity machine
         && machine.collector) {
       var pose = event.getPoseStack();
       var camera = event.getCamera().getPosition();

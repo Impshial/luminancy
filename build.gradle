@@ -60,3 +60,12 @@ tasks.named('jar', Jar) {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
+
+def opticalChecks = tasks.register('opticalChecks', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.luminancy.client.light.LightingChecks'
+    workingDir = layout.buildDirectory.dir('optical-checks').get().asFile
+    doFirst { workingDir.mkdirs() }
+}
+tasks.named('check') { dependsOn opticalChecks }

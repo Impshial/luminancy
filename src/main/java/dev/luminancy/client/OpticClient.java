@@ -41,19 +41,30 @@ public final class OpticClient {
       int at=x+11+Math.round((w-22)*i/72f);
       g.fill(at,y+(i%9==0?4:8),at+(i%9==0?2:1),y+12,i%9==0?0xffe7c5fa:0xff89649c);
     }
-    var font=Minecraft.getInstance().font;String s=d.degrees()+"°";
+    var font=Minecraft.getInstance().font;String s=d.angleText();
     int width=font.width(s)+4,at=x+11+Math.round((w-22)*d.degrees()/360f);
     int left=Math.max(x+2,Math.min(x+w-width-2,at-width/2));
     g.fill(left,y+2,left+width,y+14,0xff8149a9);g.drawString(font,s,left+2,y+4,0xffffffff,false);
   }
   @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID,bus=Mod.EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
   public static final class Registration {
-    @SubscribeEvent public static void setup(FMLClientSetupEvent e){e.enqueueWork(()->MenuScreens.register(Optics.MENU.get(),OpticScreen::new));}
-    @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e){e.registerBlockEntityRenderer(Optics.ENTITY.get(),OpticRenderer::new);}
+    @SubscribeEvent public static void setup(FMLClientSetupEvent e){e.enqueueWork(()->{
+      MenuScreens.register(Optics.MENU.get(),OpticScreen::new);
+      net.minecraft.client.renderer.item.ItemProperties.register(Optics.DEVICES.get(Optics.Kind.SPLITTER).get().asItem(),
+          Luminancy.id("lens"),(stack,w,p,i)->OpticMountItem.packedLens(stack)/8f);
+      net.minecraft.client.renderer.item.ItemProperties.register(SpectraEquipment.VIAL.get(),Luminancy.id("filled"),(s,w,p,i)->SpectraContents.of(s).units()>0?1:0);
+    });}
+    @SubscribeEvent public static void colors(RegisterColorHandlersEvent.Item e){
+      e.register((s,layer)->{var color=SpectraContents.of(s).color();return layer==1&&color!=null?color.rgb:0xffffff;},SpectraEquipment.VIAL.get());
+    }
+    @SubscribeEvent public static void reload(RegisterClientReloadListenersEvent e){
+      e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)m->dev.luminancy.client.light.ClientLighting.rendererReset());
+    }
+    @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e){e.registerBlockEntityRenderer(Optics.ENTITY.get(),OpticRenderer::new);e.registerBlockEntityRenderer(SpectraEquipment.SAMPLE.get(),PlatformSampleRenderer::new);e.registerBlockEntityRenderer(SpectraEquipment.STORAGE.get(),SpectraReservoirRenderer::new);}
     @SubscribeEvent public static void models(ModelEvent.RegisterAdditional e) {
       for(var k:Optics.Kind.values()) e.register(Luminancy.id("block/"+k.id()));
       e.register(Luminancy.id("block/resonator_empty"));
-      for(var c:Optics.Color.values()) if(c!=Optics.Color.WHITE) for(String base:new String[]{"splitter","spectra_collector"})
+      for(var c:Optics.Color.values()) if(c!=Optics.Color.WHITE) for(String base:new String[]{"splitter"})
         e.register(Luminancy.id("block/"+base+"_"+c.id()));
     }
   }
