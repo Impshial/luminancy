@@ -1,7 +1,6 @@
 package dev.luminancy.client;
 
 import com.mojang.blaze3d.vertex.*;
-import dev.luminancy.BeamState;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
@@ -13,15 +12,13 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.*;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
-/** Sample the baked appearance once. Erosion and the outline then share the same opaque texels. */
+/** Dissolve the sample by drawing the remaining opaque texels of its baked model. */
 final class SampleImpact {
-  static final double SHINE_GAIN=1.50;
-  private record Patch(BakedQuad quad, Vec3 center, double threshold) {}
+  private record Patch(BakedQuad quad, double threshold) {}
   private static final Map<BakedModel,List<Patch>> cache=new IdentityHashMap<>();
   static void clear(){cache.clear();}
-  static boolean render(ItemStack stack,BeamState cycle,double time,double progress,PoseStack pose,MultiBufferSource buffers,int light){
+  static boolean render(ItemStack stack,double progress,PoseStack pose,MultiBufferSource buffers,int light){
     var mc=Minecraft.getInstance();
     var model=mc.getItemRenderer().getModel(stack,mc.level,null,0);
     if(model.isCustomRenderer())return false;
@@ -31,45 +28,13 @@ final class SampleImpact {
     pose.pushPose();
     model.applyTransform(ItemDisplayContext.FIXED,pose,false);
     pose.translate(-.5,-.5,-.5);
-    if(progress>0){
-      var out=buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
-      for(var cell:cells)if(cell.threshold>=progress){
-        var q=cell.quad;int tint=q.isTinted()?mc.getItemColors().getColor(stack,q.getTintIndex()):0xffffff;
-        out.putBulkData(pose.last(),q,(tint>>16&255)/255f,(tint>>8&255)/255f,(tint&255)/255f,light,OverlayTexture.NO_OVERLAY);
-      }
-    }
-    var orientation=new org.joml.Matrix4f(pose.last().pose()).invert();
-    Vec3 right=unit(orientation.transformDirection(new Vector3f(1,0,0)));
-    Vec3 up=unit(orientation.transformDirection(new Vector3f(0,1,0)));
-    var out=buffers.getBuffer(RenderType.debugQuads());
-    double phase=cycle.id().getLeastSignificantBits()%809;
-    double pulse=.5+.5*Math.sin(time*.30+.37*Math.sin(time*.079+phase)+phase);
-    for(int i=0;i<12;i++){
-      double angle=i*Math.PI/6+.085*Math.sin(phase+i*33.7);
-      Vec3 dir=right.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
-      Vec3 tangent=right.scale(-Math.sin(angle)).add(up.scale(Math.cos(angle)));
-      Vec3 anchor=null;double max=-Double.MAX_VALUE,min=Double.MAX_VALUE;
-      for(var cell:cells)if(cell.threshold>=progress){
-        double d=dir.dot(cell.center);
-        if(d>max){max=d;anchor=cell.center;}
-        if(d<min)min=d;
-      }
-      if(anchor==null)continue;
-      double size=Math.min(.16,(max-min)*.17)*(1-progress);
-      double extent=size*(.28+.42*pulse+.28*Math.sin(i*7.3+phase+time*(.14+.012*i)));
-      double width=2*size*(.12+.12*pulse)*SHINE_GAIN;
-      // Double the outer radius from the sample center, keeping each ray rooted at the silhouette.
-      double reach=(max-min)*.5*(1-progress)+2*Math.max(.012,extent);
-      Vec3 root=anchor.subtract(dir.scale(.012)), tip=root.add(dir.scale(reach));
-      point(out,pose,root.add(tangent.scale(width)),240);point(out,pose,tip,10);
-      point(out,pose,root.subtract(tangent.scale(width)),240);point(out,pose,root,255);
+    var out=buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
+    for(var cell:cells)if(cell.threshold>=progress){
+      var q=cell.quad;int tint=q.isTinted()?mc.getItemColors().getColor(stack,q.getTintIndex()):0xffffff;
+      out.putBulkData(pose.last(),q,(tint>>16&255)/255f,(tint>>8&255)/255f,(tint&255)/255f,light,OverlayTexture.NO_OVERLAY);
     }
     pose.popPose();
-    return progress>0;
-  }
-  private static Vec3 unit(Vector3f v){return new Vec3(v.x,v.y,v.z).normalize();}
-  private static void point(VertexConsumer out,PoseStack pose,Vec3 v,int alpha){
-    out.vertex(pose.last().pose(),(float)v.x,(float)v.y,(float)v.z).color(255,255,255,alpha).endVertex();
+    return true;
   }
   private static List<Patch> bake(BakedModel model){
     var cells=new ArrayList<Patch>();
@@ -88,7 +53,7 @@ final class SampleImpact {
           data[i*stride+component]=Float.floatToRawIntBits(interp(raw,stride,component,i==1||i==2?x1:x0,i>=2?y1:y0));
         var center=new Vec3(interp(raw,stride,0,midX,midY),interp(raw,stride,1,midX,midY),interp(raw,stride,2,midX,midY));
         long key=net.minecraft.core.BlockPos.asLong((int)Math.floor(center.x*16),(int)Math.floor(center.y*16),(int)Math.floor(center.z*16));
-        cells.add(new Patch(new BakedQuad(data,quad.getTintIndex(),quad.getDirection(),sprite,quad.isShade()),center,new Random(key*0x9e3779b97f4a7c15L).nextDouble()));
+        cells.add(new Patch(new BakedQuad(data,quad.getTintIndex(),quad.getDirection(),sprite,quad.isShade()),new Random(key*0x9e3779b97f4a7c15L).nextDouble()));
       }
       if(cells.size()>=8192)return List.copyOf(cells);
     }

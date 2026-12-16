@@ -10,7 +10,10 @@ import net.minecraft.util.Mth;
 
 /** The same scrolling material occupies a bottom-up vessel or a flat-bottomed chamber. */
 public final class SpectraReservoirRenderer implements BlockEntityRenderer<SpectraReservoirBlockEntity> {
-  private static final RenderType ENERGY=RenderType.entityTranslucent(Luminancy.id("textures/misc/bound_spectra.png"));
+  static final net.minecraft.resources.ResourceLocation TEXTURE=Luminancy.id("textures/misc/bound_spectra.png");
+  static final int FRAMES=64;
+  private static final RenderType ENERGY=RenderType.entityTranslucent(TEXTURE);
+  static int frame(long ticks,long offset){return (int)((Math.floorMod(ticks,FRAMES*3L)+Math.floorMod(offset,FRAMES*3L))/3%FRAMES);}
   public SpectraReservoirRenderer(BlockEntityRendererProvider.Context c){}
   @Override public void render(SpectraReservoirBlockEntity d,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay){
     var contents=d.contents();if(contents.units()==0)return;
@@ -25,27 +28,31 @@ public final class SpectraReservoirRenderer implements BlockEntityRenderer<Spect
     if(color!=null&&amount>0)renderFill(pose,buffers,d.getBlockPos(),d.getLevel().getGameTime(),partial,color,(float)Math.min(1,amount/cap),true);
   }
   private static void renderFill(PoseStack pose,MultiBufferSource buffers,BlockPos p,long ticks,float partial,Optics.Color c,float fill,boolean chamber){
-    int frame=(int)((Math.floorMod(p.asLong(),192)+ticks)/3%64);
-    float phase=frame/64f;
+    float phase=frame(ticks,p.asLong())/(float)FRAMES;
     pose.pushPose();pose.translate(.5,0,.5);pose.scale(1/16f,1/16f,1/16f);
     var out=buffers.getBuffer(ENERGY);
     if(chamber){
-      band(pose,out,1.96f,1.96f+5.78f*fill,2.38f,2.38f,c.rgb,phase,true);
+      // Reveal the same animated tile on every wall, anchored at the bottom as the level rises.
+      band(pose,out,1.96f,1.96f+5.78f*fill,2.38f,2.38f,c.rgb,phase,true,1,1-fill,1);
     }else{
       float top=1+12.8f*fill;
-      band(pose,out,1,Math.min(top,11),5.7f,5.7f,c.rgb,phase,top<=11);
-      if(top>11)band(pose,out,11,Math.min(13,top),5.7f,5.7f-((Math.min(13,top)-11)*1.02f),c.rgb,phase,top<=13);
-      if(top>13)band(pose,out,13,top,3.66f,3.66f,c.rgb,phase,true);
+      reservoirBand(pose,out,1,Math.min(top,11),5.7f,5.7f,c.rgb,phase,top<=11);
+      if(top>11)reservoirBand(pose,out,11,Math.min(13,top),5.7f,5.7f-((Math.min(13,top)-11)*1.02f),c.rgb,phase,top<=13);
+      if(top>13)reservoirBand(pose,out,13,top,3.66f,3.66f,c.rgb,phase,true);
     }
     pose.popPose();
   }
-  private static void band(PoseStack pose,VertexConsumer out,float bottom,float top,float r0,float r1,int rgb,float phase,boolean lid){
+  private static void reservoirBand(PoseStack pose,VertexConsumer out,float bottom,float top,float r0,float r1,int rgb,float phase,boolean lid){
+    band(pose,out,bottom,top,r0,r1,rgb,phase,lid,.5f,top/16+.12f,bottom/16+.12f);
+  }
+  private static void band(PoseStack pose,VertexConsumer out,float bottom,float top,float r0,float r1,int rgb,float phase,
+                           boolean lid,float uWidth,float vTop,float vBottom){
     int sides=4;double angle=Math.PI/4;float scale=1.41421356f;
     for(int i=0;i<sides;i++){
       double a=angle+i*2*Math.PI/sides,b=a+2*Math.PI/sides;
       float ax=(float)Math.cos(a)*scale,az=(float)Math.sin(a)*scale,bx=(float)Math.cos(b)*scale,bz=(float)Math.sin(b)*scale;
-      v(pose,out,ax*r0,bottom,az*r0,0,bottom/16+.12f,rgb,phase);v(pose,out,ax*r1,top,az*r1,0,top/16+.12f,rgb,phase);
-      v(pose,out,bx*r1,top,bz*r1,.5f,top/16+.12f,rgb,phase);v(pose,out,bx*r0,bottom,bz*r0,.5f,bottom/16+.12f,rgb,phase);
+      v(pose,out,ax*r0,bottom,az*r0,0,vBottom,rgb,phase);v(pose,out,ax*r1,top,az*r1,0,vTop,rgb,phase);
+      v(pose,out,bx*r1,top,bz*r1,uWidth,vTop,rgb,phase);v(pose,out,bx*r0,bottom,bz*r0,uWidth,vBottom,rgb,phase);
     }
     if(lid){
       v(pose,out,-r1,top,-r1,0,0,rgb,phase);v(pose,out,-r1,top,r1,0,1,rgb,phase);
@@ -53,7 +60,7 @@ public final class SpectraReservoirRenderer implements BlockEntityRenderer<Spect
     }
   }
   private static void v(PoseStack pose,VertexConsumer v,float x,float y,float z,float u,float w,int rgb,float phase){
-    v.vertex(pose.last().pose(),x,y,z).color(rgb>>16,rgb>>8&255,rgb&255,255).uv(u,phase+Mth.clamp(w,0,.999f)/64f).overlayCoords(OverlayTexture.NO_OVERLAY)
+    v.vertex(pose.last().pose(),x,y,z).color(rgb>>16,rgb>>8&255,rgb&255,255).uv(u,phase+Mth.clamp(w,0,.999f)/FRAMES).overlayCoords(OverlayTexture.NO_OVERLAY)
       .uv2(LightTexture.FULL_BRIGHT).normal(0,1,0).endVertex();
   }
 }

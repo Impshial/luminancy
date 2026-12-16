@@ -22,10 +22,13 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID,value=Dist.CLIENT)
 public final class OpticalEffects {
   private static final Map<UUID,BeamState> cycles=new HashMap<>();
-  record Afterglow(BeamState beam,long ended){}
+  record Afterglow(BeamState beam,long ended){
+    double erosion(double time){return Mth.clamp((time-ended-IMPACT_DELAY)/IMPACT_TICKS,0,1);}
+  }
   private static final Map<BlockPos,Afterglow> impacts=new HashMap<>();
   static final int IMPACT_DELAY=4,IMPACT_TICKS=10;
   private static final float BEAM_GAIN=1.44f;
+  private static final double SAMPLE_LIGHT_GAIN=1.50;
   private static final Map<UUID,SimpleSoundInstance> sounds=new HashMap<>();
   private static final Set<BlockEntity> stores=Collections.newSetFromMap(new WeakHashMap<>());
   public static void track(BlockEntity be){stores.add(be);}
@@ -68,7 +71,7 @@ public final class OpticalEffects {
     for(var cycle:cycles.values()){
       var sample=Vec3.atBottomCenterOf(cycle.sampleAt()).add(0,1.25,0);
       int pulse=(int)Math.round(7+Math.sin((w.getGameTime()-cycle.start())*.31));
-      lights.put(new BeamLight(cycle.id(),-1),LightSources.Moving.point(sample,0xffffff,3,pulse*SampleImpact.SHINE_GAIN));
+      lights.put(new BeamLight(cycle.id(),-1),LightSources.Moving.point(sample,0xffffff,3,pulse*SAMPLE_LIGHT_GAIN));
       int i=0;for(var segment:cycle.segments()){
         double units=0,r=0,g=0,b=0;
         for(var e:segment.mix().entrySet()){int rgb=e.getKey().rgb;double n=e.getValue();units+=n;r+=(rgb>>16)*n;g+=(rgb>>8&255)*n;b+=(rgb&255)*n;}
@@ -96,12 +99,24 @@ public final class OpticalEffects {
     RitualView.lights(w,lights);
   }
   @SubscribeEvent public static void render(RenderLevelStageEvent e){
-    if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS||cycles.isEmpty())return;
+    if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || cycles.isEmpty()&&impacts.isEmpty())return;
     var mc=Minecraft.getInstance();if(mc.level==null)return;
     var eye=e.getCamera().getPosition();var out=mc.renderBuffers().bufferSource();var pose=e.getPoseStack();
-    for(var s:cycles.values())for(var b:s.segments())if(e.getFrustum().isVisible(new AABB(b.from(),b.to()).inflate(.22)))
-      draw(b,pose,out,eye,mc.level.getGameTime()-s.start()+e.getPartialTick(),false);
+    double now=mc.level.getGameTime()+(double)e.getPartialTick();
+    for(var cycle:cycles.values())for(var ray:cycle.segments())if(e.getFrustum().isVisible(new AABB(ray.from(),ray.to()).inflate(.27)))
+      draw(ray,pose,out,eye,now-cycle.start(),false);
+    out.endBatch(SpectraBeamMaterial.TYPE);
     out.endBatch(RenderType.debugQuads());
+    // Draw flares after the opaque samples and beams, so their transparent fringes cannot mask either.
+    for(var cycle:cycles.values())renderFlare(e,cycle,eye,now,1,out);
+    for(var hit:impacts.values())renderFlare(e,hit.beam(),eye,now,1-hit.erosion(now),out);
+    out.endBatch(RenderType.debugQuads());
+  }
+  private static void renderFlare(RenderLevelStageEvent e,BeamState cycle,Vec3 eye,double time,double remaining,MultiBufferSource out){
+    if(remaining<=0)return;
+    Vec3 center=Vec3.atBottomCenterOf(cycle.sampleAt()).add(0,1.25,0);
+    if(e.getFrustum().isVisible(new AABB(center,center).inflate(.8)))
+      SampleFlare.render(cycle,center.subtract(eye),time,remaining,e.getPoseStack(),out);
   }
   private static final int SIDES = 24;
   private static final double[] COS = new double[SIDES], SIN = new double[SIDES];
@@ -114,36 +129,119 @@ public final class OpticalEffects {
     if(length<.001)return;
     Vec3 axis=delta.scale(1/length), side=new Vec3(-axis.z,0,axis.x);
     var colors=ray.mix().isEmpty()?List.of(Optics.Color.WHITE):ray.mix().keySet().stream().sorted().toList();
-    var out=buffers.getBuffer(RenderType.debugQuads());
     var matrix=pose.last().pose();
-    int steps=colors.size()==1?1:Math.max(1,(int)Math.ceil(length*4));
-    // Rotate color bands on a common circular shell. All colors share one centerline.
-    for(int step=0;step<steps;step++){
-      double t0=step/(double)steps,t1=(step+1)/(double)steps;
-      Vec3 a=start.add(delta.scale(t0)),b=start.add(delta.scale(t1));
-      double twist0=colors.size()==1?0:t0*length*2-time*.13,twist1=colors.size()==1?0:t1*length*2-time*.13;
+    if(ghost){
+      var out=buffers.getBuffer(RenderType.debugQuads());
+      Vec3 end=start.add(delta);
       for(int i=0;i<SIDES;i++){
-        int next=(i+1)%SIDES, rgb=colors.get(i*colors.size()/SIDES).rgb;
-        Vec3 p=radial(side,i,twist0),q=radial(side,next,twist0),u=radial(side,i,twist1),v=radial(side,next,twist1);
-        // A fixed world-space highlight makes curvature readable head-on and side-on.
-        int lit=surface(rgb,(p.y+q.y)*.5);
-        if(!ghost){lit=brighten(lit);rgb=brighten(rgb);}
-        shell(out,matrix,a,b,p,q,u,v,BeamTrace.CORE_RADIUS,lit,ghost?92:255);
-        if(!ghost)shell(out,matrix,a,b,p,q,u,v,.157,rgb,Math.round(29*BEAM_GAIN));
-        if(step==0)cap(out,matrix,a,q,p,rgb,ghost?92:255);
-        if(step==steps-1)cap(out,matrix,b,u,v,rgb,ghost?92:255);
+        int next=(i+1)%SIDES;
+        Vec3 p=side.scale(COS[i]).add(0,SIN[i],0), q=side.scale(COS[next]).add(0,SIN[next],0);
+        shell(out,matrix,start,end,p,q,BeamTrace.CORE_RADIUS,surface(0xffffff,(p.y+q.y)*.5),92);
+        cap(out,matrix,start,q,p,0xffffff,92);
+        cap(out,matrix,end,p,q,0xffffff,92);
       }
+      return;
     }
-    if(!ghost)crackle(out,matrix,ray,start,axis,side,length,time,colors);
+    long seed=31L*ray.from().hashCode()+ray.to().hashCode();
+    var material=buffers.getBuffer(SpectraBeamMaterial.TYPE);
+    double nearest=start.add(axis.scale(Mth.clamp(-start.dot(axis),0,length))).length();
+    boolean single=colors.size()==1;
+    int density=single?4:nearest<10?12:nearest<24?8:5;
+    int steps=Math.max(3,(int)Math.ceil(length*density));
+    for(int i=0;i<colors.size();i++){
+      var strand=new Strand(i,colors,seed);
+      int frame=SpectraReservoirRenderer.frame((long)Math.floor(time),seed+colors.get(i).ordinal()*23L);
+      drawStrand(material,matrix,start,axis,side,length,time,strand,colors.get(i).rgb,frame,steps);
+    }
+    var sparks=buffers.getBuffer(RenderType.debugQuads());
+    crackle(sparks,matrix,seed,start,axis,side,length,time,colors);
+  }
+
+  private record Strand(double angle, double motion, double radius, boolean single) {
+    Strand(int index,List<Optics.Color> colors,long seed){
+      this(index*2*Math.PI/colors.size()+Math.floorMod(seed,997)*.013,
+          colors.get(index).ordinal()*4.19+Math.floorMod(seed,431)*.041,
+          colors.size()==1?BeamTrace.CORE_RADIUS:.061/Math.sqrt(colors.size()),colors.size()==1);
+    }
+
+    Vec3 center(Vec3 start,Vec3 axis,Vec3 side,double distance,double length,double time){
+      double edge=Mth.clamp(Math.min(distance,length-distance)/.4,0,1);
+      double envelope=edge*edge*(3-2*edge);
+      double across,up;
+      if(single){
+        // A broad, slow coil in a full-width beam. Arrivals still meet the device on center.
+        double turn=angle+distance*1.15-time*.061+.2*Math.sin(distance*.82+time*.037+motion);
+        across=.052*Math.cos(turn);
+        up=.052*Math.sin(turn);
+      }else{
+        double turn=angle+distance*3.8-time*.23
+            +.94*Math.sin(distance*2.1-time*.17+motion)+.48*Math.sin(distance*4.6+time*.13+motion);
+        double orbit=.076+.029*Math.sin(distance*3.3+time*.19+motion);
+        across=orbit*Math.cos(turn)+.015*Math.sin(distance*5.3-time*.22+motion);
+        up=orbit*Math.sin(turn)+.015*Math.sin(distance*4.9+time*.21+motion);
+      }
+      return start.add(axis.scale(distance)).add(side.scale(across*envelope)).add(0,up*envelope,0);
+    }
+  }
+
+  private record Ring(Vec3 center,double radius,double u,double sinRoll,double cosRoll){
+    static Ring at(Strand strand,Vec3 start,Vec3 axis,Vec3 side,double distance,double length,double time){
+      double taper=strand.single?1:Mth.clamp(Math.min(distance,length-distance)/.13,0,1);
+      double roll=strand.angle+distance*(strand.single?1.4:3.6)-time*(strand.single?.075:.17);
+      double u=distance*(strand.single?.76:1.5)-time*(strand.single?.025:.045);
+      return new Ring(strand.center(start,axis,side,distance,length,time),strand.radius*taper,u,Math.sin(roll),Math.cos(roll));
+    }
+  }
+
+  private static void drawStrand(VertexConsumer out,org.joml.Matrix4f matrix,Vec3 start,Vec3 axis,Vec3 side,
+                                 double length,double time,Strand strand,int color,int frame,int steps){
+    int faces=strand.single?12:6, stride=SIDES/faces;
+    int[] shades=new int[faces];
+    for(int i=0;i<faces;i++)shades[i]=brighten(surface(color,(SIN[i*stride]+SIN[(i+1)*stride%SIDES])*.5));
+    int glow=brighten(color);
+    Ring previous=Ring.at(strand,start,axis,side,0,length,time);
+    for(int step=1;step<=steps;step++){
+      Ring current=Ring.at(strand,start,axis,side,length*step/steps,length,time);
+      for(int face=0;face<faces;face++){
+        int i=face*stride, j=i+stride;
+        strandFace(out,matrix,previous,current,side,frame,i,j,1,shades[face],255);
+        strandFace(out,matrix,previous,current,side,frame,i,j,1.23,glow,Math.round(29*BEAM_GAIN));
+        if(strand.single && step==1)endFace(out,matrix,previous,side,frame,i,j,glow);
+        if(strand.single && step==steps)endFace(out,matrix,current,side,frame,j,i,glow);
+      }
+      previous=current;
+    }
+  }
+
+  private static void strandFace(VertexConsumer out,org.joml.Matrix4f matrix,Ring a,Ring b,Vec3 side,int frame,
+                                 int i,int j,double scale,int rgb,int alpha){
+    strandVertex(out,matrix,a,side,frame,i,scale,rgb,alpha);strandVertex(out,matrix,b,side,frame,i,scale,rgb,alpha);
+    strandVertex(out,matrix,b,side,frame,j,scale,rgb,alpha);strandVertex(out,matrix,a,side,frame,j,scale,rgb,alpha);
+  }
+  private static void endFace(VertexConsumer out,org.joml.Matrix4f matrix,Ring ring,Vec3 side,int frame,int i,int j,int rgb){
+    strandVertex(out,matrix,ring,side,frame,i,0,rgb,255);strandVertex(out,matrix,ring,side,frame,i,1,rgb,255);
+    strandVertex(out,matrix,ring,side,frame,j,1,rgb,255);strandVertex(out,matrix,ring,side,frame,j,0,rgb,255);
+  }
+  private static void strandVertex(VertexConsumer out,org.joml.Matrix4f matrix,Ring ring,Vec3 side,int frame,
+                                   int edge,double scale,int rgb,int alpha){
+    int i=edge%SIDES;
+    double across=ring.radius*scale*COS[i], y=ring.radius*scale*SIN[i];
+    // U repeats along the ray. Roll the sample around the tube, staying inside a single 16x16 frame.
+    float u=(float)(ring.u+edge/(double)SIDES);
+    float v=(float)((frame+.5+.46875*(SIN[i]*ring.cosRoll+COS[i]*ring.sinRoll))/SpectraReservoirRenderer.FRAMES);
+    var p=ring.center;
+    out.vertex(matrix,(float)(p.x+side.x*across),(float)(p.y+y),(float)(p.z+side.z*across))
+        .color(rgb>>16,rgb>>8&255,rgb&255,alpha).uv(u,v)
+        .overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT)
+        .normal((float)(side.x*COS[i]),(float)SIN[i],(float)(side.z*COS[i])).endVertex();
   }
   private static final double[] ARC_HEIGHT={0,.044,.023,.073,.031,0};
   private static final double[] ARC_TURN={0,.24,-.17,.11,-.19,0};
 
-  private static void crackle(VertexConsumer out,org.joml.Matrix4f matrix,BeamTrace.Segment ray,
+  private static void crackle(VertexConsumer out,org.joml.Matrix4f matrix,long seed,
                               Vec3 start,Vec3 axis,Vec3 side,double length,double ticks,List<Optics.Color> colors){
     int spans=Mth.clamp((int)Math.ceil(length/3.0),1,3);
     double span=length/spans, width=Math.min(.7,span*.58);
-    long seed=31L*ray.from().hashCode()+ray.to().hashCode();
     for(int i=0;i<spans;i++){
       double clock=ticks+Math.floorMod(seed+i*7,17);
       long interval=(long)Math.floor(clock/17);
@@ -154,15 +252,19 @@ public final class OpticalEffects {
       double offset=((bits>>>8)&255)/255.0*(span-width);
       double angle=((bits>>>16)&255)*Math.PI/128;
       double pulse=Math.sin(Math.PI*age/4);
-      int color=colors.get(Math.floorMod(bits,colors.size())).rgb;
+      int index=Math.floorMod(bits,colors.size());
+      Strand strand=new Strand(index,colors,seed);
+      int color=colors.get(index).rgb;
       int tint=net.minecraft.util.FastColor.ARGB32.lerp(.65f,color,0xeef5ff);
       int alpha=(int)(175*BEAM_GAIN*pulse);
-      Vec3 base=start.add(axis.scale(i*span+offset));
+      double along=i*span+offset;
       Vec3 previous=null,previousEdge=null;
       for(int j=0;j<ARC_HEIGHT.length;j++){
         double bend=angle+ARC_TURN[j],cos=Math.cos(bend),sin=Math.sin(bend);
-        double radius=.13+ARC_HEIGHT[j]*(.65+.35*pulse);
-        Vec3 point=base.add(axis.scale(width*j/(ARC_HEIGHT.length-1)))
+        double distance=along+width*j/(ARC_HEIGHT.length-1);
+        Vec3 center=strand.center(start,axis,side,distance,length,ticks);
+        double radius=strand.radius+ARC_HEIGHT[j]*(.65+.35*pulse);
+        Vec3 point=center
             .add(side.scale(cos*radius)).add(0,sin*radius,0);
         Vec3 edge=side.scale(-sin*.009).add(0,cos*.009,0);
         if(previous!=null){
@@ -190,13 +292,10 @@ public final class OpticalEffects {
     }
     return result;
   }
-  private static Vec3 radial(Vec3 side,int i,double phase){
-    double c=Math.cos(phase),s=Math.sin(phase);
-    return side.scale(COS[i]*c-SIN[i]*s).add(0,SIN[i]*c+COS[i]*s,0);
-  }
-  private static void shell(VertexConsumer out,org.joml.Matrix4f m,Vec3 a,Vec3 b,Vec3 p,Vec3 q,Vec3 u,Vec3 v,double radius,int rgb,int alpha){
-    vertex(out,m,a.add(p.scale(radius)),rgb,alpha);vertex(out,m,b.add(u.scale(radius)),rgb,alpha);
-    vertex(out,m,b.add(v.scale(radius)),rgb,alpha);vertex(out,m,a.add(q.scale(radius)),rgb,alpha);
+  private static void shell(VertexConsumer out,org.joml.Matrix4f m,Vec3 a,Vec3 b,Vec3 p,Vec3 q,double radius,int rgb,int alpha){
+    Vec3 first=p.scale(radius), next=q.scale(radius);
+    vertex(out,m,a.add(first),rgb,alpha);vertex(out,m,b.add(first),rgb,alpha);
+    vertex(out,m,b.add(next),rgb,alpha);vertex(out,m,a.add(next),rgb,alpha);
   }
   private static void cap(VertexConsumer out,org.joml.Matrix4f m,Vec3 center,Vec3 a,Vec3 b,int rgb,int alpha){
     vertex(out,m,center,rgb,alpha);vertex(out,m,center.add(a.scale(BeamTrace.CORE_RADIUS)),rgb,alpha);

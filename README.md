@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.3.12 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.3.13 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -28,9 +28,9 @@ Craft an Iron Gear, then craft a Platform Socket with an iron nugget, an uncharg
 
 Point a hopper into a Platform or connect a Forge item pipe to any of its six faces. A hopper directly above can feed the sample into the beam. All six connections are input-only. The Platform holds one item and accepts the next sample when the extraction cycle ends.
 
-Hold Shift and scroll over a mounted device to rotate it. All four optics turn clockwise in 45-degree steps from 0 through 360. Scrolling stops at either endpoint. Legacy intermediate Mirror angles round clockwise and may need realignment. Shift-right-click with an empty hand to detach equipment. Use the Luminance Wand in Wrench mode to pack it with its parts and rotation.
+Hold Shift and scroll over a mounted device to rotate it. All four optics turn clockwise in 45-degree steps from 0 through 360. The turn takes one second and eases through the first and last tenth. Scrolling stops at either endpoint. Legacy intermediate Mirror angles round clockwise and may need realignment. Shift-right-click with an empty hand to detach equipment. Use the Luminance Wand in Wrench mode to pack it with its parts and rotation.
 
-Install a White Focal Lens inside the Resonator. Craft it with eight uncharged Lumite Shards surrounding a glass pane. Supply Luminall by container or pipe. **Simulate** toggles a free white alignment guide four pixels above the tabletop. A rising strength-15 redstone signal at the Resonator or its supporting Platform spends 100 mB and one eligible Sample. Put a repeater at the receiver if a dust line arrives below 15. Release power before triggering again. The white top indicator shows the fitted lens. Purple chamber glass indicates that Luminall is present. Brief sparks trace the surface of active beams. All branches run for 160 server ticks. The sample stays visible throughout the beam and disintegrates just after it goes out. Breaking the route cancels pending collection. The default Resonator capacity is 4,000 mB and its range is 48 cells.
+Install a White Focal Lens inside the Resonator. Craft it with eight uncharged Lumite Shards surrounding a glass pane. Supply Luminall by container or pipe. **Simulate** toggles a free white alignment guide four pixels above the tabletop. A rising strength-15 redstone signal at the Resonator or its supporting Platform spends 100 mB and one eligible Sample. Put a repeater at the receiver if a dust line arrives below 15. Release power before triggering again. The white top indicator shows the fitted lens. The chamber turns violet when it contains Luminall and deepens to dark purple at capacity. Mixed beams carry a separate twisting strand for each color. Single-color beams make a broader, slower turn. The animated Spectra material flows along each strand. White spikes pulse around the sample, and brief sparks trace the active beams. All branches run for 160 server ticks. The sample stays visible throughout the beam and disintegrates just after it goes out. Breaking the route cancels pending collection. The default Resonator capacity is 4,000 mB and its range is 48 cells.
 
 Active extraction beams deal one hit per living entity per cycle, before armor and enchantments. The white beam deals 8 HP immediately. A mixed beam deals 4 HP and a pure beam deals 2 HP. Spectra hits resolve at the end of the cycle using the strongest contact. Creative and Spectator players are exempt. The alignment preview and the white burst around the sample are harmless.
 
@@ -77,9 +77,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.3.12.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.3.13.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.12`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.12`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.13`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.13`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

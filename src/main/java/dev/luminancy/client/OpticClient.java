@@ -15,6 +15,10 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 public final class OpticClient {
   private static OpticDevice last;
   private static double accumulated;
+  static int chamberTint(int amount, int capacity) {
+    float fill = net.minecraft.util.Mth.clamp(amount / (float)capacity, 0, 1);
+    return net.minecraft.util.FastColor.ARGB32.lerp(fill, 0xffffffff, 0xff8354b3);
+  }
   private static OpticDevice target() {
     var mc=Minecraft.getInstance();
     if(mc.screen!=null || mc.player==null || !mc.player.isShiftKeyDown() || mc.player.isSpectator()
@@ -48,6 +52,9 @@ public final class OpticClient {
   }
   @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID,bus=Mod.EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
   public static final class Registration {
+    @SubscribeEvent public static void shaders(RegisterShadersEvent e) throws java.io.IOException {
+      SpectraBeamMaterial.register(e);
+    }
     @SubscribeEvent public static void setup(FMLClientSetupEvent e){e.enqueueWork(()->{
       MenuScreens.register(Optics.MENU.get(),OpticScreen::new);
       net.minecraft.client.renderer.item.ItemProperties.register(Optics.DEVICES.get(Optics.Kind.SPLITTER).get().asItem(),
@@ -61,6 +68,11 @@ public final class OpticClient {
       net.minecraft.client.renderer.item.ItemProperties.register(SpectraEquipment.VIAL.get(),Luminancy.id("filled"),(s,w,p,i)->SpectraContents.of(s).units()>0?1:0);
     });}
     @SubscribeEvent public static void colors(RegisterColorHandlersEvent.Item e){
+      e.register((stack, layer) -> {
+        var data = net.minecraft.world.item.BlockItem.getBlockEntityData(stack);
+        return data == null || layer != 0 ? 0xffffffff
+            : chamberTint(data.getCompound("Tank").getInt("Amount"), LuminaConfig.RESONATOR_CAPACITY.get());
+      }, Optics.DEVICES.get(Optics.Kind.RESONATOR).get().asItem());
       e.register((s,layer)->{var color=SpectraContents.of(s).color();return layer==1&&color!=null?color.rgb:0xffffff;},SpectraEquipment.VIAL.get());
     }
     @SubscribeEvent public static void reload(RegisterClientReloadListenersEvent e){

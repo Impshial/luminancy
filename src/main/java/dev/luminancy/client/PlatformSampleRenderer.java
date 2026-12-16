@@ -13,15 +13,15 @@ public final class PlatformSampleRenderer implements BlockEntityRenderer<Platfor
     var stack=cycle!=null?cycle.sample():impact!=null?impact.beam().sample():s.stack();
     if(stack.isEmpty())return;
     double time=s.getLevel().getGameTime()+(double)partial;
-    double erosion=impact==null?0:Math.max(0,(time-impact.ended()-OpticalEffects.IMPACT_DELAY)/OpticalEffects.IMPACT_TICKS);
+    double erosion=impact==null?0:impact.erosion(time);
     if(erosion>=1)return;
+    if(impact!=null)cycle=impact.beam();
     pose.pushPose();pose.translate(.5,1.25+.025*Math.sin(time/24),.5);
     pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees((float)(time*2%360)));
     float scale=stack.getItem() instanceof net.minecraft.world.item.BlockItem ? .62f : .72f;
     pose.scale(scale,scale,scale);
-    if(impact!=null)cycle=impact.beam();
     if(cycle!=null) light=LightTexture.pack(15,LightTexture.sky(light));
-    if(cycle!=null && SampleImpact.render(stack,cycle,time,erosion,pose,buffers,light)){pose.popPose();return;}
+    if(erosion>0 && SampleImpact.render(stack,erosion,pose,buffers,light)){pose.popPose();return;}
     if(erosion>0){float remaining=(float)(1-erosion);pose.scale(remaining,remaining,remaining);}
     Minecraft.getInstance().getItemRenderer().renderStatic(stack,ItemDisplayContext.FIXED,cycle==null?LevelRenderer.getLightColor(s.getLevel(),s.getBlockPos().above()):light,overlay,pose,buffers,s.getLevel(),0);
     pose.popPose();

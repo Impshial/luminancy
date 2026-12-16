@@ -1,0 +1,29 @@
+package dev.luminancy.client;
+
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.luminancy.Luminancy;
+import java.io.IOException;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraftforge.client.event.RegisterShadersEvent;
+
+abstract class SpectraBeamMaterial extends RenderType {
+  private static ShaderInstance shader;
+  static final RenderType TYPE = create("luminancy_spectra_beam", DefaultVertexFormat.NEW_ENTITY,
+      VertexFormat.Mode.QUADS, 131072, false, true, CompositeState.builder()
+          .setShaderState(new ShaderStateShard(() -> shader))
+          .setTextureState(new TextureStateShard(SpectraReservoirRenderer.TEXTURE, false, false))
+          .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+          .createCompositeState(false));
+
+  private SpectraBeamMaterial(String name, VertexFormat format, VertexFormat.Mode mode, int size,
+                             boolean affectsCrumbling, boolean sort, Runnable setup, Runnable clear) {
+    super(name, format, mode, size, affectsCrumbling, sort, setup, clear);
+  }
+
+  static void register(RegisterShadersEvent event) throws IOException {
+    event.registerShader(new ShaderInstance(event.getResourceProvider(), Luminancy.id("spectra_beam"),
+        DefaultVertexFormat.NEW_ENTITY), loaded -> shader = loaded);
+  }
+}
