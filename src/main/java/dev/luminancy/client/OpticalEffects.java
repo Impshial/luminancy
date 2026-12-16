@@ -87,8 +87,8 @@ public final class OpticalEffects {
     if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS||cycles.isEmpty())return;
     var mc=Minecraft.getInstance();if(mc.level==null)return;
     var eye=e.getCamera().getPosition();var out=mc.renderBuffers().bufferSource();var pose=e.getPoseStack();
-    for(var s:cycles.values())for(var b:s.segments())if(e.getFrustum().isVisible(new AABB(b.from(),b.to()).inflate(.17)))
-      draw(b,pose,out,eye,(mc.level.getGameTime()-s.start()+e.getPartialTick())*.13,false);
+    for(var s:cycles.values())for(var b:s.segments())if(e.getFrustum().isVisible(new AABB(b.from(),b.to()).inflate(.22)))
+      draw(b,pose,out,eye,mc.level.getGameTime()-s.start()+e.getPartialTick(),false);
     out.endBatch(RenderType.debugQuads());
   }
   private static final int SIDES = 24;
@@ -109,7 +109,7 @@ public final class OpticalEffects {
     for(int step=0;step<steps;step++){
       double t0=step/(double)steps,t1=(step+1)/(double)steps;
       Vec3 a=start.add(delta.scale(t0)),b=start.add(delta.scale(t1));
-      double twist0=colors.size()==1?0:t0*length*2-time,twist1=colors.size()==1?0:t1*length*2-time;
+      double twist0=colors.size()==1?0:t0*length*2-time*.13,twist1=colors.size()==1?0:t1*length*2-time*.13;
       for(int i=0;i<SIDES;i++){
         int next=(i+1)%SIDES, rgb=colors.get(i*colors.size()/SIDES).rgb;
         Vec3 p=radial(side,i,twist0),q=radial(side,next,twist0),u=radial(side,i,twist1),v=radial(side,next,twist1);
@@ -119,6 +119,46 @@ public final class OpticalEffects {
         if(!ghost)shell(out,matrix,a,b,p,q,u,v,.157,rgb,29);
         if(step==0)cap(out,matrix,a,q,p,rgb,ghost?92:255);
         if(step==steps-1)cap(out,matrix,b,u,v,rgb,ghost?92:255);
+      }
+    }
+    if(!ghost)crackle(out,matrix,ray,start,axis,side,length,time,colors);
+  }
+  private static final double[] ARC_HEIGHT={0,.044,.023,.073,.031,0};
+  private static final double[] ARC_TURN={0,.24,-.17,.11,-.19,0};
+
+  private static void crackle(VertexConsumer out,org.joml.Matrix4f matrix,BeamTrace.Segment ray,
+                              Vec3 start,Vec3 axis,Vec3 side,double length,double ticks,List<Optics.Color> colors){
+    int spans=Mth.clamp((int)Math.ceil(length/3.0),1,3);
+    double span=length/spans, width=Math.min(.7,span*.58);
+    long seed=31L*ray.from().hashCode()+ray.to().hashCode();
+    for(int i=0;i<spans;i++){
+      double clock=ticks+Math.floorMod(seed+i*7,17);
+      long interval=(long)Math.floor(clock/17);
+      double age=clock-interval*17;
+      if(age>=4)continue;
+      // Keep the shape stable for the lifetime of a spark and independent of the camera.
+      long bits=Mth.getSeed((int)seed+i,(int)interval,(int)(seed>>>32));
+      double offset=((bits>>>8)&255)/255.0*(span-width);
+      double angle=((bits>>>16)&255)*Math.PI/128;
+      double pulse=Math.sin(Math.PI*age/4);
+      int color=colors.get(Math.floorMod(bits,colors.size())).rgb;
+      int tint=net.minecraft.util.FastColor.ARGB32.lerp(.65f,color,0xeef5ff);
+      int alpha=(int)(175*pulse);
+      Vec3 base=start.add(axis.scale(i*span+offset));
+      Vec3 previous=null,previousEdge=null;
+      for(int j=0;j<ARC_HEIGHT.length;j++){
+        double bend=angle+ARC_TURN[j],cos=Math.cos(bend),sin=Math.sin(bend);
+        double radius=.13+ARC_HEIGHT[j]*(.65+.35*pulse);
+        Vec3 point=base.add(axis.scale(width*j/(ARC_HEIGHT.length-1)))
+            .add(side.scale(cos*radius)).add(0,sin*radius,0);
+        Vec3 edge=side.scale(-sin*.009).add(0,cos*.009,0);
+        if(previous!=null){
+          vertex(out,matrix,previous.subtract(previousEdge),tint,alpha);
+          vertex(out,matrix,point.subtract(edge),tint,alpha);
+          vertex(out,matrix,point.add(edge),tint,alpha);
+          vertex(out,matrix,previous.add(previousEdge),tint,alpha);
+        }
+        previous=point;previousEdge=edge;
       }
     }
   }
