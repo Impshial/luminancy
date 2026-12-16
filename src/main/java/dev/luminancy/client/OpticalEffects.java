@@ -25,7 +25,7 @@ public final class OpticalEffects {
   record Afterglow(BeamState beam,long ended){}
   private static final Map<BlockPos,Afterglow> impacts=new HashMap<>();
   static final int IMPACT_DELAY=4,IMPACT_TICKS=10;
-  private static final float BEAM_GAIN=1.20f;
+  private static final float BEAM_GAIN=1.44f;
   private static final Map<UUID,SimpleSoundInstance> sounds=new HashMap<>();
   private static final Set<BlockEntity> stores=Collections.newSetFromMap(new WeakHashMap<>());
   public static void track(BlockEntity be){stores.add(be);}
@@ -68,7 +68,7 @@ public final class OpticalEffects {
     for(var cycle:cycles.values()){
       var sample=Vec3.atBottomCenterOf(cycle.sampleAt()).add(0,1.25,0);
       int pulse=(int)Math.round(7+Math.sin((w.getGameTime()-cycle.start())*.31));
-      lights.put(new BeamLight(cycle.id(),-1),LightSources.Moving.point(sample,0xffffff,3,pulse));
+      lights.put(new BeamLight(cycle.id(),-1),LightSources.Moving.point(sample,0xffffff,3,pulse*SampleImpact.SHINE_GAIN));
       int i=0;for(var segment:cycle.segments()){
         double units=0,r=0,g=0,b=0;
         for(var e:segment.mix().entrySet()){int rgb=e.getKey().rgb;double n=e.getValue();units+=n;r+=(rgb>>16)*n;g+=(rgb>>8&255)*n;b+=(rgb&255)*n;}

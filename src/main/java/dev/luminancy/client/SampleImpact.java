@@ -17,6 +17,7 @@ import org.joml.Vector3f;
 
 /** Sample the baked appearance once. Erosion and the outline then share the same opaque texels. */
 final class SampleImpact {
+  static final double SHINE_GAIN=1.50;
   private record Patch(BakedQuad quad, Vec3 center, double threshold) {}
   private static final Map<BakedModel,List<Patch>> cache=new IdentityHashMap<>();
   static void clear(){cache.clear();}
@@ -56,7 +57,7 @@ final class SampleImpact {
       if(anchor==null)continue;
       double size=Math.min(.16,(max-min)*.17)*(1-progress);
       double extent=size*(.28+.42*pulse+.28*Math.sin(i*7.3+phase+time*(.14+.012*i)));
-      double width=size*(.12+.12*pulse);
+      double width=size*(.12+.12*pulse)*SHINE_GAIN;
       Vec3 root=anchor.subtract(dir.scale(.012)), tip=root.add(dir.scale(Math.max(.012,extent)));
       point(out,pose,root.add(tangent.scale(width)),240);point(out,pose,tip,10);
       point(out,pose,root.subtract(tangent.scale(width)),240);point(out,pose,root,255);
