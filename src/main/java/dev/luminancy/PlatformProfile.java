@@ -9,18 +9,19 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Cross-sections of the extraction Platform, measured in model pixels from the block origin. */
 public final class PlatformProfile {
-  private static final double CORNER_RATIO = 0.30;
-  private static final int ARC_SEGMENTS = 4;
-  public static final int POINTS = 4 * (ARC_SEGMENTS + 1);
+  // A regular octagon has an axis-aligned face of this half-length for each unit of apothem.
+  private static final double FACE_RATIO = Math.sqrt(2) - 1;
+  public static final int POINTS = 12;
   public static final double SOCKET_FLOOR = 12, SOCKET_HALF = 1;
 
   public record Ring(double y, double halfWidth) {
     public Vec3 point(int index) {
-      int quadrant = index / (ARC_SEGMENTS + 1);
-      double angle = Math.PI / 2 * (index % (ARC_SEGMENTS + 1)) / ARC_SEGMENTS;
-      double radius = CORNER_RATIO * halfWidth;
-      double x = halfWidth - radius + radius * Math.cos(angle);
-      double z = halfWidth - radius + radius * Math.sin(angle);
+      int quadrant = index / 3;
+      double end = halfWidth * FACE_RATIO;
+      // The midpoint on each diagonal lines up with a corner of the square socket.
+      double midpoint = (halfWidth + end) / 2;
+      double x = switch (index % 3) { case 0 -> halfWidth; case 1 -> midpoint; default -> end; };
+      double z = halfWidth + end - x;
       return switch (quadrant) {
         case 0 -> new Vec3(8 + x, y, 8 + z);
         case 1 -> new Vec3(8 - z, y, 8 + x);
@@ -42,13 +43,12 @@ public final class PlatformProfile {
     for (int i = 1; i < OUTSIDE.size(); i++) {
       Ring bottom = OUTSIDE.get(i - 1), top = OUTSIDE.get(i);
       if (top.y == bottom.y) continue;
-      double half = (bottom.halfWidth + top.halfWidth) / 2, radius = CORNER_RATIO * half;
-      double outer = 8 - half, inner = outer + radius;
+      double half = (bottom.halfWidth + top.halfWidth) / 2;
+      double outer = 8 - half, inner = 8 - half * FACE_RATIO;
       shape = addRow(shape, bottom.y, top.y, outer, inner, 16 - inner);
-      for (int row = 0; row < 4; row++) {
-        double z0 = outer + radius * row / 4, z1 = outer + radius * (row + 1) / 4;
-        double dz = inner - (z0 + z1) / 2;
-        double x = inner - Math.sqrt(radius * radius - dz * dz);
+      for (double z0 = outer; z0 < inner; z0 += .5) {
+        double z1 = Math.min(z0 + .5, inner);
+        double x = outer + inner - (z0 + z1) / 2;
         shape = addRow(shape, bottom.y, top.y, x, z0, z1);
         shape = addRow(shape, bottom.y, top.y, x, 16 - z1, 16 - z0);
       }

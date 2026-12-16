@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.3.15 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.3.16 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -24,7 +24,7 @@ Craft four Infused Glowstone Dust in a 2 × 2 square for one Infused Glowstone. 
 
 ## Extraction devices
 
-Craft an Iron Gear, then craft a Platform Socket with an iron nugget, an uncharged Lumite Shard and the gear down the center column. Use the socket, five polished deepslate, two gold nuggets and a Lumina Core to craft a Platform with a square, beveled rim. Right-click its top or socket with an optical device to mount it. Right-click a free top with an item to display one Sample. Use an empty hand to retrieve it.
+Craft an Iron Gear, then craft a Platform Socket with an iron nugget, an uncharged Lumite Shard and the gear down the center column. Use the socket, five polished deepslate, two gold nuggets and a Lumina Core to craft an octagonal Platform with a beveled rim. Right-click its top or socket with an optical device to mount it. Right-click a free top with an item to display one Sample. Use an empty hand to retrieve it.
 
 Point a hopper into a Platform or connect a Forge item pipe to any of its six faces. A hopper directly above can feed the sample into the beam. All six connections are input-only. The Platform holds one item and accepts the next sample when the extraction cycle ends.
 
@@ -77,9 +77,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.3.15.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.3.16.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.15`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.15`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.16`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.16`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 
