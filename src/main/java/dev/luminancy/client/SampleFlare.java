@@ -2,7 +2,7 @@ package dev.luminancy.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.luminancy.BeamState;
+import java.util.UUID;
 import java.util.SplittableRandom;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -14,7 +14,7 @@ final class SampleFlare {
   private static final double BIRTH_INTERVAL = 1.25;
   private static final int MAX_LIFE = 18;
 
-  static void render(BeamState cycle, Vec3 center, double time, double remaining, PoseStack pose, MultiBufferSource buffers) {
+  static void render(UUID id, Vec3 center, double age, double remaining, PoseStack pose, MultiBufferSource buffers) {
     pose.pushPose();
     pose.translate(center.x, center.y, center.z);
     pose.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
@@ -22,8 +22,7 @@ final class SampleFlare {
     pose.scale(scale, scale, scale);
     var matrix = pose.last().pose();
     var out = buffers.getBuffer(RenderType.debugQuads());
-    double age = time - cycle.start();
-    long seed = cycle.id().getMostSignificantBits() ^ Long.rotateLeft(cycle.id().getLeastSignificantBits(), 27);
+    long seed = id.getMostSignificantBits() ^ Long.rotateLeft(id.getLeastSignificantBits(), 27);
 
     glow(matrix, out, .27 + .023 * Math.sin(age * .36 + (seed & 255)), (int)(155 * remaining));
     // Reconstruct only the live spikes, including when a player first sees a cycle in progress.

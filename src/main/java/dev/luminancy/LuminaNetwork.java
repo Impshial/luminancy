@@ -10,7 +10,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      Luminancy.id("main"), () -> "2", "2"::equals, "2"::equals);
+      Luminancy.id("main"), () -> "3", "3"::equals, "3"::equals);
 
   private record BalanceUpdate(int points, int thirds) {}
   private record Pickup(int orb, int player) {}
@@ -18,7 +18,12 @@ public final class LuminaNetwork {
   public static void rotate(net.minecraft.core.BlockPos pos, int step) { CHANNEL.sendToServer(new Turn(pos,step)); }
 
   static void beam(ServerPlayer p,BeamState state){CHANNEL.send(PacketDistributor.PLAYER.with(()->p),state);}
+  static void flash(ServerPlayer p,BeamFlash flash){CHANNEL.send(PacketDistributor.PLAYER.with(()->p),flash);}
   static void init() {
+    CHANNEL.registerMessage(5,BeamFlash.class,BeamFlash::write,BeamFlash::read,(flash,context)->{
+      var ctx=context.get();ctx.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->dev.luminancy.client.OpticalEffects.flash(flash)));
+      ctx.setPacketHandled(true);
+    },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     CHANNEL.registerMessage(4,BeamState.class,BeamState::write,BeamState::read,(state,context)->{
       var ctx=context.get();ctx.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->dev.luminancy.client.OpticalEffects.receive(state)));
       ctx.setPacketHandled(true);

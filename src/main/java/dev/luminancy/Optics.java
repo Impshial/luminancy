@@ -20,6 +20,9 @@ public final class Optics {
     CYAN(0x26e8ff), BLUE(0x4084ff), VIOLET(0xbf75ff);
     public final int rgb;
     Color(int rgb){this.rgb=rgb;}
+    public net.minecraft.network.chat.Component spectrumName(){
+      return net.minecraft.network.chat.Component.translatable("luminancy.spectra."+id());
+    }
     public static Color stored(String name){
       if("indigo".equalsIgnoreCase(name))return CYAN;
       for(var c:values())if(c!=WHITE && c.name().equalsIgnoreCase(name))return c;

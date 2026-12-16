@@ -14,7 +14,7 @@ import net.minecraftforge.fml.common.Mod;
 /** Server-thread ownership of reservations. Only completed payouts ever enter saved block data. */
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID)
 public final class ExtractionCycles {
-  private record Cycle(BeamTrace trace,BeamState state,Set<net.minecraft.world.level.ChunkPos> chunks,Set<UUID> viewers,ExtractionDamage damage){
+  private record Cycle(BeamTrace trace,BeamInterference.Route route,BeamState state,Set<net.minecraft.world.level.ChunkPos> chunks,Set<UUID> viewers,ExtractionDamage damage){
     void show(ServerPlayer player,boolean attack){
       if(viewers.add(player.getUUID()))LuminaNetwork.beam(player,attack?state:state.quiet());
     }
@@ -30,16 +30,26 @@ public final class ExtractionCycles {
         ||source.tank.getFluidAmount()<100)return false;
     var trace=BeamTrace.extraction(source,p->!locked(w,p)&&permitted(w,p,player));
     if(trace.sample==null||trace.sample.stack().isEmpty()||locked(w,trace.sample.getBlockPos())||!permitted(w,trace.sample.getBlockPos(),player))return false;
+    var route=new BeamInterference.Route(trace.segments,trace.contacts);
+    var conflicts=BeamInterference.conflicts(route,active.getOrDefault(w,List.of()).stream().map(Cycle::route).toList());
+    var chunks=new HashSet<net.minecraft.world.level.ChunkPos>();
+    trace.terrain.keySet().forEach(p->chunks.add(new net.minecraft.world.level.ChunkPos(p)));
+    chunks.add(new net.minecraft.world.level.ChunkPos(source.getBlockPos()));
+    var viewers=new HashSet<ServerPlayer>();
+    for(var chunk:chunks)viewers.addAll(w.getChunkSource().chunkMap.getPlayers(chunk,false));
+    if(!conflicts.isEmpty()){
+      var flash=new BeamFlash(UUID.randomUUID(),w.dimension().location(),source.getBlockPos(),trace.sample.getBlockPos(),
+          List.copyOf(trace.segments),conflicts);
+      for(var viewer:viewers)LuminaNetwork.flash(viewer,flash);
+      return false;
+    }
     source.stopPreview();
     var state=new BeamState(UUID.randomUUID(),source.getBlockPos(),w.getGameTime(),true,List.copyOf(trace.segments),
         trace.sample.getBlockPos(),trace.sample.take(),Map.copyOf(trace.gains));
     source.tank.drain(100,IFluidHandler.FluidAction.EXECUTE);
-    var chunks=new HashSet<net.minecraft.world.level.ChunkPos>();
-    trace.terrain.keySet().forEach(p->chunks.add(new net.minecraft.world.level.ChunkPos(p)));
-    chunks.add(new net.minecraft.world.level.ChunkPos(source.getBlockPos()));
-    var cycle=new Cycle(trace,state,Set.copyOf(chunks),new HashSet<>(),new ExtractionDamage(state.segments()));
+    var cycle=new Cycle(trace,route,state,Set.copyOf(chunks),new HashSet<>(),new ExtractionDamage(state.segments()));
     active.computeIfAbsent(w,k->new ArrayList<>()).add(cycle);
-    for(var chunk:chunks)for(var viewer:w.getChunkSource().chunkMap.getPlayers(chunk,false))cycle.show(viewer,true);
+    for(var viewer:viewers)cycle.show(viewer,true);
     return true;
   }
   @SubscribeEvent public static void tick(TickEvent.LevelTickEvent e){

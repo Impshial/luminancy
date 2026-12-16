@@ -4,5 +4,9 @@
     "sounds": [
       "luminancy:resonator_beam"
     ]
+  },
+  "resonator_shutdown": {
+    "subtitle": "subtitles.luminancy.resonator_shutdown",
+    "sounds": ["luminancy:resonator_shutdown"]
   }
 }

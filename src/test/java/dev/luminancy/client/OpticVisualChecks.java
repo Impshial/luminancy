@@ -16,6 +16,11 @@ public final class OpticVisualChecks {
 
   public static void run() {
     reflectedStrands();
+    spectraNames();
+    long start=30000;
+    if(!OpticalEffects.flashVisible(start,start)||!OpticalEffects.flashVisible(start,start+499)
+        ||OpticalEffects.flashVisible(start,start+500)||OpticalEffects.flashVisible(start,start+8000))
+      throw new AssertionError("Failed beams must extinguish at 500 ms independently of world ticks");
     var turn = new OpticTurn(315, 0);
     near(turn.angle(0, 0), 315);
     near(turn.angle(0, 2), 317.5);
@@ -41,6 +46,25 @@ public final class OpticVisualChecks {
     for (int shift : new int[]{0, 8, 16})
       if (((half >> shift) & 255) <= ((full >> shift) & 255) || ((half >> shift) & 255) >= 255)
         throw new AssertionError("Half-full glass should be between the empty and full tints");
+  }
+
+  private static void spectraNames() {
+    var resource="/assets/luminancy/lang/en_us.json";
+    try(var stream=OpticVisualChecks.class.getResourceAsStream(resource);
+        var reader=new java.io.InputStreamReader(java.util.Objects.requireNonNull(stream),java.nio.charset.StandardCharsets.UTF_8)){
+      var labels=com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+      var names=List.of("Impetus","Ignis","Lux","Vita","Nexus","Spatium","Essentia");
+      for(var color:Optics.Color.values()){
+        String lens=labels.get("item.luminancy."+color.id()+"_focal_lens").getAsString();
+        if(color==Optics.Color.WHITE){
+          if(!lens.equals("White Focal Lens")||labels.has("luminancy.spectra.white"))throw new AssertionError("White source lens");
+          continue;
+        }
+        var name=names.get(color.ordinal()-1);
+        if(!labels.get("luminancy.spectra."+color.id()).getAsString().equals(name)||!lens.equals(name+" Focal Lens"))
+          throw new AssertionError("Spectrum and lens names for "+color);
+      }
+    }catch(java.io.IOException ex){throw new AssertionError(ex);}
   }
 
   private static void reflectedStrands() {

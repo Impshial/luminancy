@@ -1,11 +1,20 @@
 package dev.luminancy;
 import java.util.Map;
+import java.util.List;
+import java.util.Set;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import static dev.luminancy.Optics.Color.*;
 
 public final class OpticalChecks {
   public static void run(){
+    interference();
+    var saved=new net.minecraft.nbt.CompoundTag();
+    saved.putString("Spectra","Indigo");saved.putInt("Units",128);
+    var contents=SpectraContents.read(saved);
+    check(contents.equals(new SpectraContents(CYAN,128)),"legacy Indigo storage");
+    contents.write(saved);
+    check(saved.getString("Spectra").equals("CYAN")&&SpectraContents.read(saved).equals(contents),"stable color-keyed storage");
     var diagonal=new ExtractionDamage.Segment(new BeamTrace.Segment(Vec3.ZERO,new Vec3(2,0,2),Map.of(CYAN,4)));
     check(diagonal.intersects(new AABB(.9,0,.9,1.1,1,1.1)),"diagonal beam crosses hitbox");
     check(!diagonal.intersects(new AABB(.9,0,.5,1,1,.6)),"inside diagonal bounds but outside beam");
@@ -35,6 +44,59 @@ public final class OpticalChecks {
     check(OpticDevice.readSelection(legacy,false)==8,"360 endpoint");
     check(BeamRouting.reflect(4,0)==0&&BeamRouting.reflect(4,1)==1,"mirror half-step");
     check(BeamRouting.reflect(0,0)<0&&BeamRouting.reflect(2,0)<0,"back and grazing incidence");
+  }
+  private static BeamTrace.Segment ray(double x,double z,double endX,double endZ,Map<Optics.Color,Integer> mix){
+    return new BeamTrace.Segment(new Vec3(x,64.25,z),new Vec3(endX,64.25,endZ),mix);
+  }
+  private static void interference(){
+    var red=Map.of(RED,2);var mixed=Map.of(CYAN,1,VIOLET,2);
+    var across=ray(.5,2.5,6.5,2.5,red);
+    var perpendicular=ray(2.5,.5,2.5,4.5,red);
+    var angled=ray(.5,.5,4.5,4.5,mixed);
+    var white=ray(4.5,.5,.5,4.5,Map.of());
+    var middle=new Vec3(2.5,64.25,2.5);
+    var a=new BeamInterference.Route(List.of(across),Set.of());
+    var b=new BeamInterference.Route(List.of(perpendicular,angled,white),Set.of());
+    hits(BeamInterference.conflicts(b,List.of(a)), middle);
+    var diagonalA=ray(.5,.5,3.5,3.5,mixed);
+    var diagonalB=ray(.5,3.5,3.5,.5,Map.of());
+    hits(self(diagonalA,diagonalB),new Vec3(2,64.25,2));
+    for(var overlap:List.of(ray(4.5,2.5,8.5,2.5,red),ray(8.5,2.5,4.5,2.5,red)))
+      hits(self(across,overlap),new Vec3(5.5,64.25,2.5));
+    // A reflected ray returns along the incoming leg, including when that mirror is a valid endpoint.
+    var reverse=ray(6.5,2.5,.5,2.5,red);
+    hits(BeamInterference.conflicts(new BeamInterference.Route(List.of(across,reverse),Set.of(across.to())),List.of()),new Vec3(3.5,64.25,2.5));
+    var shifted=new Vec3(0,1,0);
+    hits(self(across,new BeamTrace.Segment(perpendicular.from().add(shifted),perpendicular.to().add(shifted),red)));
+    hits(self(across,ray(.5,2.51,6.5,2.51,mixed)));
+    hits(self(across,ray(7.5,2.5,9.5,2.5,red)));
+    hits(self(across,ray(2.5,-1,2.5,2.49,Map.of())));
+    var source=ray(-2.5,2.5,.5,2.5,Map.of());
+    var left=ray(6.5,2.5,8.5,.5,red);
+    var right=ray(6.5,2.5,8.5,4.5,mixed);
+    var reflected=ray(8.5,.5,10.5,2.5,red);
+    var contacts=Set.of(source.to(),across.to(),left.to());
+    var valid=new BeamInterference.Route(List.of(source,across,left,reflected,right),contacts);
+    hits(BeamInterference.conflicts(valid,List.of()));
+    var leftTurn=ray(8.5,.5,12.5,4.5,red);
+    var rightTurn=ray(8.5,4.5,12.5,.5,mixed);
+    var crossed=new BeamInterference.Route(List.of(source,across,left,leftTurn,right,rightTurn),
+        Set.of(source.to(),across.to(),left.to(),right.to()));
+    hits(BeamInterference.conflicts(crossed,List.of()),new Vec3(10.5,64.25,2.5));
+    var secondCrossing=ray(5.5,.5,5.5,4.5,red);
+    hits(self(across,perpendicular,secondCrossing,angled),middle,new Vec3(5.5,64.25,2.5));
+    hits(self(source,across),source.to()); // Endpoint contact in open space has no junction exemption.
+    var terminal=new BeamInterference.Route(List.of(across),Set.of(across.to()));
+    var sharedDevice=new BeamInterference.Route(List.of(ray(6.5,.5,6.5,2.5,red)),Set.of(across.to()));
+    hits(BeamInterference.conflicts(terminal,List.of(sharedDevice)));
+    hits(BeamInterference.conflicts(a,List.of(new BeamInterference.Route(List.of(ray(2.5,.5,2.5,2.5,red)),Set.of(middle)))),middle);
+  }
+  private static List<Vec3> self(BeamTrace.Segment... rays){
+    return BeamInterference.conflicts(new BeamInterference.Route(List.of(rays),Set.of()),List.of());
+  }
+  private static void hits(List<Vec3> actual,Vec3... expected){
+    check(actual.size()==expected.length,"unexpected interference points "+actual);
+    for(var point:expected)check(actual.stream().anyMatch(v->v.distanceToSqr(point)<1e-12),"missing spark "+point);
   }
   private static void check(boolean result,String description){if(!result)throw new AssertionError(description);}
 }

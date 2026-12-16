@@ -1,6 +1,7 @@
 package dev.luminancy.client;
 
 import dev.luminancy.BeamState;
+import java.util.Map;
 import dev.luminancy.BeamTrace.Segment;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,7 +13,10 @@ import net.minecraft.world.phys.Vec3;
 record BeamLeg(Segment ray, Vec3 axis, Vec3 side, double length, long seed, double offset,
                boolean reversed, Vec3 entry, Vec3 exit, boolean absorbing) {
   static List<BeamLeg> path(BeamState state) {
-    var rays = state.segments();
+    return path(state.segments(), state.gains());
+  }
+
+  static List<BeamLeg> path(List<Segment> rays, Map<BlockPos, BeamState.Gain> gains) {
     var legs = new ArrayList<BeamLeg>(rays.size());
     Vec3 entry = null;
     double offset = 0;
@@ -32,7 +36,7 @@ record BeamLeg(Segment ray, Vec3 axis, Vec3 side, double length, long seed, doub
           exit = side.add(reflected).scale(1 / (1 + side.dot(reflected)));
         }
       }
-      var gain = state.gains().get(BlockPos.containing(ray.to()));
+      var gain = gains.get(BlockPos.containing(ray.to()));
       boolean absorbing = gain != null && ray.mix().size() == 1 && ray.mix().containsKey(gain.color());
       double length = delta.length();
       legs.add(new BeamLeg(ray, axis, side, length, seed, offset, reversed, entry, exit, absorbing));

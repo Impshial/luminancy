@@ -14,6 +14,7 @@ public final class BeamTrace {
   public record Segment(Vec3 from,Vec3 to,Map<Optics.Color,Integer> mix){}
   private record Visit(BlockPos at,int heading,Map<Optics.Color,Integer> mix){}
   final List<Segment> segments=new ArrayList<>();
+  final Set<Vec3> contacts=new HashSet<>();
   final Map<BlockPos,BeamState.Gain> gains=new LinkedHashMap<>();
   final Map<BlockPos,BlockState> terrain=new LinkedHashMap<>();
   final Map<BlockPos,BlockEntity> members=new LinkedHashMap<>();
@@ -74,6 +75,7 @@ public final class BeamTrace {
           p=next;
           continue;
         }
+        if(!preview)contacts.add(end);
         member(d);terrain.put(next.below(),chunk.getBlockState(next.below()));
         segment(start,end,mix);if(!visited.add(new Visit(next,dir,mix)))return;
         switch(d.kind()){
@@ -100,6 +102,7 @@ public final class BeamTrace {
             for(var c:Optics.Color.values())if(c!=Optics.Color.WHITE)virtual.put(c,1);profile=Map.copyOf(virtual);
           }
           if(!profile.isEmpty()&&(hit==null||platform.fedThrough(state))){
+            if(!preview)contacts.add(end);
             segment(start,end,mix);sample=platform;member(platform);mix=profile;start=end;hit=null;
           }
         }

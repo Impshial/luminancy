@@ -10,6 +10,9 @@ import net.minecraft.client.renderer.*;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.Util;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.util.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.*;
@@ -32,6 +35,45 @@ public final class OpticalEffects {
   private static final double STRAND_MOTION_RATE=.55;
   private static final double SAMPLE_LIGHT_GAIN=1.50;
   private static final Map<UUID,SimpleSoundInstance> sounds=new HashMap<>();
+  private record Flash(BeamFlash message,List<BeamLeg> path,long started,SimpleSoundInstance opening) {}
+  private static final Map<UUID,Flash> flashes=new HashMap<>();
+  private static final Set<SimpleSoundInstance> finishing=new HashSet<>();
+  static boolean flashVisible(long started,long now){return now-started<500;}
+  private static SimpleSoundInstance play(SoundEvent event,BlockPos origin){
+    var sound=new SimpleSoundInstance(event,SoundSource.BLOCKS,.585f,1,RandomSource.create(),origin);
+    Minecraft.getInstance().getSoundManager().play(sound);
+    return sound;
+  }
+  public static void flash(BeamFlash message){
+    var world=Minecraft.getInstance().level;
+    if(world==null||!world.dimension().location().equals(message.dimension())||flashes.containsKey(message.id()))return;
+    var path=BeamLeg.path(message.segments(),Map.of());
+    var opening=play(SpectraEquipment.BEAM.get(),message.origin());
+    flashes.put(message.id(),new Flash(message,path,Util.getMillis(),opening));
+  }
+
+  @SubscribeEvent public static void frame(net.minecraftforge.event.TickEvent.RenderTickEvent event){
+    if(event.phase==net.minecraftforge.event.TickEvent.Phase.START)expireFlashes();
+  }
+  private static void expireFlashes(){
+    var mc=Minecraft.getInstance();
+    if(mc.level==null||flashes.isEmpty())return;
+    long now=Util.getMillis();
+    for(var iter=flashes.values().iterator();iter.hasNext();){
+      var flash=iter.next();
+      if(flashVisible(flash.started,now))continue;
+      iter.remove();
+      mc.getSoundManager().stop(flash.opening);
+      finishing.add(play(SpectraEquipment.SHUTDOWN.get(),flash.message.origin()));
+      for(var point:flash.message.sparks()){
+        var random=mc.level.random;
+        for(int i=0;i<12;i++){
+          double dx=random.nextGaussian()*.065,dy=random.nextGaussian()*.065,dz=random.nextGaussian()*.065;
+          mc.level.addParticle(DustParticleOptions.REDSTONE,point.x+dx,point.y+dy,point.z+dz,dx,dy,dz);
+        }
+      }
+    }
+  }
   private static final Set<BlockEntity> stores=Collections.newSetFromMap(new WeakHashMap<>());
   public static void track(BlockEntity be){stores.add(be);}
   public static void receive(BeamState s){
@@ -41,18 +83,25 @@ public final class OpticalEffects {
         d.setContents(new SpectraContents(g.color(),g.initial()+Math.min(g.amount(),Math.max(0,SpectraEquipment.collectorCapacity()-g.initial()))));});
       var previous=cycles.remove(s.id());
       if(previous!=null)impacts.put(previous.state.sampleAt(),new Afterglow(previous.state,mc.level.getGameTime()));
-      var sound=sounds.remove(s.id());if(sound!=null)mc.getSoundManager().stop(sound);return;
+      var sound=sounds.remove(s.id());
+      if(sound!=null){if(s.completed())finishing.add(sound);else mc.getSoundManager().stop(sound);}
+      return;
     }
     if(cycles.containsKey(s.id()))return;
     cycles.put(s.id(),new Active(s,BeamLeg.path(s)));
     impacts.remove(s.sampleAt());
     if(s.attack()){
-      var sound=new SimpleSoundInstance(SpectraEquipment.BEAM.get(),SoundSource.BLOCKS,.585f,1,RandomSource.create(),s.origin());
-      sounds.put(s.id(),sound);mc.getSoundManager().play(sound);
+      sounds.put(s.id(),play(SpectraEquipment.BEAM.get(),s.origin()));
     }
   }
   @SubscribeEvent public static void leave(LevelEvent.Unload e){
-    if(e.getLevel() instanceof ClientLevel){var manager=Minecraft.getInstance().getSoundManager();sounds.values().forEach(manager::stop);sounds.clear();cycles.clear();impacts.clear();stores.clear();}
+    if(e.getLevel() instanceof ClientLevel){
+      var manager=Minecraft.getInstance().getSoundManager();
+      sounds.values().forEach(manager::stop);
+      flashes.values().forEach(f->manager.stop(f.opening));
+      finishing.forEach(manager::stop);
+      sounds.clear();flashes.clear();finishing.clear();cycles.clear();impacts.clear();stores.clear();
+    }
   }
   public static BeamState collecting(BlockPos pos){
     for(var active:cycles.values())if(active.state.gains().containsKey(pos))return active.state;
@@ -78,8 +127,11 @@ public final class OpticalEffects {
   }
   @SubscribeEvent public static void expire(net.minecraftforge.event.TickEvent.ClientTickEvent e){
     var world=Minecraft.getInstance().level;
-    if(e.phase==net.minecraftforge.event.TickEvent.Phase.END&&world!=null)
+    if(e.phase==net.minecraftforge.event.TickEvent.Phase.END&&world!=null){
+      expireFlashes();
+      finishing.removeIf(sound->!Minecraft.getInstance().getSoundManager().isActive(sound));
       impacts.values().removeIf(hit->world.getGameTime()-hit.ended()>=IMPACT_DELAY+IMPACT_TICKS);
+    }
   }
   static Afterglow impact(PlatformSample platform){
     // A feeder may have loaded the next sample while the previous one is still dissolving.
@@ -90,21 +142,31 @@ public final class OpticalEffects {
   public static void lights(ClientLevel w,Map<Object,LightSources.Moving> lights){
     for(var active:cycles.values()){
       var cycle=active.state;
-      var sample=Vec3.atBottomCenterOf(cycle.sampleAt()).add(0,1.25,0);
-      int pulse=(int)Math.round(7+Math.sin((w.getGameTime()-cycle.start())*.31));
-      lights.put(new BeamLight(cycle.id(),-1),LightSources.Moving.point(sample,0xffffff,3,pulse*SAMPLE_LIGHT_GAIN));
-      int i=0;for(var leg:active.path){
+      beamLights(lights,cycle.id(),cycle.sampleAt(),w.getGameTime()-cycle.start(),active.path);
+    }
+    long now=Util.getMillis();
+    for(var f:flashes.values())if(flashVisible(f.started,now))
+      beamLights(lights,f.message.id(),f.message.sampleAt(),(now-f.started)/50.,f.path);
+    storeLights(w,lights);
+    RitualView.lights(w,lights);
+  }
+  private static void beamLights(Map<Object,LightSources.Moving> lights,UUID id,BlockPos sampleAt,double age,List<BeamLeg> path){
+      var sample=Vec3.atBottomCenterOf(sampleAt).add(0,1.25,0);
+      int pulse=(int)Math.round(7+Math.sin(age*.31));
+      lights.put(new BeamLight(id,-1),LightSources.Moving.point(sample,0xffffff,3,pulse*SAMPLE_LIGHT_GAIN));
+      int i=0;for(var leg:path){
         var segment=leg.ray();
         double units=0,r=0,g=0,b=0;
         for(var e:segment.mix().entrySet()){int rgb=beamColor(e.getKey());double n=e.getValue();units+=n;r+=(rgb>>16)*n;g+=(rgb>>8&255)*n;b+=(rgb&255)*n;}
         int rgb=units==0?0xffffff:((int)(r/units)<<16)|((int)(g/units)<<8)|(int)(b/units);
         if(leg.absorbing()) {
           var contact=segment.to().subtract(segment.to().subtract(segment.from()).normalize().scale(.18));
-          lights.put(new BeamLight(cycle.id(),-2-i),LightSources.Moving.point(contact,rgb,3.75,11*BEAM_LIGHT_GAIN));
+          lights.put(new BeamLight(id,-2-i),LightSources.Moving.point(contact,rgb,3.75,11*BEAM_LIGHT_GAIN));
         }
-        lights.put(new BeamLight(cycle.id(),i++),new LightSources.Moving(segment.from(),segment.to(),rgb,3.25,6*BEAM_LIGHT_GAIN));
+        lights.put(new BeamLight(id,i++),new LightSources.Moving(segment.from(),segment.to(),rgb,3.25,6*BEAM_LIGHT_GAIN));
       }
-    }
+  }
+  private static void storeLights(ClientLevel w,Map<Object,LightSources.Moving> lights){
     stores.removeIf(e->e.isRemoved()||e.getLevel()!=w);
     for(var e:stores){
       var p=e.getBlockPos();Optics.Color color;double amount;int cap;
@@ -116,27 +178,32 @@ public final class OpticalEffects {
       if(color!=null&&amount>0){int band=Math.min(4,1+(int)(amount/cap*4));
         lights.put(p,LightSources.Moving.point(Vec3.atCenterOf(p),color.rgb,2+band*.5,2+band));}
     }
-    RitualView.lights(w,lights);
   }
   @SubscribeEvent public static void render(RenderLevelStageEvent e){
-    if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || cycles.isEmpty()&&impacts.isEmpty())return;
+    if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || cycles.isEmpty()&&impacts.isEmpty()&&flashes.isEmpty())return;
     var mc=Minecraft.getInstance();if(mc.level==null)return;
     var eye=e.getCamera().getPosition();var out=mc.renderBuffers().bufferSource();var pose=e.getPoseStack();
     double now=mc.level.getGameTime()+(double)e.getPartialTick();
+    long wallTime=Util.getMillis();
+    for(var f:flashes.values())if(flashVisible(f.started,wallTime))
+      for(var leg:f.path)if(e.getFrustum().isVisible(new AABB(leg.ray().from(),leg.ray().to()).inflate(.32)))
+        draw(leg,pose,out,eye,(wallTime-f.started)/50.);
     for(var cycle:cycles.values())for(var leg:cycle.path)if(e.getFrustum().isVisible(new AABB(leg.ray().from(),leg.ray().to()).inflate(.32)))
       draw(leg,pose,out,eye,now-cycle.state.start());
     out.endBatch(SpectraBeamMaterial.TYPE);
     out.endBatch(RenderType.debugQuads());
     // Draw flares after the opaque samples and beams, so their transparent fringes cannot mask either.
-    for(var cycle:cycles.values())renderFlare(e,cycle.state,eye,now,1,out);
-    for(var hit:impacts.values())renderFlare(e,hit.beam(),eye,now,1-hit.erosion(now),out);
+    for(var f:flashes.values())if(flashVisible(f.started,wallTime))
+      renderFlare(e,f.message.id(),f.message.sampleAt(),eye,(wallTime-f.started)/50.,1,out);
+    for(var cycle:cycles.values())renderFlare(e,cycle.state.id(),cycle.state.sampleAt(),eye,now-cycle.state.start(),1,out);
+    for(var hit:impacts.values())renderFlare(e,hit.beam().id(),hit.beam().sampleAt(),eye,now-hit.beam().start(),1-hit.erosion(now),out);
     out.endBatch(RenderType.debugQuads());
   }
-  private static void renderFlare(RenderLevelStageEvent e,BeamState cycle,Vec3 eye,double time,double remaining,MultiBufferSource out){
+  private static void renderFlare(RenderLevelStageEvent e,UUID id,BlockPos sampleAt,Vec3 eye,double age,double remaining,MultiBufferSource out){
     if(remaining<=0)return;
-    Vec3 center=Vec3.atBottomCenterOf(cycle.sampleAt()).add(0,1.25,0);
+    Vec3 center=Vec3.atBottomCenterOf(sampleAt).add(0,1.25,0);
     if(e.getFrustum().isVisible(new AABB(center,center).inflate(.8)))
-      SampleFlare.render(cycle,center.subtract(eye),time,remaining,e.getPoseStack(),out);
+      SampleFlare.render(id,center.subtract(eye),age,remaining,e.getPoseStack(),out);
   }
   private static final int SIDES = 24;
   private static final double[] COS = new double[SIDES], SIN = new double[SIDES];
