@@ -8,7 +8,7 @@ import net.minecraft.world.item.context.*;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.BlockHitResult;
 
-public final class OpticMountItem extends BlockItem {
+public class OpticMountItem extends BlockItem {
   OpticMountItem(Block block){super(block,new Properties());}
   public static int packedLens(ItemStack stack){
     var tag=BlockItem.getBlockEntityData(stack);if(tag==null)return 0;

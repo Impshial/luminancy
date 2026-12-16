@@ -42,7 +42,8 @@ public final class Optics {
     for (Kind kind : Kind.values()) {
       var block = Luminancy.BLOCKS.register(kind.id(), () -> new OpticBlock(kind));
       DEVICES.put(kind, block);
-      Luminancy.ITEMS.register(kind.id(), () -> new OpticMountItem(block.get()));
+      Luminancy.ITEMS.register(kind.id(), () -> kind == Kind.SPECTRA_COLLECTOR
+          ? new SpectraCollectorItem(block.get()) : new OpticMountItem(block.get()));
     }
     for (Color color : Color.values()) LENSES.put(color,
         Luminancy.ITEMS.register(color.id() + "_focal_lens", () -> new Item(new Item.Properties())));

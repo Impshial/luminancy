@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.3.13 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.3.14 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -34,7 +34,7 @@ Install a White Focal Lens inside the Resonator. Craft it with eight uncharged L
 
 Active extraction beams deal one hit per living entity per cycle, before armor and enchantments. The white beam deals 8 HP immediately. A mixed beam deals 4 HP and a pure beam deals 2 HP. Spectra hits resolve at the end of the cycle using the strongest contact. Creative and Spectator players are exempt. The alignment preview and the white burst around the sample are harmless.
 
-A Mirror reflects from its silver face. A Splitter sends the strongest color left and the remaining colors right. A fitted colored lens sends only its matching color left, even for a pure beam. Every other color travels right. Craft each colored lens with one White Focal Lens and the matching dye (Purple Dye for Violet). A Dampener absorbs the right output. A Spectra Collector accepts a pure beam matching its stored color or any pure beam when empty.
+A Mirror reflects from its silver face. A Splitter sends the strongest color left and the remaining colors right. A fitted colored lens sends only its matching color left, even for a pure beam. Every other color travels right. Craft each colored lens with one White Focal Lens and the matching dye (Purple Dye for Violet). A Dampener absorbs the right output. A Spectra Collector accepts a pure beam matching its stored color or any pure beam when empty. A wand-packed Collector shows its stored Spectra in its chamber. Hover over the item in inventory or look at the mounted Collector with Jade to see the color and stored SU.
 
 Right-click the Collector with a Reservoir to draw committed Spectra. A Collector holds at least 2,000 SU and a Reservoir holds 1,000 SU by default. Use an empty Transference Vial on a placed Reservoir to draw up to 100 SU. Use a filled vial to deposit into an empty or matching Reservoir. Inspect a placed container with an empty hand. Wrench pickup preserves stored SU.
 
@@ -77,9 +77,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.3.13.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.3.14.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.13`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.13`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.14`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.14`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

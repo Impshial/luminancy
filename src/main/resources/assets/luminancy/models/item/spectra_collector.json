@@ -1,5 +1,8 @@
 {
-  "parent": "luminancy:block/spectra_collector",
+  "parent": "minecraft:builtin/entity",
+  "textures": {
+    "particle": "luminancy:block/optics/iron"
+  },
   "display": {
     "gui": {
       "rotation": [
@@ -9,13 +12,13 @@
       ],
       "translation": [
         0.0,
-        5.4574,
-        2.6616
+        4.0984,
+        1.9988
       ],
       "scale": [
-        1.518,
-        1.518,
-        1.518
+        1.14,
+        1.14,
+        1.14
       ]
     },
     "fixed": {
@@ -59,14 +62,14 @@
         0
       ],
       "translation": [
-        -2.35,
-        8.686,
+        -1.85,
+        3.395,
         -2.4
       ],
       "scale": [
-        0.7839,
-        0.7839,
-        0.7839
+        0.54,
+        0.54,
+        0.54
       ]
     },
     "thirdperson_righthand": {
@@ -77,13 +80,13 @@
       ],
       "translation": [
         0.0,
-        3.69,
-        3.27
+        1.421,
+        1.655
       ],
       "scale": [
-        0.87,
-        0.87,
-        0.87
+        0.6,
+        0.6,
+        0.6
       ]
     },
     "firstperson_lefthand": {
@@ -93,14 +96,14 @@
         0
       ],
       "translation": [
-        -2.35,
-        8.686,
+        -1.85,
+        3.395,
         -2.4
       ],
       "scale": [
-        0.7839,
-        0.7839,
-        0.7839
+        0.54,
+        0.54,
+        0.54
       ]
     },
     "thirdperson_lefthand": {
@@ -111,13 +114,13 @@
       ],
       "translation": [
         0.0,
-        3.69,
-        3.27
+        1.421,
+        1.655
       ],
       "scale": [
-        0.87,
-        0.87,
-        0.87
+        0.6,
+        0.6,
+        0.6
       ]
     }
   }

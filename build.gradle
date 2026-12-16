@@ -36,8 +36,16 @@ minecraft {
     }
 }
 
+repositories {
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    compileOnly fg.deobf('maven.modrinth:jade:xJQHCmWJ')
 }
 
 tasks.named('processResources', ProcessResources) {

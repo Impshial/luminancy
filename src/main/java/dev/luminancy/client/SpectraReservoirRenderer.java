@@ -5,7 +5,6 @@ import dev.luminancy.*;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.blockentity.*;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 
 /** The same scrolling material occupies a bottom-up vessel or a flat-bottomed chamber. */
@@ -18,17 +17,17 @@ public final class SpectraReservoirRenderer implements BlockEntityRenderer<Spect
   @Override public void render(SpectraReservoirBlockEntity d,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay){
     var contents=d.contents();if(contents.units()==0)return;
     float fill=Mth.clamp(contents.units()/(float)LuminaConfig.RESERVOIR_SU.get(),0,1);
-    renderFill(pose,buffers,d.getBlockPos(),d.getLevel().getGameTime(),partial,contents.color(),fill,false);
+    renderFill(pose,buffers,d.getLevel().getGameTime(),d.getBlockPos().asLong(),contents.color(),fill,false);
   }
   static void chamber(OpticDevice d,float partial,PoseStack pose,MultiBufferSource buffers){
     var contents=d.contents();double amount=contents.units();int cap=SpectraEquipment.collectorCapacity();var color=contents.color();
     var s=OpticalEffects.collecting(d.getBlockPos());if(s!=null){
       var g=s.gains().get(d.getBlockPos());color=g.color();cap=g.capacity();amount=g.initial()+g.amount()*OpticalEffects.fraction(s,d.getLevel().getGameTime(),partial);
     }
-    if(color!=null&&amount>0)renderFill(pose,buffers,d.getBlockPos(),d.getLevel().getGameTime(),partial,color,(float)Math.min(1,amount/cap),true);
+    if(color!=null&&amount>0)renderFill(pose,buffers,d.getLevel().getGameTime(),d.getBlockPos().asLong(),color,(float)Math.min(1,amount/cap),true);
   }
-  private static void renderFill(PoseStack pose,MultiBufferSource buffers,BlockPos p,long ticks,float partial,Optics.Color c,float fill,boolean chamber){
-    float phase=frame(ticks,p.asLong())/(float)FRAMES;
+  static void renderFill(PoseStack pose,MultiBufferSource buffers,long ticks,long offset,Optics.Color c,float fill,boolean chamber){
+    float phase=frame(ticks,offset)/(float)FRAMES;
     pose.pushPose();pose.translate(.5,0,.5);pose.scale(1/16f,1/16f,1/16f);
     var out=buffers.getBuffer(ENERGY);
     if(chamber){
