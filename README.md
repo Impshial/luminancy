@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.3.8 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.3.9 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -26,6 +26,8 @@ Craft four Infused Glowstone Dust in a 2 × 2 square for one Infused Glowstone. 
 
 Craft an Iron Gear, then craft a Platform Socket with an iron nugget, an uncharged Lumite Shard and the gear down the center column. Use the socket, five polished deepslate, two gold nuggets and a Lumina Core to craft a round Platform. Right-click its top or socket with an optical device to mount it. Right-click a free top with an item to display one Sample. Use an empty hand to retrieve it.
 
+Point a hopper into a Platform or connect a Forge item pipe to any of its six faces. A hopper directly above can feed the sample into the beam. All six connections are input-only. The Platform holds one item and accepts the next sample when the extraction cycle ends.
+
 Hold Shift and scroll over a mounted device to rotate it. All four optics turn clockwise in 45-degree steps from 0 through 360. Scrolling stops at either endpoint. Legacy intermediate Mirror angles round clockwise and may need realignment. Shift-right-click with an empty hand to detach equipment. Use the Luminance Wand in Wrench mode to pack it with its parts and rotation.
 
 Install a White Focal Lens inside the Resonator. Craft it with eight uncharged Lumite Shards surrounding a glass pane. Supply Luminall by container or pipe. **Simulate** toggles a free white alignment guide four pixels above the tabletop. A rising strength-15 redstone signal at the Resonator or its supporting Platform spends 100 mB and one eligible Sample. Put a repeater at the receiver if a dust line arrives below 15. Release power before triggering again. The white top indicator shows the fitted lens. Purple chamber glass indicates that Luminall is present. Brief sparks trace the surface of active beams. All branches run for 160 server ticks. The sample stays visible throughout the beam and disintegrates just after it goes out. Breaking the route cancels pending collection. The default Resonator capacity is 4,000 mB and its range is 48 cells.
@@ -44,7 +46,9 @@ Craft eight Stone Bricks around Infused Glowstone Dust to make nine Ritual Platf
 
 Before placing components, Shift-right-click the top of a floor tile with the Wand to move the center. Shift-right-click the side of a tile in Wrench mode to remove it. Place the Imbuement Altar in the center, eight Ring Foundations around it, and two Pylons along each edge at the marked positions. The Altar, Foundations and Pylons are available in the Luminancy creative tab.
 
-Right-click the Altar to deposit one item or block. Use an empty hand to retrieve it. Once the three white rings appear, right-click with the Wand to run the eight-second simulation. The Altar returns the deposited stack with its original name, enchantments and durability.
+Right-click the Altar to deposit one item or block. Use an empty hand to retrieve it.
+
+Point a hopper into the side of a Platform or connect a Forge item pipe to its side or underside. Leave the block above it clear for the sample and beam. The Platform accepts one item, keeps it on display, and can accept the next sample when the extraction cycle ends. Once the three white rings appear, right-click with the Wand to run the eight-second simulation. The Altar returns the deposited stack with its original name, enchantments and durability.
 
 ## Luminance Wand
 
@@ -69,9 +73,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.3.8.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.3.9.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.8`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.8`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.9`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.9`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

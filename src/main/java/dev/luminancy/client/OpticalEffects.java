@@ -59,7 +59,7 @@ public final class OpticalEffects {
       impacts.values().removeIf(hit->world.getGameTime()-hit.ended()>=IMPACT_DELAY+IMPACT_TICKS);
   }
   static Afterglow impact(PlatformSample platform){
-    if(!platform.stack().isEmpty())impacts.remove(platform.getBlockPos());
+    // A feeder may have loaded the next sample while the previous one is still dissolving.
     return impacts.get(platform.getBlockPos());
   }
   public static double fraction(BeamState s,long now,float partial){return Mth.clamp((now-s.start()+partial)/BeamState.DURATION,0,1);}

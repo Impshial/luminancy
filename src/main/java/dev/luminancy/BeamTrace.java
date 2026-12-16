@@ -73,17 +73,20 @@ public final class BeamTrace {
           default -> {return;}
         }
       }else{
-        // Clip the part of the centerline inside this cell, including its outgoing half.
+        var platform=mix.isEmpty()&&sample==null&&chunk.getBlockEntity(next.below()) instanceof PlatformSample s?s:null;
+        // An overhead feeder can occupy the sample cell. Other obstructions still clip the beam.
         var hit=state.getCollisionShape(world,next).clip(prev,end.add(X[dir]*.5,0,Z[dir]*.5),next);
-        if(hit!=null){segment(start,hit.getLocation(),mix);return;}
-        if(mix.isEmpty()&&sample==null&&chunk.getBlockEntity(next.below()) instanceof PlatformSample s){
-          var profile=SpectraProfiles.lookup(s.stack());
-          if(preview&&s.stack().isEmpty()){
+        if(platform!=null){
+          var profile=SpectraProfiles.lookup(platform.stack());
+          if(preview&&platform.stack().isEmpty()){
             var virtual=new EnumMap<Optics.Color,Integer>(Optics.Color.class);
             for(var c:Optics.Color.values())if(c!=Optics.Color.WHITE)virtual.put(c,1);profile=Map.copyOf(virtual);
           }
-          if(!profile.isEmpty()){segment(start,end,mix);sample=s;member(s);mix=profile;start=end;}
+          if(!profile.isEmpty()&&(hit==null||platform.fedThrough(state))){
+            segment(start,end,mix);sample=platform;member(platform);mix=profile;start=end;hit=null;
+          }
         }
+        if(hit!=null){segment(start,hit.getLocation(),mix);return;}
       }
       p=next;
     }
