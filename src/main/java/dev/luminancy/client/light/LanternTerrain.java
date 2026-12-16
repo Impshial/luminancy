@@ -28,8 +28,9 @@ public final class LanternTerrain {
   private static int rowLength,skipRows,skipPixels,alignment;
   static boolean supported=true;
 
-  private record Uniforms(int on,int sampler,int lighting){
-    Uniforms(int program){this(glGetUniformLocation(program,"LuminaHeldOn"),glGetUniformLocation(program,"LuminaHeldPage"),glGetUniformLocation(program,"LuminaHeldStyle"));}
+  private record Uniforms(int on,int sampler,int lighting,int color){
+    Uniforms(int program){this(glGetUniformLocation(program,"LuminaHeldOn"),glGetUniformLocation(program,"LuminaHeldPage"),
+        glGetUniformLocation(program,"LuminaHeldStyle"),glGetUniformLocation(program,"LuminaHeldColor"));}
   }
   private static final class Page {
     final int texture=glGenTextures();
@@ -59,6 +60,8 @@ public final class LanternTerrain {
     if(!HeldLanterns.active()){current=null;return;}
     glUniform1i(current.sampler,UNIT);
     glUniform2f(current.lighting,ClientLighting.strength,ClientLighting.day);
+    int rgb=LightSources.VIOLET;
+    glUniform3f(current.color,(rgb>>16)/255f,(rgb>>8&255)/255f,(rgb&255)/255f);
   }
   public static void section(BlockPos origin){
     if(current==null)return;

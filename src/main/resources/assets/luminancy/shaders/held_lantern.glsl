@@ -1,6 +1,7 @@
 uniform int LuminaHeldOn;
 uniform sampler2D LuminaHeldPage;
 uniform vec2 LuminaHeldStyle;
+uniform vec3 LuminaHeldColor;
 
 vec4 luminaHeldLight(sampler2D lightmap, ivec2 uv, vec3 position) {
     if (LuminaHeldOn == 0) return minecraft_sample_lightmap(lightmap, uv);
@@ -12,6 +13,6 @@ vec4 luminaHeldLight(sampler2D lightmap, ivec2 uv, vec3 position) {
     float block = max(float(uv.x), held);
     vec4 color = minecraft_sample_lightmap(lightmap, ivec2(int(block + 0.5), uv.y));
     float weight = LuminaHeldStyle.x * held / 255.0 * block / max(1.0, block + float(uv.y) * LuminaHeldStyle.y);
-    color.rgb *= 1.0 - weight * (vec3(255.0) - vec3(158.0, 80.0, 231.0)) / 255.0;
+    color.rgb *= mix(vec3(1.0), LuminaHeldColor, weight);
     return color;
 }

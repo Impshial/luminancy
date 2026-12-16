@@ -7,7 +7,8 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Map;
 
 public final class LightSources {
-  public static final int VIOLET=0x9e50e7, LAVENDER=0xbd8bfd, WHITE=0xffffff;
+  // The vanilla block lightmap is amber, so the filter needs a blue-heavy violet.
+  public static final int VIOLET=0x4408ff, LAVENDER=0xbd8bfd, WHITE=0xffffff;
   private static final Map<Block,Integer> VANILLA=Map.ofEntries(
       Map.entry(Blocks.TORCH,0xffb760), Map.entry(Blocks.WALL_TORCH,0xffb760), Map.entry(Blocks.LANTERN,0xffb760),
       Map.entry(Blocks.SOUL_TORCH,0x53e7ff), Map.entry(Blocks.SOUL_WALL_TORCH,0x53e7ff), Map.entry(Blocks.SOUL_LANTERN,0x53e7ff),

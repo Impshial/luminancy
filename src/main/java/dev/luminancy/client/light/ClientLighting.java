@@ -130,7 +130,8 @@ public final class ClientLighting {
     }
     float nextStrength=LightingConfig.STRENGTH.get().floatValue();
     if(strength!=nextStrength){strength=nextStrength;meshes.addAll(pages.keySet());}
-    float sunlight=Math.round((1-world.getSkyDarken()/15f)*4)/4f;
+    // Use the sky intensity sampled by the client lightmap, including time and weather.
+    float sunlight=Math.round(world.getSkyDarken(1f)*4)/4f;
     if(day!=sunlight){day=sunlight;meshes.addAll(pages.keySet());}
     var active=new HashMap<Object,LightSources.Moving>();
     if(LightingConfig.MOVING.get()){
