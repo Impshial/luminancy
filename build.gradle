@@ -41,6 +41,9 @@ dependencies {
 }
 
 tasks.named('processResources', ProcessResources) {
+    from(zipTree('src/main/catalog/luminancy-spectra.zip')) {
+        include 'data/luminancy/spectra/items/**/*.json', 'data/luminancy/spectra/blocks/**/*.json'
+    }
     def metadata = [
         mod_id: mod_id, mod_name: mod_name, mod_version: mod_version,
         mod_license: mod_license, loader_version_range: loader_version_range,

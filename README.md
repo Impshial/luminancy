@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.3.10 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.3.11 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -36,7 +36,9 @@ A Mirror reflects from its silver face. A Splitter sends the strongest color lef
 
 Right-click the Collector with a Reservoir to draw committed Spectra. A Collector holds at least 2,000 SU and a Reservoir holds 1,000 SU by default. Use an empty Transference Vial on a placed Reservoir to draw up to 100 SU. Use a filled vial to deposit into an empty or matching Reservoir. Inspect a placed container with an empty hand. Wrench pickup preserves stored SU.
 
-Sugar Cane supplies 4 Green SU. Data packs can add or override material profiles under `data/luminancy/spectra/items/<namespace>/<path>.json` and `data/luminancy/spectra/blocks/<namespace>/<path>.json`. Each object maps lowercase color names to positive whole SU. An item definition takes precedence over its block definition. The seven colors, in tie order, are Red, Orange, Yellow, Green, Cyan, Blue and Violet.
+The Resonator uses the Spectra Catalog bundled in the mod. One Oak Planks sample yields 2 Green SU. One Diamond yields 40 Red, 50 Cyan and 10 Violet SU. Route each color to its own Spectra Collector.
+
+To update the built-in yields, download the data pack from the Spectra Catalog, replace `src/main/catalog/luminancy-spectra.zip`, and run `.\gradlew.bat clean build`. Gradle expands the profiles into the JAR. Worlds can add or override individual profiles under `data/luminancy/spectra/items/<namespace>/<path>.json` or `data/luminancy/spectra/blocks/<namespace>/<path>.json` in a data pack. Each object maps lowercase color names to positive whole SU. An item definition takes precedence over its block definition. The seven colors, in tie order, are Red, Orange, Yellow, Green, Cyan, Blue and Violet.
 
 Client lighting options control placed Luminancy sources, vanilla source colors and moving light separately. A carried Lumina Lantern lights nearby surfaces visually. Only a placed lantern changes gameplay light levels.
 
@@ -73,9 +75,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.3.10.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.3.11.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.10`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.10`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.11`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.11`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 
