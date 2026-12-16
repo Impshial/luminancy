@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.3.17 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.3.18 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -32,9 +32,9 @@ Hold Shift and scroll over a mounted device to rotate it. All four optics turn c
 
 Install a White Focal Lens inside the Resonator. Craft it with eight uncharged Lumite Shards surrounding a glass pane. Supply Luminall by container or pipe. **Simulate** toggles a free white alignment guide four pixels above the tabletop. A rising strength-15 redstone signal at the Resonator or its supporting Platform spends 100 mB and one eligible Sample. Put a repeater at the receiver if a dust line arrives below 15. Release power before triggering again. The white top indicator shows the fitted lens. The chamber turns violet when it contains Luminall and deepens to dark purple at capacity. Mixed beams carry a separate twisting strand for each color. Single-color beams make a broader, slower turn. The animated Spectra material flows along each strand. White spikes pulse around the sample, and brief sparks trace the active beams. All branches run for 160 server ticks. The sample stays visible throughout the beam and disintegrates just after it goes out. Breaking the route cancels pending collection. The default Resonator capacity is 4,000 mB and its range is 48 cells.
 
-Active extraction beams deal one hit per living entity per cycle, before armor and enchantments. The white beam deals 8 HP immediately. A mixed beam deals 4 HP and a pure beam deals 2 HP. Spectra hits resolve at the end of the cycle using the strongest contact. Creative and Spectator players are exempt. The alignment preview and the white burst around the sample are harmless.
+The white extraction beam deals 8 HP on contact once per living entity per cycle. Colored beams deal damage on contact and can hit again every 20 ticks while touched. A mixed beam deals 4 HP and a pure beam deals 2 HP before armor and enchantments. Overlapping segments of one extraction use the strongest contact for that tick. Creative and Spectator players are exempt. The alignment preview and the white burst around the sample are harmless.
 
-A Mirror reflects from its silver face. A Splitter sends the strongest color left and the remaining colors right. A fitted colored lens sends only its matching color left, even for a pure beam. Every other color travels right. Craft each colored lens with one White Focal Lens and the matching dye (Purple Dye for Violet). A Dampener absorbs the right output. A Spectra Collector accepts a pure beam matching its stored color or any pure beam when empty. A wand-packed Collector shows its stored Spectra in its chamber. Hover over the item in inventory or look at the mounted Collector with Jade to see the color and stored SU.
+A Mirror reflects each strand at full width from its silver face. The Splitter has a clear glass prism. A Splitter sends the strongest color left and the remaining colors right. A fitted colored lens sends only its matching color left, even for a pure beam. Every other color travels right. Craft each colored lens with one White Focal Lens and the matching dye (Purple Dye for Violet). A Dampener absorbs the right output. A Spectra Collector accepts a pure beam matching its stored color or any pure beam when empty. The beam dissolves inside a receiving Collector. Mixed beams and beams a Collector cannot accept pass through to the next block or device. Jade displays the incoming SU during extraction. A wand-packed Collector shows its stored Spectra in its chamber. Hover over the item in inventory or look at the mounted Collector with Jade to see the color and stored SU.
 
 Right-click the Collector with a Reservoir to draw committed Spectra. A Collector holds at least 2,000 SU and a Reservoir holds 1,000 SU by default. Use an empty Transference Vial on a placed Reservoir to draw up to 100 SU. Use a filled vial to deposit into an empty or matching Reservoir. Inspect a placed container with an empty hand. Wrench pickup preserves stored SU.
 
@@ -58,7 +58,7 @@ Point a hopper into the side of a Platform or connect a Forge item pipe to its s
 
 Craft a Luminance Wand Head using an Infused Lumite Shard, a Lumina Core, two gold ingots and three gold nuggets. In the crafting table, put the head at the upper right, a stick in the center, leather at the middle right and a gold ingot at the lower left.
 
-Sneak and right-click a Platform, Reservoir, Infusing Pedestal, Tank, Collector, Drain or Lantern to pack it. The item goes into your inventory or drops at the block if your inventory is full. Fluid, bottles and infusion progress travel with the equipment. The Creative Luminall Tank requires Creative mode. The wand is reusable and consumes no Lumina.
+Sneak and right-click a Platform, Reservoir, Infusing Pedestal, Tank, Collector, Drain or Lantern to pack it. A click confirms pickup. The item goes into your inventory or drops at the block if your inventory is full. Fluid, bottles and infusion progress travel with the equipment. The Creative Luminall Tank requires Creative mode. The wand is reusable and consumes no Lumina.
 
 Wrench is the standalone wand's only mode. Sneak-scroll moves through the hotbar. With Automatons 0.23.1 installed, sneak-scroll selects Assign, Protect, Revoke or Wrench.
 
@@ -77,9 +77,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.3.17.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.3.18.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.17`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.17`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.18`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.18`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

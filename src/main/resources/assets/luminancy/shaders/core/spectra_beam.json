@@ -1,5 +1,5 @@
 {
-  "vertex": "minecraft:rendertype_eyes",
+  "vertex": "luminancy:spectra_beam",
   "fragment": "luminancy:spectra_beam",
   "blend": {"func": "add", "srcrgb": "srcalpha", "dstrgb": "1-srcalpha"},
   "attributes": ["Position", "Color", "UV0", "UV1", "UV2", "Normal"],

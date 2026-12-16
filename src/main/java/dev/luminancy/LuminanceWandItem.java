@@ -44,7 +44,12 @@ public final class LuminanceWandItem extends Item {
     if (modes != null && !modes.isWrench(stack)) return InteractionResult.PASS;
     if (!EquipmentPickup.supports(level.getBlockState(pos))) return InteractionResult.PASS;
     if (level.isClientSide) return InteractionResult.SUCCESS;
-    return player instanceof ServerPlayer server ? EquipmentPickup.pickUp(server, pos, true) : InteractionResult.FAIL;
+    if (!(player instanceof ServerPlayer server)) return InteractionResult.FAIL;
+    var result = EquipmentPickup.pickUp(server, pos, true);
+    if (result.consumesAction())
+      level.playSound(null, pos, net.minecraft.sounds.SoundEvents.STONE_BUTTON_CLICK_ON,
+          net.minecraft.sounds.SoundSource.BLOCKS, 0.7f, 1.1f);
+    return result;
   }
 
   @Override

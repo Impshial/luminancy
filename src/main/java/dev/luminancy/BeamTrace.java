@@ -1,6 +1,7 @@
 package dev.luminancy;
 
 import java.util.*;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -11,23 +12,37 @@ import net.minecraft.world.phys.*;
 public final class BeamTrace {
   public static final double CORE_RADIUS = .128;
   public record Segment(Vec3 from,Vec3 to,Map<Optics.Color,Integer> mix){}
-  record Arrival(OpticDevice target,Optics.Color color,int units){}
   private record Visit(BlockPos at,int heading,Map<Optics.Color,Integer> mix){}
   final List<Segment> segments=new ArrayList<>();
-  final List<Arrival> arrivals=new ArrayList<>();
+  final Map<BlockPos,BeamState.Gain> gains=new LinkedHashMap<>();
   final Map<BlockPos,BlockState> terrain=new LinkedHashMap<>();
   final Map<BlockPos,BlockEntity> members=new LinkedHashMap<>();
   PlatformSample sample;
   private final Level world;
   private final boolean preview;
+  private final Predicate<BlockPos> mayCollect;
   private static final int[] X={0,1,1,1,0,-1,-1,-1},Z={-1,-1,0,1,1,1,0,-1};
-  private BeamTrace(OpticDevice source,boolean preview){
-    this.world=source.getLevel();this.preview=preview;
+  private BeamTrace(OpticDevice source,boolean preview,Predicate<BlockPos> mayCollect){
+    this.world=source.getLevel();this.preview=preview;this.mayCollect=mayCollect;
     member(source);int dir=source.heading();var p=source.getBlockPos();
     Vec3 start=center(p).add(new Vec3(X[dir],0,Z[dir]).normalize().scale(.45));
     follow(p,start,dir,Map.of(),LuminaConfig.PREVIEW_RANGE.get(),0,new HashSet<>());
   }
-  public static BeamTrace solve(OpticDevice d,boolean preview){return new BeamTrace(d,preview);}
+  public static BeamTrace solve(OpticDevice d,boolean preview){return new BeamTrace(d,preview,p->!ExtractionCycles.locked(d.getLevel(),p));}
+  static BeamTrace extraction(OpticDevice d,Predicate<BlockPos> mayCollect){return new BeamTrace(d,false,mayCollect);}
+
+  private boolean reserve(OpticDevice collector,Map<Optics.Color,Integer> mix){
+    if(mix.size()!=1)return false;
+    var input=mix.entrySet().iterator().next();
+    var color=input.getKey();var contents=collector.contents();var pos=collector.getBlockPos();
+    var prior=gains.get(pos);
+    if(!contents.accepts(color)||prior!=null&&prior.color()!=color)return false;
+    int capacity=SpectraEquipment.collectorCapacity(),reserved=prior==null?0:prior.amount();
+    int accepted=Math.min(input.getValue(),capacity-contents.units()-reserved);
+    if(accepted<=0||!mayCollect.test(pos))return false;
+    gains.put(pos,new BeamState.Gain(color,contents.units(),reserved+accepted,capacity));
+    return true;
+  }
   private static Vec3 center(BlockPos p){return Vec3.atBottomCenterOf(p).add(0,.25,0);}
   private void member(BlockEntity e){members.put(e.getBlockPos(),e);}
   private LevelChunk loadedChunk(BlockPos pos) {
@@ -55,6 +70,10 @@ public final class BeamTrace {
       if(chunk==null){segment(start,prev.lerp(end,.5),mix);return;}
       var state=chunk.getBlockState(next);terrain.put(next,state);
       if(chunk.getBlockEntity(next) instanceof OpticDevice d){
+        if(d.kind()==Optics.Kind.SPECTRA_COLLECTOR && !reserve(d,mix)){
+          p=next;
+          continue;
+        }
         member(d);terrain.put(next.below(),chunk.getBlockState(next.below()));
         segment(start,end,mix);if(!visited.add(new Visit(next,dir,mix)))return;
         switch(d.kind()){
@@ -67,9 +86,6 @@ public final class BeamTrace {
             if(!split.left().isEmpty())follow(next,end,(dir+7)%8,split.left(),range,splits+1,new HashSet<>(visited));
             if(!split.right().isEmpty())follow(next,end,(dir+1)%8,split.right(),range,splits+1,visited);
             return;
-          }
-          case SPECTRA_COLLECTOR -> {
-            if(mix.size()==1){var e=mix.entrySet().iterator().next();arrivals.add(new Arrival(d,e.getKey(),e.getValue()));}return;
           }
           default -> {return;}
         }

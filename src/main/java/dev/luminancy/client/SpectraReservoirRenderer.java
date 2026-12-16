@@ -20,11 +20,9 @@ public final class SpectraReservoirRenderer implements BlockEntityRenderer<Spect
     renderFill(pose,buffers,d.getLevel().getGameTime(),d.getBlockPos().asLong(),contents.color(),fill,false);
   }
   static void chamber(OpticDevice d,float partial,PoseStack pose,MultiBufferSource buffers){
-    var contents=d.contents();double amount=contents.units();int cap=SpectraEquipment.collectorCapacity();var color=contents.color();
-    var s=OpticalEffects.collecting(d.getBlockPos());if(s!=null){
-      var g=s.gains().get(d.getBlockPos());color=g.color();cap=g.capacity();amount=g.initial()+g.amount()*OpticalEffects.fraction(s,d.getLevel().getGameTime(),partial);
-    }
-    if(color!=null&&amount>0)renderFill(pose,buffers,d.getLevel().getGameTime(),d.getBlockPos().asLong(),color,(float)Math.min(1,amount/cap),true);
+    var fill=OpticalEffects.collectorFill(d,partial);
+    if(fill.color()!=null&&fill.units()>0)renderFill(pose,buffers,d.getLevel().getGameTime(),d.getBlockPos().asLong(),
+        fill.color(),(float)Math.min(1,fill.units()/fill.capacity()),true);
   }
   static void renderFill(PoseStack pose,MultiBufferSource buffers,long ticks,long offset,Optics.Color c,float fill,boolean chamber){
     float phase=frame(ticks,offset)/(float)FRAMES;

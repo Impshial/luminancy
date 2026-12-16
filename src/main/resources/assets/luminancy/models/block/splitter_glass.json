@@ -1,0 +1,128 @@
+{
+  "textures": {
+    "glass": "luminancy:block/optics/chamber_clear",
+    "particle": "#glass"
+  },
+  "elements": [
+    {"name": "Prism glass", "from": [7.625, 2.25, 4], "to": [8.375, 6.5, 5],
+      "faces": {
+        "west": {"texture": "#glass", "uv": [0, 0, 2, 16]},
+        "east": {"texture": "#glass", "uv": [0, 0, 2, 16]},
+        "north": {"texture": "#glass", "uv": [7.25, 0, 8.75, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [7.125, 2.25, 5], "to": [8.875, 6.5, 6],
+      "faces": {
+        "west": {"texture": "#glass", "uv": [2, 0, 4, 16]},
+        "east": {"texture": "#glass", "uv": [2, 0, 4, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [7.125, 2.25, 5], "to": [7.625, 6.5, 5],
+      "faces": {
+        "north": {"texture": "#glass", "uv": [6.25, 0, 7.25, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [8.375, 2.25, 5], "to": [8.875, 6.5, 5],
+      "faces": {
+        "north": {"texture": "#glass", "uv": [8.75, 0, 9.75, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [6.625, 2.25, 6], "to": [9.375, 6.5, 7],
+      "faces": {
+        "west": {"texture": "#glass", "uv": [4, 0, 6, 16]},
+        "east": {"texture": "#glass", "uv": [4, 0, 6, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [6.625, 2.25, 6], "to": [7.125, 6.5, 6],
+      "faces": {
+        "north": {"texture": "#glass", "uv": [5.25, 0, 6.25, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [8.875, 2.25, 6], "to": [9.375, 6.5, 6],
+      "faces": {
+        "north": {"texture": "#glass", "uv": [9.75, 0, 10.75, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [6.125, 2.25, 7], "to": [9.875, 6.5, 8],
+      "faces": {
+        "west": {"texture": "#glass", "uv": [6, 0, 8, 16]},
+        "east": {"texture": "#glass", "uv": [6, 0, 8, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [6.125, 2.25, 7], "to": [6.625, 6.5, 7],
+      "faces": {
+        "north": {"texture": "#glass", "uv": [4.25, 0, 5.25, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [9.375, 2.25, 7], "to": [9.875, 6.5, 7],
+      "faces": {
+        "north": {"texture": "#glass", "uv": [10.75, 0, 11.75, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [5.625, 2.25, 8], "to": [10.375, 6.5, 9],
+      "faces": {
+        "west": {"texture": "#glass", "uv": [8, 0, 10, 16]},
+        "east": {"texture": "#glass", "uv": [8, 0, 10, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [5.625, 2.25, 8], "to": [6.125, 6.5, 8],
+      "faces": {
+        "north": {"texture": "#glass", "uv": [3.25, 0, 4.25, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [9.875, 2.25, 8], "to": [10.375, 6.5, 8],
+      "faces": {
+        "north": {"texture": "#glass", "uv": [11.75, 0, 12.75, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [5.125, 2.25, 9], "to": [10.875, 6.5, 10],
+      "faces": {
+        "west": {"texture": "#glass", "uv": [10, 0, 12, 16]},
+        "east": {"texture": "#glass", "uv": [10, 0, 12, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [5.125, 2.25, 9], "to": [5.625, 6.5, 9],
+      "faces": {
+        "north": {"texture": "#glass", "uv": [2.25, 0, 3.25, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [10.375, 2.25, 9], "to": [10.875, 6.5, 9],
+      "faces": {
+        "north": {"texture": "#glass", "uv": [12.75, 0, 13.75, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [4.625, 2.25, 10], "to": [11.375, 6.5, 11],
+      "faces": {
+        "west": {"texture": "#glass", "uv": [12, 0, 14, 16]},
+        "east": {"texture": "#glass", "uv": [12, 0, 14, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [4.625, 2.25, 10], "to": [5.125, 6.5, 10],
+      "faces": {
+        "north": {"texture": "#glass", "uv": [1.25, 0, 2.25, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [10.875, 2.25, 10], "to": [11.375, 6.5, 10],
+      "faces": {
+        "north": {"texture": "#glass", "uv": [13.75, 0, 14.75, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [4.75, 2.25, 11], "to": [11.25, 6.5, 12],
+      "faces": {
+        "west": {"texture": "#glass", "uv": [14, 0, 16, 16]},
+        "east": {"texture": "#glass", "uv": [14, 0, 16, 16]},
+        "south": {"texture": "#glass", "uv": [1.5, 0, 14.5, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [4.625, 2.25, 11], "to": [4.75, 6.5, 11],
+      "faces": {
+        "south": {"texture": "#glass", "uv": [1.25, 0, 1.5, 16]}
+      }
+    },
+    {"name": "Prism glass", "from": [11.25, 2.25, 11], "to": [11.375, 6.5, 11],
+      "faces": {
+        "south": {"texture": "#glass", "uv": [14.5, 0, 14.75, 16]}
+      }
+    }
+  ]
+}

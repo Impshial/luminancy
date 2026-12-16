@@ -22,10 +22,9 @@ public final class OpticRenderer implements BlockEntityRenderer<OpticDevice> {
     float angle = turns.computeIfAbsent(d, key -> new OpticTurn(key.degrees(), now)).angle(d.degrees(), now);
     pose.pushPose();pose.translate(.5,0,.5);pose.mulPose(Axis.YP.rotationDegrees(-angle));pose.translate(-.5,0,-.5);
     var renderer=mc.getBlockRenderer().getModelRenderer();
-    if(d.kind()==Optics.Kind.RESONATOR){
-      int glass = OpticClient.chamberTint(d.tank.getFluidAmount(), d.tank.getCapacity());
-      // The composite draws its solid housing before the translucent chamber, as it does in item form.
-      // Only the chamber faces carry a tint index.
+    if(d.kind()==Optics.Kind.RESONATOR || d.kind()==Optics.Kind.SPLITTER){
+      int glass = d.kind()==Optics.Kind.RESONATOR ? OpticClient.chamberTint(d.tank.getFluidAmount(), d.tank.getCapacity()) : 0xffffffff;
+      // The composite draws the housing and fitted lens before the glass, as in item form.
       for(var part:model.getRenderPasses(ItemStack.EMPTY,false))
         for(var layer:part.getRenderTypes(ItemStack.EMPTY,false))
           renderer.renderModel(pose.last(),buffers.getBuffer(layer),d.getBlockState(),part,
@@ -36,7 +35,7 @@ public final class OpticRenderer implements BlockEntityRenderer<OpticDevice> {
       if(d.kind()==Optics.Kind.SPECTRA_COLLECTOR)SpectraReservoirRenderer.chamber(d,partial,pose,buffers);
     }
     pose.popPose();
-    for(var beam:d.beams())OpticalEffects.draw(beam,pose,buffers,Vec3.atLowerCornerOf(d.getBlockPos()),0,true);
+    for(var beam:d.beams())OpticalEffects.preview(beam,pose,buffers,Vec3.atLowerCornerOf(d.getBlockPos()));
   }
   @Override public int getViewDistance(){return 160;}
 }

@@ -27,7 +27,7 @@ public final class LuminancyJade implements IWailaPlugin {
 
     @Override public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
       if (accessor.getBlockEntity() instanceof OpticDevice device && device.kind() == Optics.Kind.SPECTRA_COLLECTOR)
-        tooltip.add(device.status());
+        tooltip.add(dev.luminancy.client.OpticalEffects.collectorFill(device,0).label());
     }
   }
 }

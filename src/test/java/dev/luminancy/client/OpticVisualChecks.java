@@ -1,5 +1,13 @@
 package dev.luminancy.client;
 
+import dev.luminancy.BeamState;
+import dev.luminancy.BeamTrace;
+import dev.luminancy.Optics;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+
 public final class OpticVisualChecks {
   private static void near(double actual, double expected) {
     if (Math.abs(actual - expected) > 0.002)
@@ -7,6 +15,7 @@ public final class OpticVisualChecks {
   }
 
   public static void run() {
+    reflectedStrands();
     var turn = new OpticTurn(315, 0);
     near(turn.angle(0, 0), 315);
     near(turn.angle(0, 2), 317.5);
@@ -32,5 +41,26 @@ public final class OpticVisualChecks {
     for (int shift : new int[]{0, 8, 16})
       if (((half >> shift) & 255) <= ((full >> shift) & 255) || ((half >> shift) & 255) >= 255)
         throw new AssertionError("Half-full glass should be between the empty and full tints");
+  }
+
+  private static void reflectedStrands() {
+    var mix = Map.of(Optics.Color.RED, 3, Optics.Color.CYAN, 2);
+    var start = new Vec3(.5, 0, .5);
+    var mirror = start.add(4, 0, 0);
+    var incoming = new BeamTrace.Segment(start, mirror, mix);
+    for (var turn : List.of(new Vec3(0, 0, 3), new Vec3(0, 0, -3), new Vec3(-3, 0, 0))) {
+      var outgoing = new BeamTrace.Segment(mirror, mirror.add(turn), mix);
+      var legs = BeamLeg.path(new BeamState(null, BlockPos.ZERO, 0, false,
+          List.of(incoming, outgoing), BlockPos.ZERO, null, Map.of()));
+      var first = legs.get(0);
+      var next = legs.get(1);
+      near(first.basis(first.length()).distanceTo(next.basis(0)), 0);
+      near(first.basis(first.length()).dot(first.side()), 1);
+      near(next.basis(0).dot(next.side()), 1);
+      near(first.envelope(first.length(), .13), 1);
+      near(next.envelope(0, .13), 1);
+      near(next.offset(), first.length());
+      if (first.seed() != next.seed() || !next.reversed()) throw new AssertionError("Reflection lost strand phase");
+    }
   }
 }

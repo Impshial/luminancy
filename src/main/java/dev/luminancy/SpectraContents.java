@@ -25,7 +25,8 @@ public record SpectraContents(Optics.Color color,int units) {
       BlockItem.setBlockEntityData(stack,SpectraEquipment.STORAGE.get(),n);
     }else{write(stack.getOrCreateTag());if(stack.getTag().isEmpty())stack.setTag(null);}
   }
-  public Component label(int cap){return units==0?Component.translatable("luminancy.spectra.empty",cap):
+  public Component label(int cap){return label(color,units,cap);}
+  public static Component label(Optics.Color color,int units,int cap){return color==null?Component.translatable("luminancy.spectra.empty",cap):
       Component.translatable("luminancy.spectra.contents",Component.translatable("luminancy.spectra."+color.id()),units,cap);}
   public static void tooltip(ItemStack stack,List<Component> out){out.add(of(stack).label(capacity(stack)));}
 }

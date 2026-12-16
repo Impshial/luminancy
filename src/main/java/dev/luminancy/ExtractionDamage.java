@@ -1,8 +1,10 @@
 package dev.luminancy;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -14,33 +16,37 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** One exposure record per extraction. A later contact may upgrade a pending Spectra hit. */
+/** Contact damage is resolved on the server tick when the entity intersects an active beam. */
 final class ExtractionDamage {
   private static final ResourceKey<DamageType> TYPE =
       ResourceKey.create(Registries.DAMAGE_TYPE, Luminancy.id("extraction_beam"));
   private static final int WHITE_DAMAGE = 8;
   private final List<Segment> segments;
-  private final Map<UUID, Integer> strongest = new HashMap<>();
+  private static final int SPECTRA_INTERVAL = 20;
+  private final Set<UUID> hitByWhite = new HashSet<>();
+  private final Map<UUID, Long> nextSpectraHit = new HashMap<>();
+  private final Map<LivingEntity, Integer> contacts = new HashMap<>();
 
   ExtractionDamage(List<BeamTrace.Segment> trace) {
     segments = trace.stream().map(Segment::new).toList();
   }
 
   void sample(ServerLevel world) {
+    contacts.clear();
     for (var segment : segments) {
       for (var entity : world.getEntitiesOfClass(LivingEntity.class, segment.bounds, ExtractionDamage::eligible)) {
-        int damage = segment.damage;
-        if (damage <= strongest.getOrDefault(entity.getUUID(), 0) || !segment.intersects(entity.getBoundingBox())) continue;
-        strongest.put(entity.getUUID(), damage);
-        if (damage == WHITE_DAMAGE) hurt(world, entity, damage);
+        if (segment.intersects(entity.getBoundingBox()))
+          contacts.merge(entity, segment.damage, Math::max);
       }
     }
-  }
-
-  void finish(ServerLevel world) {
-    strongest.forEach((id, damage) -> {
-      if (damage < WHITE_DAMAGE && world.getEntity(id) instanceof LivingEntity entity && eligible(entity))
-        hurt(world, entity, damage);
+    long now = world.getGameTime();
+    contacts.forEach((entity, damage) -> {
+      UUID id = entity.getUUID();
+      if (damage == WHITE_DAMAGE) {
+        if (!hitByWhite.add(id)) return;
+      } else if (now < nextSpectraHit.getOrDefault(id, Long.MIN_VALUE)) return;
+      hurt(world, entity, damage);
+      nextSpectraHit.put(id, now + SPECTRA_INTERVAL);
     });
   }
 

@@ -9,12 +9,17 @@ uniform float FogEnd;
 in float vertexDistance;
 in vec4 vertexColor;
 in vec2 texCoord0;
+in float absorption;
 out vec4 fragColor;
 
 void main() {
     vec4 spectra = texture(Sampler0, texCoord0);
     if (spectra.a < 0.1) discard;
-    vec3 energy = mix(vec3(0.47), vec3(1.07), pow(spectra.rgb, vec3(0.8)));
-    fragColor = vec4(energy, spectra.a) * vertexColor * ColorModulator;
+    // Within the chamber the dim swirls disappear first, followed by the bright veins.
+    float threshold = mix(0.18, 0.82, spectra.r);
+    float opacity = spectra.a * (1.0 - smoothstep(threshold - 0.18, threshold + 0.18, absorption));
+    if (opacity < 0.004) discard;
+    vec3 energy = mix(vec3(0.36), vec3(0.96), spectra.rgb);
+    fragColor = vec4(energy, opacity) * vertexColor * ColorModulator;
     fragColor.a *= linear_fog_fade(vertexDistance, FogStart, FogEnd);
 }

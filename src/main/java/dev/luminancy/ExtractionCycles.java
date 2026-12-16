@@ -28,18 +28,11 @@ public final class ExtractionCycles {
     var player=net.minecraftforge.common.util.FakePlayerFactory.get(w,new com.mojang.authlib.GameProfile(owner,"[Luminancy]"));
     if(!permitted(w,source.getBlockPos(),player)||locked(w,source.getBlockPos())||Optics.lens(source.parts.getStackInSlot(0))!=Optics.Color.WHITE
         ||source.tank.getFluidAmount()<100)return false;
-    var trace=BeamTrace.solve(source,false);
+    var trace=BeamTrace.extraction(source,p->!locked(w,p)&&permitted(w,p,player));
     if(trace.sample==null||trace.sample.stack().isEmpty()||locked(w,trace.sample.getBlockPos())||!permitted(w,trace.sample.getBlockPos(),player))return false;
-    var gains=new LinkedHashMap<BlockPos,BeamState.Gain>();int cap=SpectraEquipment.collectorCapacity();
-    for(var a:trace.arrivals){
-      var p=a.target().getBlockPos();var before=a.target().contents();var prior=gains.get(p);
-      if(locked(w,p)||!permitted(w,p,player)||!before.accepts(a.color())||prior!=null&&prior.color()!=a.color())continue;
-      int reserved=prior==null?0:prior.amount(),n=Math.min(a.units(),cap-before.units()-reserved);
-      if(n>0)gains.put(p,new BeamState.Gain(a.color(),before.units(),reserved+n,cap));
-    }
     source.stopPreview();
     var state=new BeamState(UUID.randomUUID(),source.getBlockPos(),w.getGameTime(),true,List.copyOf(trace.segments),
-        trace.sample.getBlockPos(),trace.sample.take(),Map.copyOf(gains));
+        trace.sample.getBlockPos(),trace.sample.take(),Map.copyOf(trace.gains));
     source.tank.drain(100,IFluidHandler.FluidAction.EXECUTE);
     var chunks=new HashSet<net.minecraft.world.level.ChunkPos>();
     trace.terrain.keySet().forEach(p->chunks.add(new net.minecraft.world.level.ChunkPos(p)));
@@ -59,7 +52,6 @@ public final class ExtractionCycles {
         c.damage.sample(w);
         continue;
       }
-      c.damage.finish(w);
       if(valid)s.gains().forEach((p,g)->{
         var d=(OpticDevice)c.trace.members.get(p);int accepted=Math.min(g.amount(),Math.max(0,SpectraEquipment.collectorCapacity()-g.initial()));
         d.setContents(new SpectraContents(g.color(),g.initial()+accepted));
