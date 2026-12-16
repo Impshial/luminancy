@@ -52,6 +52,9 @@ public final class OpticClient {
   }
   @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID,bus=Mod.EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
   public static final class Registration {
+    @SubscribeEvent public static void geometry(ModelEvent.RegisterGeometryLoaders e) {
+      e.register("platform", PlatformModel.LOADER);
+    }
     @SubscribeEvent public static void shaders(RegisterShadersEvent e) throws java.io.IOException {
       SpectraBeamMaterial.register(e);
     }
