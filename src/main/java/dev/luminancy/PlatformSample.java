@@ -38,6 +38,11 @@ public final class PlatformSample extends BlockEntity {
   }
   @Override protected void saveAdditional(CompoundTag n){super.saveAdditional(n);if(!stack.isEmpty())n.put("Sample",stack.save(new CompoundTag()));}
   @Override public void load(CompoundTag n){super.load(n);stack=ItemStack.of(n.getCompound("Sample"));if(!stack.isEmpty())stack.setCount(1);}
-  @Override public CompoundTag getUpdateTag(){return saveWithoutMetadata();}
+  @Override public CompoundTag getUpdateTag(){
+    var tag=saveWithoutMetadata();
+    // An empty update tag is omitted from the block entity packet. Send the cleared slot explicitly.
+    if(stack.isEmpty())tag.put("Sample",new CompoundTag());
+    return tag;
+  }
   @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
 }

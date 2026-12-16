@@ -44,15 +44,16 @@ public final class SpectraReservoirRenderer implements BlockEntityRenderer<Spect
     for(int i=0;i<sides;i++){
       double a=angle+i*2*Math.PI/sides,b=a+2*Math.PI/sides;
       float ax=(float)Math.cos(a)*scale,az=(float)Math.sin(a)*scale,bx=(float)Math.cos(b)*scale,bz=(float)Math.sin(b)*scale;
-      v(pose,out,ax*r0,bottom,az*r0,0,bottom/16,rgb,phase);v(pose,out,ax*r1,top,az*r1,0,top/16,rgb,phase);
-      v(pose,out,bx*r1,top,bz*r1,.5f,top/16,rgb,phase);v(pose,out,bx*r0,bottom,bz*r0,.5f,bottom/16,rgb,phase);
-      if (!lid) continue;
-      v(pose,out,0,top,0,.25f,.5f,rgb,phase);v(pose,out,bx*r1,top,bz*r1,.5f,0,rgb,phase);
-      v(pose,out,ax*r1,top,az*r1,0,0,rgb,phase);v(pose,out,0,top,0,.25f,.5f,rgb,phase);
+      v(pose,out,ax*r0,bottom,az*r0,0,bottom/16+.12f,rgb,phase);v(pose,out,ax*r1,top,az*r1,0,top/16+.12f,rgb,phase);
+      v(pose,out,bx*r1,top,bz*r1,.5f,top/16+.12f,rgb,phase);v(pose,out,bx*r0,bottom,bz*r0,.5f,bottom/16+.12f,rgb,phase);
+    }
+    if(lid){
+      v(pose,out,-r1,top,-r1,0,0,rgb,phase);v(pose,out,-r1,top,r1,0,1,rgb,phase);
+      v(pose,out,r1,top,r1,1,1,rgb,phase);v(pose,out,r1,top,-r1,1,0,rgb,phase);
     }
   }
   private static void v(PoseStack pose,VertexConsumer v,float x,float y,float z,float u,float w,int rgb,float phase){
-    v.vertex(pose.last().pose(),x,y,z).color(rgb>>16,rgb>>8&255,rgb&255,255).uv(u,phase+Mth.clamp(w+.12f,0,.999f)/64f).overlayCoords(OverlayTexture.NO_OVERLAY)
+    v.vertex(pose.last().pose(),x,y,z).color(rgb>>16,rgb>>8&255,rgb&255,255).uv(u,phase+Mth.clamp(w,0,.999f)/64f).overlayCoords(OverlayTexture.NO_OVERLAY)
       .uv2(LightTexture.FULL_BRIGHT).normal(0,1,0).endVertex();
   }
 }

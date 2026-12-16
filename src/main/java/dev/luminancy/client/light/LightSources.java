@@ -21,8 +21,8 @@ public final class LightSources {
     return vanilla ? VANILLA.getOrDefault(s.getBlock(),WHITE) : WHITE;
   }
   /** A point is a zero-length segment. Light levels are visual levels, in [0,15]. */
-  public record Moving(Vec3 start,Vec3 end,int rgb,double range,int level) {
-    public static Moving point(Vec3 at,int rgb,double radius,int level){return new Moving(at,at,rgb,radius,level);}
+  public record Moving(Vec3 start,Vec3 end,int rgb,double range,double level) {
+    public static Moving point(Vec3 at,int rgb,double radius,double level){return new Moving(at,at,rgb,radius,level);}
     double distance(double x,double y,double z) {
       double dx=end.x-start.x,dy=end.y-start.y,dz=end.z-start.z,len=dx*dx+dy*dy+dz*dz;
       x-=start.x;y-=start.y;z-=start.z;

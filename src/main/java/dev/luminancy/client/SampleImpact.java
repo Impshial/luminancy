@@ -20,15 +20,13 @@ final class SampleImpact {
   private record Patch(BakedQuad quad, Vec3 center, double threshold) {}
   private static final Map<BakedModel,List<Patch>> cache=new IdentityHashMap<>();
   static void clear(){cache.clear();}
-  static boolean render(ItemStack stack,BeamState cycle,double time,PoseStack pose,MultiBufferSource buffers,int light){
+  static boolean render(ItemStack stack,BeamState cycle,double time,double progress,PoseStack pose,MultiBufferSource buffers,int light){
     var mc=Minecraft.getInstance();
     var model=mc.getItemRenderer().getModel(stack,mc.level,null,0);
     if(model.isCustomRenderer())return false;
     if(cache.size()>64)clear();
     var cells=cache.computeIfAbsent(model,SampleImpact::bake);
     if(cells.isEmpty())return false;
-    double progress=Math.max(0,Math.min(1,(time-cycle.start()-140)/20));
-    if(progress>=1)return true;
     pose.pushPose();
     model.applyTransform(ItemDisplayContext.FIXED,pose,false);
     pose.translate(-.5,-.5,-.5);

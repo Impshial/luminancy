@@ -42,6 +42,19 @@ public final class LightingChecks {
     var next=room();next[12]=new LightSection(null,List.of(seed(15,0x8855ff)));
     var boundary=new LightField(SectionPos.asLong(1,0,0),next).solve(List.of());
     require(boundary.tint()[CENTER-8]!=0,"Neighboring section lost the boundary emitter");
+    var held=new LanternVolume();
+    for(var location:List.of(new Vec3(-.5,8.5,15.5),new Vec3(15.5,8.5,15.5),new Vec3(15.5,24.5,15.5))){
+      var previous=held.cell;
+      held.cell=net.minecraft.core.BlockPos.containing(location);
+      held.flood((x,y,z)->x==held.cell.getX()+2?15:0);
+      held.illuminate(location);
+      int x=held.cell.getX(),y=held.cell.getY(),z=held.cell.getZ();
+      require(held.sample(x,y,z)==240&&held.sample(x+1,y,z)>200,"Held light did not follow its source");
+      require(held.sample(x+3,y,z)==0,"Held light crossed a sealed wall");
+      if(previous!=null)require(held.sample(previous.getX(),previous.getY(),previous.getZ())==0,"A previous footprint stayed lit");
+      held.illuminate(location.add(0,.4,0));
+      require(held.sample(x,y+1,z)>held.sample(x,y-1,z),"Held light did not interpolate vertical movement");
+    }
     System.out.println("Lighting and optical regression checks passed.");
   }
 }

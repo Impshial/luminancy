@@ -17,6 +17,8 @@ function initializeCoreMod() {
         m.instructions.insert(code);
     }
     var model='dev/luminancy/client/light/ModelLight';
+    var lantern='dev/luminancy/client/light/LanternTerrain';
+    var shader='net/minecraft/client/renderer/ShaderInstance';
     var buffers='Lnet/minecraft/client/renderer/MultiBufferSource;';
     var field=Java.type('org.objectweb.asm.tree.FieldInsnNode');
     var insn=Java.type('org.objectweb.asm.tree.InsnNode');
@@ -37,11 +39,39 @@ function initializeCoreMod() {
         }};
     }
     return {
+        lanternShaders:{target:{type:'CLASS',name:'com.mojang.blaze3d.shaders.Program'},transformer:function(c){
+            for(var i=0;i<c.methods.size();i++){
+                var m=c.methods.get(i);if(!named(m,'compileShaderInternal','m_166612_'))continue;
+                var items=m.instructions.toArray();
+                for(var j=0;j<items.length;j++)if(items[j].owner=='com/mojang/blaze3d/preprocessor/GlslPreprocessor'&&named(items[j],'process','m_166461_')){
+                    var hook=new InsnList();hook.add(new Var(Opcodes.ALOAD,1));hook.add(new Var(Opcodes.ALOAD,0));
+                    hook.add(new Call(Opcodes.INVOKESTATIC,lantern,'shader','(Ljava/lang/String;Ljava/lang/String;Lcom/mojang/blaze3d/shaders/Program$Type;)Ljava/lang/String;',false));
+                    m.instructions.insertBefore(items[j],hook);
+                }
+            }return c;
+        }},
         worldModels:{target:{type:'CLASS',name:'net.minecraft.client.renderer.LevelRenderer'},transformer:function(c){
             for(var i=0;i<c.methods.size();i++){
-                var m=c.methods.get(i);if(!named(m,'renderLevel','m_109599_'))continue;
+                var m=c.methods.get(i);
+                if(named(m,'renderChunkLayer','m_172993_')){
+                    var items=m.instructions.toArray();
+                    for(var j=0;j<items.length;j++){
+                        var op=items[j];
+                        if(op.owner==shader&&named(op,'apply','m_173363_')){
+                            m.instructions.insertBefore(op,new insn(Opcodes.DUP));
+                            m.instructions.insert(op,new Call(Opcodes.INVOKESTATIC,lantern,'begin','(L'+shader+';)V',false));
+                        }else if(op.owner==shader&&named(op,'clear','m_173362_')){
+                            m.instructions.insertBefore(op,new Call(Opcodes.INVOKESTATIC,lantern,'end','()V',false));
+                        }else if(op.owner=='net/minecraft/client/renderer/chunk/ChunkRenderDispatcher$RenderChunk'&&named(op,'getOrigin','m_112839_')){
+                            var hook=new InsnList();hook.add(new insn(Opcodes.DUP));hook.add(new Call(Opcodes.INVOKESTATIC,lantern,'section','('+pos+')V',false));
+                            m.instructions.insert(op,hook);
+                        }
+                    }
+                }
+                if(!named(m,'renderLevel','m_109599_'))continue;
                 var list=m.instructions.toArray();for(var j=0;j<list.length;j++)if(list[j].getOpcode()==Opcodes.RETURN)m.instructions.insertBefore(list[j],context(false));
-                m.instructions.insert(context(true));
+                var start=context(true);start.add(new Var(Opcodes.FLOAD,2));
+                start.add(new Call(Opcodes.INVOKESTATIC,'dev/luminancy/client/light/HeldLanterns','frame','(F)V',false));m.instructions.insert(start);
             }return c;
         }},
         entities:modelHook('net.minecraft.client.renderer.entity.EntityRenderDispatcher','m_114384_','entity',11,'Lnet/minecraft/world/entity/Entity;',true),

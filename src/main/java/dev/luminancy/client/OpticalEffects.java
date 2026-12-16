@@ -22,6 +22,10 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID,value=Dist.CLIENT)
 public final class OpticalEffects {
   private static final Map<UUID,BeamState> cycles=new HashMap<>();
+  record Afterglow(BeamState beam,long ended){}
+  private static final Map<BlockPos,Afterglow> impacts=new HashMap<>();
+  static final int IMPACT_DELAY=4,IMPACT_TICKS=10;
+  private static final float BEAM_GAIN=1.20f;
   private static final Map<UUID,SimpleSoundInstance> sounds=new HashMap<>();
   private static final Set<BlockEntity> stores=Collections.newSetFromMap(new WeakHashMap<>());
   public static void track(BlockEntity be){stores.add(be);}
@@ -30,25 +34,33 @@ public final class OpticalEffects {
     if(s.segments().isEmpty()){
       s.gains().forEach((p,g)->{if(mc.level.getBlockEntity(p) instanceof OpticDevice d)
         d.setContents(new SpectraContents(g.color(),g.initial()+Math.min(g.amount(),Math.max(0,SpectraEquipment.collectorCapacity()-g.initial()))));});
-      cycles.remove(s.id());var sound=sounds.remove(s.id());if(sound!=null)mc.getSoundManager().stop(sound);return;
+      var previous=cycles.remove(s.id());
+      if(previous!=null)impacts.put(previous.sampleAt(),new Afterglow(previous,mc.level.getGameTime()));
+      var sound=sounds.remove(s.id());if(sound!=null)mc.getSoundManager().stop(sound);return;
     }
     if(cycles.putIfAbsent(s.id(),s)!=null)return;
+    impacts.remove(s.sampleAt());
     if(s.attack()){
       var sound=new SimpleSoundInstance(SpectraEquipment.BEAM.get(),SoundSource.BLOCKS,.585f,1,RandomSource.create(),s.origin());
       sounds.put(s.id(),sound);mc.getSoundManager().play(sound);
     }
   }
   @SubscribeEvent public static void leave(LevelEvent.Unload e){
-    if(e.getLevel() instanceof ClientLevel){var manager=Minecraft.getInstance().getSoundManager();sounds.values().forEach(manager::stop);sounds.clear();cycles.clear();stores.clear();}
+    if(e.getLevel() instanceof ClientLevel){var manager=Minecraft.getInstance().getSoundManager();sounds.values().forEach(manager::stop);sounds.clear();cycles.clear();impacts.clear();stores.clear();}
   }
   public static BeamState collecting(BlockPos pos){for(var s:cycles.values())if(s.gains().containsKey(pos))return s;return null;}
   public static BeamState sampleCycle(BlockPos pos) {
     for(var cycle:cycles.values())if(cycle.sampleAt().equals(pos))return cycle;
     return null;
   }
-  public static net.minecraft.world.item.ItemStack sample(PlatformSample s){
-    for(var cycle:cycles.values())if(cycle.sampleAt().equals(s.getBlockPos()))return cycle.sample();
-    return s.stack();
+  @SubscribeEvent public static void expire(net.minecraftforge.event.TickEvent.ClientTickEvent e){
+    var world=Minecraft.getInstance().level;
+    if(e.phase==net.minecraftforge.event.TickEvent.Phase.END&&world!=null)
+      impacts.values().removeIf(hit->world.getGameTime()-hit.ended()>=IMPACT_DELAY+IMPACT_TICKS);
+  }
+  static Afterglow impact(PlatformSample platform){
+    if(!platform.stack().isEmpty())impacts.remove(platform.getBlockPos());
+    return impacts.get(platform.getBlockPos());
   }
   public static double fraction(BeamState s,long now,float partial){return Mth.clamp((now-s.start()+partial)/BeamState.DURATION,0,1);}
   private record BeamLight(UUID id,int index){}
@@ -64,9 +76,9 @@ public final class OpticalEffects {
         var end=net.minecraft.core.BlockPos.containing(segment.to());
         if(w.getBlockEntity(end) instanceof OpticDevice receiver && receiver.kind()==Optics.Kind.SPECTRA_COLLECTOR) {
           var contact=segment.to().subtract(segment.to().subtract(segment.from()).normalize().scale(.18));
-          lights.put(new BeamLight(cycle.id(),-2-i),LightSources.Moving.point(contact,rgb,3.75,11));
+          lights.put(new BeamLight(cycle.id(),-2-i),LightSources.Moving.point(contact,rgb,3.75,11*BEAM_GAIN));
         }
-        lights.put(new BeamLight(cycle.id(),i++),new LightSources.Moving(segment.from(),segment.to(),rgb,3.25,6));
+        lights.put(new BeamLight(cycle.id(),i++),new LightSources.Moving(segment.from(),segment.to(),rgb,3.25,6*BEAM_GAIN));
       }
     }
     stores.removeIf(e->e.isRemoved()||e.getLevel()!=w);
@@ -115,8 +127,9 @@ public final class OpticalEffects {
         Vec3 p=radial(side,i,twist0),q=radial(side,next,twist0),u=radial(side,i,twist1),v=radial(side,next,twist1);
         // A fixed world-space highlight makes curvature readable head-on and side-on.
         int lit=surface(rgb,(p.y+q.y)*.5);
+        if(!ghost){lit=brighten(lit);rgb=brighten(rgb);}
         shell(out,matrix,a,b,p,q,u,v,.128,lit,ghost?92:255);
-        if(!ghost)shell(out,matrix,a,b,p,q,u,v,.157,rgb,29);
+        if(!ghost)shell(out,matrix,a,b,p,q,u,v,.157,rgb,Math.round(29*BEAM_GAIN));
         if(step==0)cap(out,matrix,a,q,p,rgb,ghost?92:255);
         if(step==steps-1)cap(out,matrix,b,u,v,rgb,ghost?92:255);
       }
@@ -143,7 +156,7 @@ public final class OpticalEffects {
       double pulse=Math.sin(Math.PI*age/4);
       int color=colors.get(Math.floorMod(bits,colors.size())).rgb;
       int tint=net.minecraft.util.FastColor.ARGB32.lerp(.65f,color,0xeef5ff);
-      int alpha=(int)(175*pulse);
+      int alpha=(int)(175*BEAM_GAIN*pulse);
       Vec3 base=start.add(axis.scale(i*span+offset));
       Vec3 previous=null,previousEdge=null;
       for(int j=0;j<ARC_HEIGHT.length;j++){
@@ -161,6 +174,11 @@ public final class OpticalEffects {
         previous=point;previousEdge=edge;
       }
     }
+  }
+  static int brighten(int rgb){
+    int result=0;
+    for(int shift=0;shift<=16;shift+=8)result|=Math.min(255,Math.round((rgb>>shift&255)*BEAM_GAIN))<<shift;
+    return result;
   }
   private static int surface(int rgb,double up){
     double shade=.79+.21*(up+1)/2;

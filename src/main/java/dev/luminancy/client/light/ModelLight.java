@@ -16,10 +16,15 @@ public final class ModelLight {
   }
   private static Sample sample(BlockPos p){
     if(!worldPass)return null;
-    var page=ClientLighting.pages.get(net.minecraft.core.SectionPos.asLong(p));if(page==null)return null;
-    int i=(p.getY()&15)<<8|(p.getZ()&15)<<4|(p.getX()&15),t=page.tint()[i],b=page.moving()[i];
-    return t==0&&b==0?null:new Sample(t>>16,t>>8&255,t&255,b);
+    var page=ClientLighting.pages.get(net.minecraft.core.SectionPos.asLong(p));
+    int i=(p.getY()&15)<<8|(p.getZ()&15)<<4|(p.getX()&15);
+    int t=page==null?0:page.tint()[i],b=page==null?0:page.moving()[i],held=HeldLanterns.sample(p);
+    if(held==0)return t==0&&b==0?null:new Sample(t>>16,t>>8&255,t&255,b);
+    int rgb=LightSources.VIOLET;
+    return new Sample(combine(t>>16,rgb>>16,held),combine(t>>8&255,rgb>>8&255,held),
+        combine(t&255,rgb&255,held),Math.max(b,held));
   }
+  private static int combine(int tint,int channel,int held){return tint+(255-tint)*(255-channel)*held/(255*255);}
   private record Buffers(MultiBufferSource base,Sample sample) implements MultiBufferSource {
     public VertexConsumer getBuffer(RenderType type){
       var out=base.getBuffer(type);
@@ -31,11 +36,11 @@ public final class ModelLight {
   }
   public static MultiBufferSource block(MultiBufferSource buffers,BlockEntity entity){return wrap(buffers,entity.getBlockPos());}
   private static MultiBufferSource wrap(MultiBufferSource buffers,BlockPos pos){
-    if(buffers instanceof Buffers||!worldPass||ClientLighting.pages.isEmpty())return buffers;
+    if(buffers instanceof Buffers||!worldPass||ClientLighting.pages.isEmpty()&&!HeldLanterns.active())return buffers;
     var s=sample(pos);return s==null?buffers:new Buffers(buffers,s);
   }
   public static VertexConsumer particle(VertexConsumer out,Particle p){
-    if(!worldPass||ClientLighting.pages.isEmpty())return out;
+    if(!worldPass||ClientLighting.pages.isEmpty()&&!HeldLanterns.active())return out;
     var s=sample(BlockPos.containing(p.getPos()));if(s==null)return out;
     // Particle format is position, UV, color, light. Hold its color until the light value is known.
     return new VertexConsumerWrapper(out){

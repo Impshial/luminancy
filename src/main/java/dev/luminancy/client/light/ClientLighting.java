@@ -42,6 +42,7 @@ public final class ClientLighting {
     return best;
   }
   private static void reset(ClientLevel current){
+    HeldLanterns.reset();
     world=current;generation++;chunks.clear();emitters.clear();stale.clear();geometry.clear();
     dirty.clear();meshes.clear();working.clear();moving.clear();nearby.clear();pages=new Long2ObjectOpenHashMap<>();
   }
@@ -57,12 +58,14 @@ public final class ClientLighting {
   @SubscribeEvent public static void unload(ChunkEvent.Unload event){
     if(event.getLevel() instanceof ClientLevel w){var cp=event.getChunk().getPos();
       Minecraft.getInstance().execute(()->{if(w!=world)return;chunks.remove(cp.toLong());
+        HeldLanterns.chunkChanged(cp.x,cp.z);
         for(int y=w.getMinSection();y<w.getMaxSection();y++){long k=SectionPos.asLong(cp.x,y,cp.z);
           geometry.remove(k);stale.remove(k);if(emitters.remove(k)||pages.containsKey(k))around(k,dirty);}
       });}
   }
   private static void discover(LevelChunk c){
     var p=c.getPos();if(!chunks.add(p.toLong()))return;
+    HeldLanterns.chunkChanged(p.x,p.z);
     for(int i=0;i<c.getSections().length;i++){
       long k=SectionPos.asLong(p.x,world.getSectionYFromSectionIndex(i),p.z);
       if(colored(c.getSection(i))){emitters.add(k);around(k,dirty);}
@@ -84,8 +87,17 @@ public final class ClientLighting {
     if(old.getLightEmission(w,p)==next.getLightEmission(w,p) && old.getLightBlock(w,p)==next.getLightBlock(w,p)
         && !old.useShapeForLightOcclusion()&&!next.useShapeForLightOcclusion()
         && LightSources.hue(old,mod,vanilla)==LightSources.hue(next,mod,vanilla))return;
-    stale.add(SectionPos.asLong(p));
+    long key=SectionPos.asLong(p);
+    geometry.remove(key);
+    HeldLanterns.blockChanged(p);
+    stale.add(key);
   }
+  static LightSection snapshot(long key){
+    return geometry.computeIfAbsent(key,k->{
+      var s=section(k);return s==null?null:LightSection.copy(world,k,s,mod,vanilla);
+    });
+  }
+  static boolean ready(ClientLevel level){return world!=null&&world==level;}
   private static LevelChunkSection section(long k){
     int i=world.getSectionIndexFromSectionY(SectionPos.y(k));
     var c=world.getChunkSource().getChunkNow(SectionPos.x(k),SectionPos.z(k));
@@ -122,8 +134,9 @@ public final class ClientLighting {
     if(day!=sunlight){day=sunlight;meshes.addAll(pages.keySet());}
     var active=new HashMap<Object,LightSources.Moving>();
     if(LightingConfig.MOVING.get()){
-      for(var p:world.players())if(p.isHolding(Luminancy.LANTERN.get().asItem())&&!p.isSpectator())
-        active.put(p.getUUID(),LightSources.Moving.point(p.position().add(0,p.getBbHeight()*.75,0),LightSources.VIOLET,7.75,15));
+      // Resource packs with a custom terrain shader can still use mesh-based lantern light.
+      if(!LanternTerrain.supported)for(var p:world.players())if(!p.isSpectator()&&p.isHolding(Luminancy.LANTERN.get().asItem()))
+        active.put(p.getUUID(),LightSources.Moving.point(p.position().add(0,p.getBbHeight()*.75,0),LightSources.VIOLET,LanternVolume.RANGE,15));
       dev.luminancy.client.OpticalEffects.lights(world,active);
     }
     var it=moving.entrySet().iterator();while(it.hasNext()){var e=it.next();if(!active.containsKey(e.getKey())){index(e.getKey(),e.getValue(),false);it.remove();}}
@@ -143,8 +156,7 @@ public final class ClientLighting {
       if(section(k)==null||!influence(k)){publish(k,null);continue;}
       LightSection[] neighbors=new LightSection[27];int n=0;
       for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++)for(int x=-1;x<=1;x++){
-        long adj=SectionPos.offset(k,x,y,z);neighbors[n++]=geometry.computeIfAbsent(adj,neighbor->{
-          var s=section(neighbor);return s==null?null:LightSection.copy(world,neighbor,s,mod,vanilla);});
+        neighbors[n++]=snapshot(SectionPos.offset(k,x,y,z));
       }
       var lights=nearby.getOrDefault(k,Set.of()).stream().map(moving::get).toList();long epoch=generation;working.add(k);
       CompletableFuture.supplyAsync(()->new LightField(k,neighbors).solve(lights),net.minecraft.Util.backgroundExecutor())
