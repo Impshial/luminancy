@@ -128,7 +128,7 @@ public final class OpticalEffects {
         // A fixed world-space highlight makes curvature readable head-on and side-on.
         int lit=surface(rgb,(p.y+q.y)*.5);
         if(!ghost){lit=brighten(lit);rgb=brighten(rgb);}
-        shell(out,matrix,a,b,p,q,u,v,.128,lit,ghost?92:255);
+        shell(out,matrix,a,b,p,q,u,v,BeamTrace.CORE_RADIUS,lit,ghost?92:255);
         if(!ghost)shell(out,matrix,a,b,p,q,u,v,.157,rgb,Math.round(29*BEAM_GAIN));
         if(step==0)cap(out,matrix,a,q,p,rgb,ghost?92:255);
         if(step==steps-1)cap(out,matrix,b,u,v,rgb,ghost?92:255);
@@ -199,8 +199,8 @@ public final class OpticalEffects {
     vertex(out,m,b.add(v.scale(radius)),rgb,alpha);vertex(out,m,a.add(q.scale(radius)),rgb,alpha);
   }
   private static void cap(VertexConsumer out,org.joml.Matrix4f m,Vec3 center,Vec3 a,Vec3 b,int rgb,int alpha){
-    vertex(out,m,center,rgb,alpha);vertex(out,m,center.add(a.scale(.128)),rgb,alpha);
-    vertex(out,m,center.add(b.scale(.128)),rgb,alpha);vertex(out,m,center,rgb,alpha);
+    vertex(out,m,center,rgb,alpha);vertex(out,m,center.add(a.scale(BeamTrace.CORE_RADIUS)),rgb,alpha);
+    vertex(out,m,center.add(b.scale(BeamTrace.CORE_RADIUS)),rgb,alpha);vertex(out,m,center,rgb,alpha);
   }
   private static void vertex(VertexConsumer out,org.joml.Matrix4f m,Vec3 p,int rgb,int alpha){
     out.vertex(m,(float)p.x,(float)p.y,(float)p.z).color(rgb>>16,rgb>>8&255,rgb&255,alpha).endVertex();

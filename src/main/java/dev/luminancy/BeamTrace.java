@@ -9,6 +9,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.*;
 
 public final class BeamTrace {
+  public static final double CORE_RADIUS = .128;
   public record Segment(Vec3 from,Vec3 to,Map<Optics.Color,Integer> mix){}
   record Arrival(OpticDevice target,Optics.Color color,int units){}
   private record Visit(BlockPos at,int heading,Map<Optics.Color,Integer> mix){}

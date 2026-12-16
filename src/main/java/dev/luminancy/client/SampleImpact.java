@@ -57,8 +57,10 @@ final class SampleImpact {
       if(anchor==null)continue;
       double size=Math.min(.16,(max-min)*.17)*(1-progress);
       double extent=size*(.28+.42*pulse+.28*Math.sin(i*7.3+phase+time*(.14+.012*i)));
-      double width=size*(.12+.12*pulse)*SHINE_GAIN;
-      Vec3 root=anchor.subtract(dir.scale(.012)), tip=root.add(dir.scale(Math.max(.012,extent)));
+      double width=2*size*(.12+.12*pulse)*SHINE_GAIN;
+      // Double the outer radius from the sample center, keeping each ray rooted at the silhouette.
+      double reach=(max-min)*.5*(1-progress)+2*Math.max(.012,extent);
+      Vec3 root=anchor.subtract(dir.scale(.012)), tip=root.add(dir.scale(reach));
       point(out,pose,root.add(tangent.scale(width)),240);point(out,pose,tip,10);
       point(out,pose,root.subtract(tangent.scale(width)),240);point(out,pose,root,255);
     }

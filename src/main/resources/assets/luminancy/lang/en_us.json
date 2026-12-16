@@ -92,5 +92,7 @@
   "luminancy.spectra.cyan": "Cyan",
   "luminancy.spectra.blue": "Blue",
   "luminancy.spectra.violet": "Violet",
-  "luminancy.optics.trigger": "Apply a strength-15 pulse to the Resonator or Platform."
+  "luminancy.optics.trigger": "Apply a strength-15 pulse to the Resonator or Platform.",
+  "death.attack.luminancy.extraction_beam": "%1$s was struck by an extraction beam",
+  "death.attack.luminancy.extraction_beam.player": "%1$s was struck by an extraction beam while escaping %2$s"
 }

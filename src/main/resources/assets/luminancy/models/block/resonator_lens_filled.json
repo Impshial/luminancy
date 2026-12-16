@@ -1,7 +1,27 @@
 {
-  "parent": "luminancy:block/resonator_empty",
+  "parent": "minecraft:block/block",
+  "loader": "forge:composite",
   "textures": {
-    "glass": "luminancy:block/optics/chamber_fueled",
-    "indicator": "luminancy:block/optics/white"
-  }
+    "particle": "luminancy:block/optics/iron"
+  },
+  "children": {
+    "housing": {
+      "parent": "luminancy:block/resonator_housing",
+      "render_type": "minecraft:solid",
+      "textures": {
+        "indicator": "luminancy:block/optics/white"
+      }
+    },
+    "glass": {
+      "parent": "luminancy:block/resonator_glass",
+      "render_type": "minecraft:translucent",
+      "textures": {
+        "glass": "luminancy:block/optics/chamber_fueled"
+      }
+    }
+  },
+  "item_render_order": [
+    "housing",
+    "glass"
+  ]
 }
