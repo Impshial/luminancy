@@ -34,7 +34,7 @@ public final class OpticalEffects {
     }
     if(cycles.putIfAbsent(s.id(),s)!=null)return;
     if(s.attack()){
-      var sound=new SimpleSoundInstance(SpectraEquipment.BEAM.get(),SoundSource.BLOCKS,.65f,1,RandomSource.create(),s.origin());
+      var sound=new SimpleSoundInstance(SpectraEquipment.BEAM.get(),SoundSource.BLOCKS,.585f,1,RandomSource.create(),s.origin());
       sounds.put(s.id(),sound);mc.getSoundManager().play(sound);
     }
   }
@@ -42,6 +42,10 @@ public final class OpticalEffects {
     if(e.getLevel() instanceof ClientLevel){var manager=Minecraft.getInstance().getSoundManager();sounds.values().forEach(manager::stop);sounds.clear();cycles.clear();stores.clear();}
   }
   public static BeamState collecting(BlockPos pos){for(var s:cycles.values())if(s.gains().containsKey(pos))return s;return null;}
+  public static BeamState sampleCycle(BlockPos pos) {
+    for(var cycle:cycles.values())if(cycle.sampleAt().equals(pos))return cycle;
+    return null;
+  }
   public static net.minecraft.world.item.ItemStack sample(PlatformSample s){
     for(var cycle:cycles.values())if(cycle.sampleAt().equals(s.getBlockPos()))return cycle.sample();
     return s.stack();
@@ -50,10 +54,18 @@ public final class OpticalEffects {
   private record BeamLight(UUID id,int index){}
   public static void lights(ClientLevel w,Map<Object,LightSources.Moving> lights){
     for(var cycle:cycles.values()){
+      var sample=Vec3.atBottomCenterOf(cycle.sampleAt()).add(0,1.25,0);
+      int pulse=(int)Math.round(7+Math.sin((w.getGameTime()-cycle.start())*.31));
+      lights.put(new BeamLight(cycle.id(),-1),LightSources.Moving.point(sample,0xffffff,3,pulse));
       int i=0;for(var segment:cycle.segments()){
         double units=0,r=0,g=0,b=0;
         for(var e:segment.mix().entrySet()){int rgb=e.getKey().rgb;double n=e.getValue();units+=n;r+=(rgb>>16)*n;g+=(rgb>>8&255)*n;b+=(rgb&255)*n;}
         int rgb=units==0?0xffffff:((int)(r/units)<<16)|((int)(g/units)<<8)|(int)(b/units);
+        var end=net.minecraft.core.BlockPos.containing(segment.to());
+        if(w.getBlockEntity(end) instanceof OpticDevice receiver && receiver.kind()==Optics.Kind.SPECTRA_COLLECTOR) {
+          var contact=segment.to().subtract(segment.to().subtract(segment.from()).normalize().scale(.18));
+          lights.put(new BeamLight(cycle.id(),-2-i),LightSources.Moving.point(contact,rgb,3.75,11));
+        }
         lights.put(new BeamLight(cycle.id(),i++),new LightSources.Moving(segment.from(),segment.to(),rgb,3.25,6));
       }
     }
@@ -75,35 +87,63 @@ public final class OpticalEffects {
     if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS||cycles.isEmpty())return;
     var mc=Minecraft.getInstance();if(mc.level==null)return;
     var eye=e.getCamera().getPosition();var out=mc.renderBuffers().bufferSource();var pose=e.getPoseStack();
-    for(var s:cycles.values())for(var b:s.segments())if(e.getFrustum().isVisible(new AABB(b.from(),b.to()).inflate(.12)))
+    for(var s:cycles.values())for(var b:s.segments())if(e.getFrustum().isVisible(new AABB(b.from(),b.to()).inflate(.17)))
       draw(b,pose,out,eye,(mc.level.getGameTime()-s.start()+e.getPartialTick())*.13,false);
     out.endBatch(RenderType.debugQuads());
   }
-  public static void draw(BeamTrace.Segment ray,PoseStack pose,MultiBufferSource buffers,Vec3 origin,double time,boolean ghost){
-    var start=ray.from().subtract(origin);var delta=ray.to().subtract(ray.from());double len=delta.length();if(len<.001)return;
-    var axis=delta.scale(1/len);var side=new Vec3(-axis.z,0,axis.x);var up=new Vec3(0,1,0);
-    var out=buffers.getBuffer(RenderType.debugQuads());var matrix=pose.last().pose();
+  private static final int SIDES = 24;
+  private static final double[] COS = new double[SIDES], SIN = new double[SIDES];
+  static {
+    for (int i=0;i<SIDES;i++) { COS[i]=Math.cos(i*2*Math.PI/SIDES); SIN[i]=Math.sin(i*2*Math.PI/SIDES); }
+  }
+  public static void draw(BeamTrace.Segment ray, PoseStack pose, MultiBufferSource buffers, Vec3 origin, double time, boolean ghost) {
+    Vec3 start=ray.from().subtract(origin), delta=ray.to().subtract(ray.from());
+    double length=delta.length();
+    if(length<.001)return;
+    Vec3 axis=delta.scale(1/length), side=new Vec3(-axis.z,0,axis.x);
     var colors=ray.mix().isEmpty()?List.of(Optics.Color.WHITE):ray.mix().keySet().stream().sorted().toList();
-    for(int c=0;c<colors.size();c++){
-      int rgb=colors.get(c).rgb;boolean twist=colors.size()>1;int steps=twist?(int)Math.ceil(len*6):1;
-      Vec3 last=start;
-      for(int i=0;i<=steps;i++){
-        double t=i/(double)steps;var center=start.add(delta.scale(t));
-        if(twist){double a=t*len*3-time+c*Math.PI*2/colors.size();center=center.add(side.scale(.027*Math.cos(a))).add(0,.027*Math.sin(a),0);}
-        if(i>0){tube(out,matrix,last,center,side,up,ghost?.012:twist?.013:.028,rgb,ghost?130:255);
-          if(!ghost)tube(out,matrix,last,center,side,up,twist?.026:.047,rgb,40);}
-        last=center;
+    var out=buffers.getBuffer(RenderType.debugQuads());
+    var matrix=pose.last().pose();
+    int steps=colors.size()==1?1:Math.max(1,(int)Math.ceil(length*4));
+    // Rotate color bands on a common circular shell. All colors share one centerline.
+    for(int step=0;step<steps;step++){
+      double t0=step/(double)steps,t1=(step+1)/(double)steps;
+      Vec3 a=start.add(delta.scale(t0)),b=start.add(delta.scale(t1));
+      double twist0=colors.size()==1?0:t0*length*2-time,twist1=colors.size()==1?0:t1*length*2-time;
+      for(int i=0;i<SIDES;i++){
+        int next=(i+1)%SIDES, rgb=colors.get(i*colors.size()/SIDES).rgb;
+        Vec3 p=radial(side,i,twist0),q=radial(side,next,twist0),u=radial(side,i,twist1),v=radial(side,next,twist1);
+        // A fixed world-space highlight makes curvature readable head-on and side-on.
+        int lit=surface(rgb,(p.y+q.y)*.5);
+        shell(out,matrix,a,b,p,q,u,v,.128,lit,ghost?92:255);
+        if(!ghost)shell(out,matrix,a,b,p,q,u,v,.157,rgb,29);
+        if(step==0)cap(out,matrix,a,q,p,rgb,ghost?92:255);
+        if(step==steps-1)cap(out,matrix,b,u,v,rgb,ghost?92:255);
       }
     }
   }
-  private static void tube(VertexConsumer out,org.joml.Matrix4f mat,Vec3 start,Vec3 end,Vec3 side,Vec3 up,double width,int rgb,int alpha){
-    for(int i=0;i<4;i++){
-      Vec3 a=offset(i,side,up,width),b=offset((i+1)%4,side,up,width);
-      vertex(out,mat,start.add(a),rgb,alpha);vertex(out,mat,end.add(a),rgb,alpha);
-      vertex(out,mat,end.add(b),rgb,alpha);vertex(out,mat,start.add(b),rgb,alpha);
+  private static int surface(int rgb,double up){
+    double shade=.79+.21*(up+1)/2;
+    double highlight=.32*Math.pow(Math.max(0,up),5);
+    int result=0;
+    for(int shift=0;shift<=16;shift+=8){
+      double base=(rgb>>shift&255)*shade;
+      result|=(int)(base+(255-base)*highlight)<<shift;
     }
+    return result;
   }
-  private static Vec3 offset(int i,Vec3 side,Vec3 up,double w){return (i%2==0?side:up).scale(i<2?w:-w);}
+  private static Vec3 radial(Vec3 side,int i,double phase){
+    double c=Math.cos(phase),s=Math.sin(phase);
+    return side.scale(COS[i]*c-SIN[i]*s).add(0,SIN[i]*c+COS[i]*s,0);
+  }
+  private static void shell(VertexConsumer out,org.joml.Matrix4f m,Vec3 a,Vec3 b,Vec3 p,Vec3 q,Vec3 u,Vec3 v,double radius,int rgb,int alpha){
+    vertex(out,m,a.add(p.scale(radius)),rgb,alpha);vertex(out,m,b.add(u.scale(radius)),rgb,alpha);
+    vertex(out,m,b.add(v.scale(radius)),rgb,alpha);vertex(out,m,a.add(q.scale(radius)),rgb,alpha);
+  }
+  private static void cap(VertexConsumer out,org.joml.Matrix4f m,Vec3 center,Vec3 a,Vec3 b,int rgb,int alpha){
+    vertex(out,m,center,rgb,alpha);vertex(out,m,center.add(a.scale(.128)),rgb,alpha);
+    vertex(out,m,center.add(b.scale(.128)),rgb,alpha);vertex(out,m,center,rgb,alpha);
+  }
   private static void vertex(VertexConsumer out,org.joml.Matrix4f m,Vec3 p,int rgb,int alpha){
     out.vertex(m,(float)p.x,(float)p.y,(float)p.z).color(rgb>>16,rgb>>8&255,rgb&255,alpha).endVertex();
   }

@@ -37,16 +37,28 @@ public final class OpticBlock extends BaseEntityBlock {
   }
   @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
     int heading = level.getBlockEntity(pos) instanceof OpticDevice d ? d.heading() : 0;
-    double halfWidth = 4, halfDepth = kind == Optics.Kind.RESONATOR ? 7.5 : 4;
-    double angle = heading * Math.PI / (kind==Optics.Kind.MIRROR?8:4);
+    double halfWidth = kind == Optics.Kind.SPECTRA_COLLECTOR ? 5 : 4;
+    double halfDepth = kind == Optics.Kind.RESONATOR ? 7.5 : halfWidth;
+    double angle = heading * Math.PI / 4;
     double x = Math.abs(Math.cos(angle))*halfWidth + Math.abs(Math.sin(angle))*halfDepth;
     double z = Math.abs(Math.sin(angle))*halfWidth + Math.abs(Math.cos(angle))*halfDepth;
-    return box(8-x,0,8-z,8+x,8,8+z);
+    return box(8-x,0,8-z,8+x,kind == Optics.Kind.SPECTRA_COLLECTOR ? 10 : 8,8+z);
+  }
+  @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
+    super.setPlacedBy(level,pos,state,placer,stack);
+    if (placer instanceof ServerPlayer p && level.getBlockEntity(pos) instanceof OpticDevice d) {
+      d.authorize(p, true);
+      d.checkPower();
+    }
+  }
+  @Override public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos from, boolean moving) {
+    if (!level.isClientSide && level.getBlockEntity(pos) instanceof OpticDevice device) device.checkPower();
   }
   @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player p, InteractionHand hand, BlockHitResult hit) {
     if (!(level.getBlockEntity(pos) instanceof OpticDevice d)) return InteractionResult.PASS;
     if (level.isClientSide) return InteractionResult.SUCCESS;
     if (!(p instanceof ServerPlayer player) || !d.allowed(player)) return InteractionResult.FAIL;
+    d.authorize(player, false);
     if(ExtractionCycles.locked(level,pos))return InteractionResult.FAIL;
     if(kind==Optics.Kind.SPECTRA_COLLECTOR && p.getItemInHand(hand).is(SpectraEquipment.CONTAINER.get()))
       return SpectraReservoirBlock.exchange(level,pos,p,hand,d.contents(),SpectraEquipment.collectorCapacity(),false,d::setContents);

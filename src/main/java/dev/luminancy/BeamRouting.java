@@ -11,8 +11,7 @@ final class BeamRouting {
   }
   static Split split(Map<Optics.Color,Integer> mix,Optics.Color lens,boolean capped){
     Optics.Color left=lens;
-    if(mix.size()==1)left=mix.keySet().iterator().next();
-    else if(left==null){
+    if(left==null){
       int largest=0;
       for(var color:Optics.Color.values()){
         int n=mix.getOrDefault(color,0);

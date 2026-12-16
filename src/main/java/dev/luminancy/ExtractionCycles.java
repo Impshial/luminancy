@@ -21,16 +21,19 @@ public final class ExtractionCycles {
   }
   private static final Map<Level,List<Cycle>> active=new IdentityHashMap<>();
   public static boolean locked(Level w,BlockPos p){return active.getOrDefault(w,List.of()).stream().anyMatch(c->c.trace.members.containsKey(p));}
-  static boolean start(OpticDevice source,ServerPlayer player){
-    var w=player.serverLevel();
-    if(!source.allowed(player)||locked(w,source.getBlockPos())||Optics.lens(source.parts.getStackInSlot(0))!=Optics.Color.WHITE
+  private static boolean permitted(ServerLevel world, BlockPos pos, ServerPlayer actor) {
+    return world.mayInteract(actor,pos) && LuminaHooks.get().canProcess(world,pos,actor.getUUID());
+  }
+  static boolean start(OpticDevice source,ServerLevel w,UUID owner){
+    var player=net.minecraftforge.common.util.FakePlayerFactory.get(w,new com.mojang.authlib.GameProfile(owner,"[Luminancy]"));
+    if(!permitted(w,source.getBlockPos(),player)||locked(w,source.getBlockPos())||Optics.lens(source.parts.getStackInSlot(0))!=Optics.Color.WHITE
         ||source.tank.getFluidAmount()<100)return false;
     var trace=BeamTrace.solve(source,false);
-    if(trace.sample==null||trace.sample.stack().isEmpty()||locked(w,trace.sample.getBlockPos())||!LuminaHooks.get().canProcess(w,trace.sample.getBlockPos(),player.getUUID()))return false;
+    if(trace.sample==null||trace.sample.stack().isEmpty()||locked(w,trace.sample.getBlockPos())||!permitted(w,trace.sample.getBlockPos(),player))return false;
     var gains=new LinkedHashMap<BlockPos,BeamState.Gain>();int cap=SpectraEquipment.collectorCapacity();
     for(var a:trace.arrivals){
       var p=a.target().getBlockPos();var before=a.target().contents();var prior=gains.get(p);
-      if(locked(w,p)||!LuminaHooks.get().canProcess(w,p,player.getUUID())||!before.accepts(a.color())||prior!=null&&prior.color()!=a.color())continue;
+      if(locked(w,p)||!permitted(w,p,player)||!before.accepts(a.color())||prior!=null&&prior.color()!=a.color())continue;
       int reserved=prior==null?0:prior.amount(),n=Math.min(a.units(),cap-before.units()-reserved);
       if(n>0)gains.put(p,new BeamState.Gain(a.color(),before.units(),reserved+n,cap));
     }

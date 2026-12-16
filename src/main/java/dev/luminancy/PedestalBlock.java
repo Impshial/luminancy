@@ -77,6 +77,9 @@ public final class PedestalBlock extends net.minecraft.world.level.block.BaseEnt
       net.minecraft.world.Containers.dropItemStack(w,p.getX()+.5,p.getY()+1,p.getZ()+.5,sample.take());
     super.onRemove(state,w,p,next,moving);
   }
+  @Override public void neighborChanged(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, Block neighbor, BlockPos from, boolean moving) {
+    if (!level.isClientSide && level.getBlockEntity(pos.above()) instanceof OpticDevice device) device.checkPower();
+  }
   public PedestalBlock() {
     super(Properties.copy(Blocks.POLISHED_DEEPSLATE).noOcclusion());
   }

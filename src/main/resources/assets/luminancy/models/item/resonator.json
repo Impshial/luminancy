@@ -1,5 +1,5 @@
 {
-  "parent": "luminancy:block/resonator",
+  "parent": "luminancy:block/resonator_empty",
   "display": {
     "gui": {
       "rotation": [
@@ -120,5 +120,26 @@
         0.506
       ]
     }
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "luminancy:fuel": 1
+      },
+      "model": "luminancy:item/resonator_empty_filled"
+    },
+    {
+      "predicate": {
+        "luminancy:white_lens": 1
+      },
+      "model": "luminancy:item/resonator_lens"
+    },
+    {
+      "predicate": {
+        "luminancy:white_lens": 1,
+        "luminancy:fuel": 1
+      },
+      "model": "luminancy:item/resonator_lens_filled"
+    }
+  ]
 }

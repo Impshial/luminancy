@@ -23,7 +23,12 @@ public final class OpticMenu extends AbstractContainerMenu {
   public OpticMenu(int id, Inventory inv, OpticDevice device) {
     super(Optics.MENU.get(),id); this.device=device;
     sockets=device.kind()==Optics.Kind.SPLITTER?2:1;
-    for(int i=0;i<sockets;i++) addSlot(new SlotItemHandler(device.parts,i,9+88*i,34));
+    for(int i=0;i<sockets;i++) {
+      final int socket=i;
+      addSlot(new SlotItemHandler(device.parts,i,9+88*i,34) {
+        @Override public boolean mayPlace(ItemStack stack) { return device.parts.isItemValid(socket,stack); }
+      });
+    }
     for(int row=0;row<3;row++) for(int col=0;col<9;col++) addSlot(new Slot(inv,col+row*9+9,8+col*18,104+row*18));
     for(int col=0;col<9;col++) addSlot(new Slot(inv,col,8+col*18,162));
   }
@@ -32,9 +37,8 @@ public final class OpticMenu extends AbstractContainerMenu {
         && (!(p instanceof ServerPlayer server) || device.allowed(server));
   }
   @Override public boolean clickMenuButton(Player p,int id) {
-    if(id<0 || id>1 || device.kind()!=Optics.Kind.RESONATOR || !stillValid(p) || !(p instanceof ServerPlayer)) return false;
+    if(id!=0 || device.kind()!=Optics.Kind.RESONATOR || !stillValid(p) || !(p instanceof ServerPlayer)) return false;
     if(ExtractionCycles.locked(p.level(),device.getBlockPos()))return false;
-    if(id==1)return ExtractionCycles.start(device,(ServerPlayer)p);
     device.toggle(); return true;
   }
   @Override public void clicked(int slot,int button,ClickType action,Player p){

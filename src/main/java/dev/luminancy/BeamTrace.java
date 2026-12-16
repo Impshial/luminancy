@@ -58,7 +58,7 @@ public final class BeamTrace {
         segment(start,end,mix);if(!visited.add(new Visit(next,dir,mix)))return;
         switch(d.kind()){
           case MIRROR -> {
-            dir=BeamRouting.reflect(dir,d.heading());if(dir<0)return;start=end;
+            dir=BeamRouting.reflect(dir,d.heading()*2);if(dir<0)return;start=end;
           }
           case SPLITTER -> {
             if(dir!=d.heading()||splits>=6||mix.isEmpty())return;

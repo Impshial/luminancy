@@ -1,0 +1,124 @@
+{
+  "parent": "luminancy:block/resonator_lens_filled",
+  "display": {
+    "gui": {
+      "rotation": [
+        26,
+        213,
+        0
+      ],
+      "translation": [
+        0.223,
+        3.772,
+        2.221
+      ],
+      "scale": [
+        1.091,
+        1.091,
+        1.091
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        -0.0,
+        4.073,
+        0.382
+      ],
+      "scale": [
+        1.018,
+        1.018,
+        1.018
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0.0,
+        5.036,
+        -0.191
+      ],
+      "scale": [
+        0.509,
+        0.509,
+        0.509
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        215,
+        0
+      ],
+      "translation": [
+        -2.252,
+        7.374,
+        -2.26
+      ],
+      "scale": [
+        0.4563,
+        0.4563,
+        0.4563
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        70,
+        45,
+        0
+      ],
+      "translation": [
+        -0.134,
+        3.319,
+        1.857
+      ],
+      "scale": [
+        0.506,
+        0.506,
+        0.506
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        215,
+        0
+      ],
+      "translation": [
+        -2.252,
+        7.374,
+        -2.26
+      ],
+      "scale": [
+        0.4563,
+        0.4563,
+        0.4563
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        70,
+        45,
+        0
+      ],
+      "translation": [
+        -0.134,
+        3.319,
+        1.857
+      ],
+      "scale": [
+        0.506,
+        0.506,
+        0.506
+      ]
+    }
+  }
+}

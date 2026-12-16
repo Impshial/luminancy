@@ -69,7 +69,7 @@
   "block.luminancy.ring_foundation": "Ring Foundation",
   "block.luminancy.pylon": "Pylon",
   "message.luminancy.ritual.formed": "Imbuement Altar formed.",
-  "message.luminancy.ritual.floor": "Requires a complete 9\u00c3\u20149 Ritual Platform.",
+  "message.luminancy.ritual.floor": "Requires a complete 9Ã—9 Ritual Platform.",
   "message.luminancy.ritual.overlap": "Another ritual area overlaps this location.",
   "message.luminancy.ritual.locked": "Construction has already begun.",
   "message.luminancy.ritual.center": "Ritual center established.",
@@ -82,9 +82,8 @@
   "item.luminancy.binding_glass_pane": "Binding Glass Pane",
   "item.luminancy.transference_vial": "Transference Vial",
   "block.luminancy.reservoir": "Reservoir",
-  "luminancy.optics.extract": "Extract",
-  "luminancy.spectra.contents": "%s \u00b7 %s / %s SU",
-  "luminancy.spectra.empty": "Empty \u00b7 0 / %s SU",
+  "luminancy.spectra.contents": "%s · %s / %s SU",
+  "luminancy.spectra.empty": "Empty · 0 / %s SU",
   "subtitles.luminancy.resonator_beam": "Resonator fires",
   "luminancy.spectra.red": "Red",
   "luminancy.spectra.orange": "Orange",
@@ -92,5 +91,6 @@
   "luminancy.spectra.green": "Green",
   "luminancy.spectra.cyan": "Cyan",
   "luminancy.spectra.blue": "Blue",
-  "luminancy.spectra.violet": "Violet"
+  "luminancy.spectra.violet": "Violet",
+  "luminancy.optics.trigger": "Apply a strength-15 pulse to the Resonator or Platform."
 }

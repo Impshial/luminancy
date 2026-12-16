@@ -29,7 +29,7 @@ public final class OpticClient {
     e.setCanceled(true);double delta=e.getScrollDelta();
     if(Math.signum(delta)!=Math.signum(accumulated))accumulated=0;
     accumulated+=delta;int steps=(int)accumulated;accumulated-=steps;
-    for(int i=0;i<Math.min(16,Math.abs(steps));i++) LuminaNetwork.rotate(d.getBlockPos(),Integer.signum(steps));
+    for(int i=0;i<Math.min(Math.abs(steps),steps>0?(360-(int)d.degrees())/45:(int)d.degrees()/45);i++) LuminaNetwork.rotate(d.getBlockPos(),Integer.signum(steps));
   }
   @SubscribeEvent public static void hud(RenderGuiOverlayEvent.Post e) {
     if(!e.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.CROSSHAIR.id()))return;
@@ -37,9 +37,9 @@ public final class OpticClient {
     var g=e.getGuiGraphics(); int w=Math.min(190,g.guiWidth()-4),x=(g.guiWidth()-w)/2,y=g.guiHeight()/2+10;
     g.fill(x,y,x+w,y+16,0xff4d2e68);g.fill(x+1,y+1,x+w-1,y+15,0xffc392e9);
     g.fill(x+2,y+2,x+w-2,y+14,0xff221729);
-    for(int i=0;i<=72;i++){
-      int at=x+11+Math.round((w-22)*i/72f);
-      g.fill(at,y+(i%9==0?4:8),at+(i%9==0?2:1),y+12,i%9==0?0xffe7c5fa:0xff89649c);
+    for(int i=0;i<=8;i++){
+      int at=x+11+Math.round((w-22)*i/8f);
+      g.fill(at,y+5,at+2,y+12,0xffe7c5fa);
     }
     var font=Minecraft.getInstance().font;String s=d.angleText();
     int width=font.width(s)+4,at=x+11+Math.round((w-22)*d.degrees()/360f);
@@ -52,18 +52,24 @@ public final class OpticClient {
       MenuScreens.register(Optics.MENU.get(),OpticScreen::new);
       net.minecraft.client.renderer.item.ItemProperties.register(Optics.DEVICES.get(Optics.Kind.SPLITTER).get().asItem(),
           Luminancy.id("lens"),(stack,w,p,i)->OpticMountItem.packedLens(stack)/8f);
+      var resonator=Optics.DEVICES.get(Optics.Kind.RESONATOR).get().asItem();
+      net.minecraft.client.renderer.item.ItemProperties.register(resonator,Luminancy.id("white_lens"),(stack,w,p,i)->OpticMountItem.packedLens(stack)==8?1:0);
+      net.minecraft.client.renderer.item.ItemProperties.register(resonator,Luminancy.id("fuel"),(stack,w,p,i)->{
+        var n=net.minecraft.world.item.BlockItem.getBlockEntityData(stack);
+        return n!=null && n.getCompound("Tank").getInt("Amount")>0 ? 1 : 0;
+      });
       net.minecraft.client.renderer.item.ItemProperties.register(SpectraEquipment.VIAL.get(),Luminancy.id("filled"),(s,w,p,i)->SpectraContents.of(s).units()>0?1:0);
     });}
     @SubscribeEvent public static void colors(RegisterColorHandlersEvent.Item e){
       e.register((s,layer)->{var color=SpectraContents.of(s).color();return layer==1&&color!=null?color.rgb:0xffffff;},SpectraEquipment.VIAL.get());
     }
     @SubscribeEvent public static void reload(RegisterClientReloadListenersEvent e){
-      e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)m->dev.luminancy.client.light.ClientLighting.rendererReset());
+      e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)m->{SampleImpact.clear();dev.luminancy.client.light.ClientLighting.rendererReset();});
     }
     @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e){e.registerBlockEntityRenderer(Optics.ENTITY.get(),OpticRenderer::new);e.registerBlockEntityRenderer(SpectraEquipment.SAMPLE.get(),PlatformSampleRenderer::new);e.registerBlockEntityRenderer(SpectraEquipment.STORAGE.get(),SpectraReservoirRenderer::new);}
     @SubscribeEvent public static void models(ModelEvent.RegisterAdditional e) {
       for(var k:Optics.Kind.values()) e.register(Luminancy.id("block/"+k.id()));
-      e.register(Luminancy.id("block/resonator_empty"));
+      for(String variant:new String[]{"empty","empty_filled","lens","lens_filled"}) e.register(Luminancy.id("block/resonator_"+variant));
       for(var c:Optics.Color.values()) if(c!=Optics.Color.WHITE) for(String base:new String[]{"splitter"})
         e.register(Luminancy.id("block/"+base+"_"+c.id()));
     }

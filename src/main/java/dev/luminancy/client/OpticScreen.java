@@ -16,8 +16,7 @@ public final class OpticScreen extends AbstractContainerScreen<OpticMenu> {
   @Override protected void init() {
     super.init();
     if(menu.sockets==1) simulate=addRenderableWidget(Button.builder(toggleLabel(), b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId,0))
-        .bounds(leftPos+8,topPos+63,76,20).build());
-    if(menu.sockets==1)addRenderableWidget(Button.builder(Component.translatable("luminancy.optics.extract"),b->minecraft.gameMode.handleInventoryButtonClick(menu.containerId,1)).bounds(leftPos+89,topPos+63,78,20).build());
+        .bounds(leftPos+8,topPos+63,159,20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("luminancy.optics.trigger"))).build());
   }
   private Component toggleLabel() { return Component.translatable(menu.device.simulating()?"luminancy.optics.sim_on":"luminancy.optics.sim_off"); }
   @Override protected void containerTick() { if(simulate!=null)simulate.setMessage(toggleLabel()); }

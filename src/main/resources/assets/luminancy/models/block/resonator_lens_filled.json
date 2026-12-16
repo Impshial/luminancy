@@ -1,0 +1,7 @@
+{
+  "parent": "luminancy:block/resonator_empty",
+  "textures": {
+    "glass": "luminancy:block/optics/chamber_fueled",
+    "indicator": "luminancy:block/optics/white"
+  }
+}

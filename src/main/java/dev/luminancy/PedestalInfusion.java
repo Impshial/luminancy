@@ -34,6 +34,13 @@ public enum PedestalInfusion {
     return false;
   }
 
+  static ItemStack departing(ItemStack stored) {
+    var copy = stored.copy();
+    var recipe = forInput(copy);
+    if (recipe != null) copy.removeTagKey(recipe == SHARD ? "LuminaPaidThirds" : PARTIAL);
+    return copy;
+  }
+
   public Item outputItem() {
     return output.get();
   }

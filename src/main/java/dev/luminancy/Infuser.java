@@ -15,6 +15,58 @@ import net.minecraft.world.phys.*;
 
 public final class Infuser extends BlockEntity {
   boolean beingPacked;
+  private UUID automationOwner;
+  private final net.minecraftforge.items.IItemHandler corners = new net.minecraftforge.items.IItemHandler() {
+    public int getSlots() { return shards.length; }
+    public int getSlotLimit(int slot) { return 1; }
+    public ItemStack getStackInSlot(int slot) { return shards[slot].copy(); }
+    public boolean isItemValid(int slot, ItemStack stack) {
+      var recipe = PedestalInfusion.forInput(stack);
+      return recipe != null && (stack.getCount() == 1 || recipe.paid(stack) == 0);
+    }
+    public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+      if (!automationAllowed() || !shards[slot].isEmpty() || !isItemValid(slot, stack)) return stack;
+      if (!simulate && !place(slot, stack, null)) return stack;
+      return stack.copyWithCount(stack.getCount() - 1);
+    }
+    public ItemStack extractItem(int slot, int amount, boolean simulate) {
+      var item = shards[slot];
+      if (amount <= 0 || !automationAllowed() || !PedestalInfusion.isOutput(item)) return ItemStack.EMPTY;
+      if (donors[slot] != null && !automationOwner.equals(owner(slot))) return ItemStack.EMPTY;
+      var result = item.copy();
+      if (!simulate) clearCorner(slot);
+      return result;
+    }
+  };
+  private net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler> itemPort =
+      net.minecraftforge.common.util.LazyOptional.of(() -> corners);
+  @Override public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(net.minecraftforge.common.capabilities.Capability<T> cap, net.minecraft.core.Direction side) {
+    return cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER ? itemPort.cast() : super.getCapability(cap,side);
+  }
+  @Override public void invalidateCaps(){super.invalidateCaps();itemPort.invalidate();}
+  @Override public void reviveCaps(){super.reviveCaps();itemPort=net.minecraftforge.common.util.LazyOptional.of(() -> corners);}
+  void authorize(ServerPlayer player, boolean placement) {
+    if ((placement || automationOwner == null) && level instanceof ServerLevel world && player.mayBuild()
+        && !player.isSpectator() && world.mayInteract(player,worldPosition)
+        && LuminaHooks.get().canProcess(world,worldPosition,player.getUUID())) {
+      automationOwner = player.getUUID();
+      setChanged();
+    }
+  }
+  private boolean automationAllowed() {
+    if (automationOwner == null || isRemoved() || !(level instanceof ServerLevel world)) return false;
+    var actor = net.minecraftforge.common.util.FakePlayerFactory.get(world,new com.mojang.authlib.GameProfile(automationOwner,"[Luminancy]"));
+    return world.mayInteract(actor,worldPosition) && LuminaHooks.get().canProcess(world,worldPosition,automationOwner);
+  }
+  UUID authority(int slot) { return donors[slot] == null ? automationOwner : donors[slot]; }
+  void clearCorner(int slot) {
+    shards[slot]=ItemStack.EMPTY;
+    donors[slot]=null;
+    transferring[slot]=false;
+    transferSources[slot]=null;
+    lastTransfer[slot]=-1000;
+    changed();
+  }
   private static final int RESERVOIR_RANGE = 8;
 
   /** The actual payer of a transfer. Entity IDs are only sent to tracking clients. */
@@ -85,7 +137,7 @@ public final class Infuser extends BlockEntity {
 
   private UUID owner(int corner) {
     UUID donor = donors[corner];
-    if (donor == null) return null;
+    if (donor == null) return automationOwner;
     return LuminaHooks.get().owner((ServerLevel) level, donor);
   }
 
@@ -203,7 +255,7 @@ public final class Infuser extends BlockEntity {
         ServerPlayer player = null;
         for (int n = 0; n < 4; n++) {
           int i = (nextCorner + n) % 4;
-          if (PedestalInfusion.forInput(shards[i]) == null) continue;
+          if (PedestalInfusion.forInput(shards[i]) == null || donors[i] == null && !automationAllowed()) continue;
           ServerPlayer candidate = donors[i] == null ? null : players.apply(donors[i]);
           TransferSource source = payment(i, candidate);
           if (source != null) {
@@ -286,6 +338,7 @@ public final class Infuser extends BlockEntity {
   @Override
   protected void saveAdditional(CompoundTag n) {
     super.saveAdditional(n);
+    if (automationOwner != null) n.putUUID("AutomationOwner", automationOwner);
     n.putInt("FluidCreditThirds", fluidCreditThirds);
     if (fluidCreditThirds > 0 && fluidCreditSource != null)
       n.putLong("FluidCreditSource", fluidCreditSource.asLong());
@@ -313,6 +366,7 @@ public final class Infuser extends BlockEntity {
   @Override
   public void load(CompoundTag n) {
     super.load(n);
+    automationOwner = n.hasUUID("AutomationOwner") ? n.getUUID("AutomationOwner") : null;
     sources.clear();
     nextSourceScan = 0;
     fluidCreditThirds = Math.max(0, Math.min(2, n.getInt("FluidCreditThirds")));

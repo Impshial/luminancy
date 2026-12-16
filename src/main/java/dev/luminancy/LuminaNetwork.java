@@ -41,7 +41,7 @@ public final class LuminaNetwork {
             var hit=p.pick(p.getBlockReach(),1,false);
             if(hit instanceof net.minecraft.world.phys.BlockHitResult b && b.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK
                 && b.getBlockPos().equals(m.pos) && p.level().getBlockEntity(m.pos) instanceof OpticDevice d && d.allowed(p))
-              d.rotate(m.step);
+              { d.authorize(p,false); d.rotate(m.step); }
           });ctx.setPacketHandled(true);
         },Optional.of(NetworkDirection.PLAY_TO_SERVER));
     CHANNEL.registerMessage(0, BalanceUpdate.class,

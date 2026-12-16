@@ -24,69 +24,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 1,
           "uv": [
             3,
             3,
             9.0,
             4
-          ]
+          ],
+          "texture": 0
         },
         "south": {
-          "texture": 1,
           "uv": [
             5,
             6,
             11.0,
             7
-          ]
+          ],
+          "texture": 0
         },
         "west": {
-          "texture": 1,
           "uv": [
             3,
             14,
             7.0,
             15
-          ]
+          ],
+          "texture": 0
         },
         "east": {
-          "texture": 1,
           "uv": [
             12,
             11,
             16.0,
             12
-          ]
+          ],
+          "texture": 0
         },
         "up": {
-          "texture": 1,
           "uv": [
             9,
             3,
             15.0,
             7.0
-          ]
+          ],
+          "texture": 0
         },
         "down": {
-          "texture": 1,
           "uv": [
             10,
             6,
             16.0,
             10.0
-          ]
+          ],
+          "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "33283a59-75f3-460c-98a8-c05f745f43f8",
+      "uuid": "a75cc16f-be0b-5e53-bcb7-0bdebc5fbcff",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Socket",
@@ -102,69 +101,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 1,
           "uv": [
             8,
             7,
             12.0,
             8
-          ]
+          ],
+          "texture": 0
         },
         "south": {
-          "texture": 1,
           "uv": [
             12,
             14,
             16.0,
             15
-          ]
+          ],
+          "texture": 0
         },
         "west": {
-          "texture": 1,
           "uv": [
             13,
             3,
             14.0,
             4
-          ]
+          ],
+          "texture": 0
         },
         "east": {
-          "texture": 1,
           "uv": [
             0,
             2,
             1.0,
             3
-          ]
+          ],
+          "texture": 0
         },
         "up": {
-          "texture": 1,
           "uv": [
             6,
             15,
             10.0,
             16.0
-          ]
+          ],
+          "texture": 0
         },
         "down": {
-          "texture": 1,
           "uv": [
             9,
             14,
             13.0,
             15.0
-          ]
+          ],
+          "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "875101ae-fab1-4499-aae9-7fca64dc2349",
+      "uuid": "774f52d0-eb8d-53d0-b972-e8ddb8a30227",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Socket",
@@ -180,69 +178,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 1,
           "uv": [
             12,
             15,
             16.0,
             16
-          ]
+          ],
+          "texture": 0
         },
         "south": {
-          "texture": 1,
           "uv": [
             10,
             7,
             14.0,
             8
-          ]
+          ],
+          "texture": 0
         },
         "west": {
-          "texture": 1,
           "uv": [
             7,
             4,
             8.0,
             5
-          ]
+          ],
+          "texture": 0
         },
         "east": {
-          "texture": 1,
           "uv": [
             13,
             3,
             14.0,
             4
-          ]
+          ],
+          "texture": 0
         },
         "up": {
-          "texture": 1,
           "uv": [
             5,
             5,
             9.0,
             6.0
-          ]
+          ],
+          "texture": 0
         },
         "down": {
-          "texture": 1,
           "uv": [
             0,
             12,
             4.0,
             13.0
-          ]
+          ],
+          "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "8fdfc4fe-4811-4e70-9bc2-bb454bb5204f",
+      "uuid": "5e56cecb-2986-5ff3-bd2b-9555156cf27f",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Socket",
@@ -258,69 +255,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 2,
           "uv": [
             9,
             4,
             15.0,
             4.5
-          ]
+          ],
+          "texture": 1
         },
         "south": {
-          "texture": 2,
           "uv": [
             8,
             7,
             14.0,
             7.5
-          ]
+          ],
+          "texture": 1
         },
         "west": {
-          "texture": 2,
           "uv": [
             0,
             14,
             4.0,
             14.5
-          ]
+          ],
+          "texture": 1
         },
         "east": {
-          "texture": 2,
           "uv": [
             11,
             10,
             15.0,
             10.5
-          ]
+          ],
+          "texture": 1
         },
         "up": {
-          "texture": 2,
           "uv": [
             2,
             0,
             8.0,
             4.0
-          ]
+          ],
+          "texture": 1
         },
         "down": {
-          "texture": 2,
           "uv": [
             4,
             1,
             10.0,
             5.0
-          ]
+          ],
+          "texture": 1
         }
       },
-      "type": "cube",
-      "uuid": "caf87be1-f9ad-4b47-b822-52aa4087776b",
+      "uuid": "cd3ba061-0f22-5cc9-8824-f16d7657d32c",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Socket",
@@ -336,69 +332,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 2,
           "uv": [
             6,
             5,
             10.0,
             5.5
-          ]
+          ],
+          "texture": 1
         },
         "south": {
-          "texture": 2,
           "uv": [
             2,
             11,
             6.0,
             11.5
-          ]
+          ],
+          "texture": 1
         },
         "west": {
-          "texture": 2,
           "uv": [
             13,
             5,
             14.0,
             5.5
-          ]
+          ],
+          "texture": 1
         },
         "east": {
-          "texture": 2,
           "uv": [
             7,
             7,
             8.0,
             7.5
-          ]
+          ],
+          "texture": 1
         },
         "up": {
-          "texture": 2,
           "uv": [
             5,
             5,
             9.0,
             6.0
-          ]
+          ],
+          "texture": 1
         },
         "down": {
-          "texture": 2,
           "uv": [
             12,
             8,
             16.0,
             9.0
-          ]
+          ],
+          "texture": 1
         }
       },
-      "type": "cube",
-      "uuid": "10cbde36-88c5-4234-b1ed-3c6700d146ef",
+      "uuid": "9881cdc3-da64-55d5-ba06-18b0b64bd1bc",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Socket",
@@ -414,69 +409,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 2,
           "uv": [
             2,
             15,
             6.0,
             15.5
-          ]
+          ],
+          "texture": 1
         },
         "south": {
-          "texture": 2,
           "uv": [
             7,
             3,
             11.0,
             3.5
-          ]
+          ],
+          "texture": 1
         },
         "west": {
-          "texture": 2,
           "uv": [
             5,
             1,
             6.0,
             1.5
-          ]
+          ],
+          "texture": 1
         },
         "east": {
-          "texture": 2,
           "uv": [
             8,
             10,
             9.0,
             10.5
-          ]
+          ],
+          "texture": 1
         },
         "up": {
-          "texture": 2,
           "uv": [
             3,
             5,
             7.0,
             6.0
-          ]
+          ],
+          "texture": 1
         },
         "down": {
-          "texture": 2,
           "uv": [
             10,
             0,
             14.0,
             1.0
-          ]
+          ],
+          "texture": 1
         }
       },
-      "type": "cube",
-      "uuid": "39002e87-2c67-46da-b43a-80e7b55ec29d",
+      "uuid": "317d0b1a-1774-5160-a080-a003bc6a9790",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism bed",
@@ -492,69 +486,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 6,
           "uv": [
             11,
             12,
             12.0,
             12.75
-          ]
+          ],
+          "texture": 2
         },
         "south": {
-          "texture": 6,
           "uv": [
             4,
             5,
             5.0,
             5.75
-          ]
+          ],
+          "texture": 2
         },
         "west": {
-          "texture": 6,
           "uv": [
             4,
             4,
             5,
             4.75
-          ]
+          ],
+          "texture": 2
         },
         "east": {
-          "texture": 6,
           "uv": [
             9,
             11,
             10,
             11.75
-          ]
+          ],
+          "texture": 2
         },
         "up": {
-          "texture": 3,
           "uv": [
             8,
             5,
             9.0,
             6
-          ]
+          ],
+          "texture": 3
         },
         "down": {
-          "texture": 6,
           "uv": [
             8,
             1,
             9.0,
             2
-          ]
+          ],
+          "texture": 2
         }
       },
-      "type": "cube",
-      "uuid": "31ae33bd-d521-4755-8b8e-d8fffb256751",
+      "uuid": "16e6fe8a-a1df-53ed-b66b-997b491b0929",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism",
@@ -570,69 +563,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            12,
-            11,
-            12.75,
-            15.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "south": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            2,
-            9,
-            2.75,
-            13.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "west": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            4,
-            8,
-            5,
-            12.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "east": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            8,
-            3,
-            9,
-            7.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "up": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            13,
-            14,
-            13.75,
-            15
+            0,
+            0,
+            16,
+            8
           ]
         },
         "down": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            10,
-            7,
-            10.75,
+            0,
+            0,
+            16,
             8
           ]
         }
       },
-      "type": "cube",
-      "uuid": "c12508a7-eaad-4def-bd60-03df603b112d",
+      "uuid": "6adb9267-5575-55fb-980c-cba51c3e247f",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism crown",
@@ -648,69 +640,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 4,
           "uv": [
             7,
             13,
             8.0,
             13.5
-          ]
+          ],
+          "texture": 5
         },
         "south": {
-          "texture": 4,
           "uv": [
             15,
             9,
             16.0,
             9.5
-          ]
+          ],
+          "texture": 5
         },
         "west": {
-          "texture": 4,
           "uv": [
             7,
             9,
             8,
             9.5
-          ]
+          ],
+          "texture": 5
         },
         "east": {
-          "texture": 4,
           "uv": [
             15,
             11,
             16,
             11.5
-          ]
+          ],
+          "texture": 5
         },
         "up": {
-          "texture": 4,
           "uv": [
             15,
             4,
             16.0,
             5
-          ]
+          ],
+          "texture": 5
         },
         "down": {
-          "texture": 4,
           "uv": [
             15,
             8,
             16.0,
             9
-          ]
+          ],
+          "texture": 5
         }
       },
-      "type": "cube",
-      "uuid": "245e5130-f68b-4660-b436-debdce28c9da",
+      "uuid": "d1cf9b30-6bf1-5790-8dab-102ed9074906",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism bed",
@@ -726,69 +717,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 6,
           "uv": [
             7,
             6,
             9.0,
             6.75
-          ]
+          ],
+          "texture": 2
         },
         "south": {
-          "texture": 6,
           "uv": [
             2,
             6,
             4.0,
             6.75
-          ]
+          ],
+          "texture": 2
         },
         "west": {
-          "texture": 6,
           "uv": [
             15,
             10,
             16,
             10.75
-          ]
+          ],
+          "texture": 2
         },
         "east": {
-          "texture": 6,
           "uv": [
             6,
             10,
             7,
             10.75
-          ]
+          ],
+          "texture": 2
         },
         "up": {
-          "texture": 3,
           "uv": [
             1,
             7,
             3.0,
             8
-          ]
+          ],
+          "texture": 3
         },
         "down": {
-          "texture": 6,
           "uv": [
             9,
             6,
             11.0,
             7
-          ]
+          ],
+          "texture": 2
         }
       },
-      "type": "cube",
-      "uuid": "e0c9d0d2-4a42-46cd-a78d-56bd18fcf570",
+      "uuid": "c3458e31-156c-5910-946a-3c440d8562ce",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism",
@@ -804,69 +794,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 0,
+          "texture": 4,
           "uv": [
-            9,
-            5,
-            10.75,
-            9.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "south": {
-          "texture": 0,
+          "texture": 4,
           "uv": [
-            1,
             0,
-            2.75,
-            4.25
+            0,
+            16,
+            8
           ]
         },
         "west": {
-          "texture": 0,
+          "texture": 4,
           "uv": [
             0,
-            10,
-            1,
-            14.25
+            0,
+            16,
+            8
           ]
         },
         "east": {
-          "texture": 0,
+          "texture": 4,
           "uv": [
-            4,
-            9,
-            5,
-            13.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "up": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            6,
-            2,
-            7.75,
-            3
+            0,
+            0,
+            16,
+            8
           ]
         },
         "down": {
-          "texture": 0,
+          "texture": 4,
           "uv": [
             0,
             0,
-            1.75,
-            1
+            16,
+            8
           ]
         }
       },
-      "type": "cube",
-      "uuid": "92864df9-2190-442b-9c80-a102b5971523",
+      "uuid": "f8cb2ce0-cb90-57f1-bb10-e2f5ca995385",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism crown",
@@ -882,69 +871,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 3,
           "uv": [
             2,
             12,
             4.0,
             12.5
-          ]
+          ],
+          "texture": 3
         },
         "south": {
-          "texture": 3,
           "uv": [
             4,
             15,
             6.0,
             15.5
-          ]
+          ],
+          "texture": 3
         },
         "west": {
-          "texture": 3,
           "uv": [
             2,
             0,
             3,
             0.5
-          ]
+          ],
+          "texture": 3
         },
         "east": {
-          "texture": 3,
           "uv": [
             0,
             5,
             1,
             5.5
-          ]
+          ],
+          "texture": 3
         },
         "up": {
-          "texture": 3,
           "uv": [
             9,
             2,
             11.0,
             3
-          ]
+          ],
+          "texture": 3
         },
         "down": {
-          "texture": 3,
           "uv": [
             14,
             8,
             16.0,
             9
-          ]
+          ],
+          "texture": 3
         }
       },
-      "type": "cube",
-      "uuid": "f9c3f94b-45b1-459a-a758-aa7f1777af6c",
+      "uuid": "9ea48c7a-6c97-52bf-9242-45c34dd78621",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism bed",
@@ -960,69 +948,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 6,
           "uv": [
             2,
             1,
             5.0,
             1.75
-          ]
+          ],
+          "texture": 2
         },
         "south": {
-          "texture": 6,
           "uv": [
             0,
             6,
             3.0,
             6.75
-          ]
+          ],
+          "texture": 2
         },
         "west": {
-          "texture": 6,
           "uv": [
             12,
             5,
             13,
             5.75
-          ]
+          ],
+          "texture": 2
         },
         "east": {
-          "texture": 6,
           "uv": [
             4,
             10,
             5,
             10.75
-          ]
+          ],
+          "texture": 2
         },
         "up": {
-          "texture": 3,
           "uv": [
             2,
             9,
             5.0,
             10
-          ]
+          ],
+          "texture": 3
         },
         "down": {
-          "texture": 6,
           "uv": [
             1,
             9,
             4.0,
             10
-          ]
+          ],
+          "texture": 2
         }
       },
-      "type": "cube",
-      "uuid": "8932f71b-b351-4776-a42e-63532309c34b",
+      "uuid": "0d538f3d-497f-5eb4-8e40-c792f443116f",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism",
@@ -1038,69 +1025,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 7,
+          "texture": 4,
           "uv": [
-            1,
-            4,
-            3.75,
-            8.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "south": {
-          "texture": 7,
+          "texture": 4,
           "uv": [
-            12,
-            3,
-            14.75,
-            7.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "west": {
-          "texture": 7,
+          "texture": 4,
           "uv": [
-            2,
-            1,
-            3,
-            5.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "east": {
-          "texture": 7,
+          "texture": 4,
           "uv": [
-            10,
-            2,
-            11,
-            6.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "up": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            1,
-            1,
-            3.75,
-            2
+            0,
+            0,
+            16,
+            8
           ]
         },
         "down": {
-          "texture": 7,
+          "texture": 4,
           "uv": [
-            2,
-            14,
-            4.75,
-            15
+            0,
+            0,
+            16,
+            8
           ]
         }
       },
-      "type": "cube",
-      "uuid": "488a1e38-3709-4efc-a75d-0a11b22d347e",
+      "uuid": "0384d22f-07c7-5249-9865-d3ed5c01d92e",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism crown",
@@ -1116,69 +1102,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 3,
           "uv": [
             4,
             3,
             7.0,
             3.5
-          ]
+          ],
+          "texture": 3
         },
         "south": {
-          "texture": 3,
           "uv": [
             12,
             7,
             15.0,
             7.5
-          ]
+          ],
+          "texture": 3
         },
         "west": {
-          "texture": 3,
           "uv": [
             3,
             7,
             4,
             7.5
-          ]
+          ],
+          "texture": 3
         },
         "east": {
-          "texture": 3,
           "uv": [
             8,
             15,
             9,
             15.5
-          ]
+          ],
+          "texture": 3
         },
         "up": {
-          "texture": 3,
           "uv": [
             10,
             5,
             13.0,
             6
-          ]
+          ],
+          "texture": 3
         },
         "down": {
-          "texture": 3,
           "uv": [
             1,
             2,
             4.0,
             3
-          ]
+          ],
+          "texture": 3
         }
       },
-      "type": "cube",
-      "uuid": "f73522db-4a15-407a-9371-682a6b54e596",
+      "uuid": "7eb789f5-41d3-5816-83cd-32e0e1492a4e",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism bed",
@@ -1194,69 +1179,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 6,
           "uv": [
             6,
             14,
             10.0,
             14.75
-          ]
+          ],
+          "texture": 2
         },
         "south": {
-          "texture": 6,
           "uv": [
             5,
             6,
             9.0,
             6.75
-          ]
+          ],
+          "texture": 2
         },
         "west": {
-          "texture": 6,
           "uv": [
             0,
             2,
             1,
             2.75
-          ]
+          ],
+          "texture": 2
         },
         "east": {
-          "texture": 6,
           "uv": [
             15,
             13,
             16,
             13.75
-          ]
+          ],
+          "texture": 2
         },
         "up": {
-          "texture": 3,
           "uv": [
             6,
             7,
             10.0,
             8
-          ]
+          ],
+          "texture": 3
         },
         "down": {
-          "texture": 6,
           "uv": [
             10,
             13,
             14.0,
             14
-          ]
+          ],
+          "texture": 2
         }
       },
-      "type": "cube",
-      "uuid": "105b866f-5ac7-43b5-9393-146492fbea4c",
+      "uuid": "5bc8fd24-1f2e-540a-ba95-0d21ab279ca0",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism",
@@ -1272,69 +1256,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 8,
+          "texture": 4,
           "uv": [
-            9,
-            7,
-            12.75,
-            11.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "south": {
-          "texture": 8,
+          "texture": 4,
           "uv": [
-            8,
-            8,
-            11.75,
-            12.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "west": {
-          "texture": 8,
+          "texture": 4,
           "uv": [
-            4,
-            10,
-            5,
-            14.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "east": {
-          "texture": 8,
+          "texture": 4,
           "uv": [
-            13,
-            6,
-            14,
-            10.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "up": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            12,
-            10,
-            15.75,
-            11
+            0,
+            0,
+            16,
+            8
           ]
         },
         "down": {
-          "texture": 8,
+          "texture": 4,
           "uv": [
-            3,
-            10,
-            6.75,
-            11
+            0,
+            0,
+            16,
+            8
           ]
         }
       },
-      "type": "cube",
-      "uuid": "4294bb5a-f258-4d85-a475-341449497ee4",
+      "uuid": "35e17eec-a3ec-5849-b208-c334259b9b5d",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism crown",
@@ -1350,69 +1333,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 3,
           "uv": [
             3,
             8,
             7.0,
             8.5
-          ]
+          ],
+          "texture": 3
         },
         "south": {
-          "texture": 3,
           "uv": [
             3,
             11,
             7.0,
             11.5
-          ]
+          ],
+          "texture": 3
         },
         "west": {
-          "texture": 3,
           "uv": [
             11,
             12,
             12,
             12.5
-          ]
+          ],
+          "texture": 3
         },
         "east": {
-          "texture": 3,
           "uv": [
             15,
             8,
             16,
             8.5
-          ]
+          ],
+          "texture": 3
         },
         "up": {
-          "texture": 3,
           "uv": [
             9,
             12,
             13.0,
             13
-          ]
+          ],
+          "texture": 3
         },
         "down": {
-          "texture": 3,
           "uv": [
             6,
             4,
             10.0,
             5
-          ]
+          ],
+          "texture": 3
         }
       },
-      "type": "cube",
-      "uuid": "88f72cb6-1ac5-44ee-87cf-7468f25f835a",
+      "uuid": "64b9f985-4887-5f0b-b3d2-37ad243a51c3",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism bed",
@@ -1428,69 +1410,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 6,
           "uv": [
             4,
             4,
             9.0,
             4.75
-          ]
+          ],
+          "texture": 2
         },
         "south": {
-          "texture": 6,
           "uv": [
             3,
             10,
             8.0,
             10.75
-          ]
+          ],
+          "texture": 2
         },
         "west": {
-          "texture": 6,
           "uv": [
             3,
             7,
             4,
             7.75
-          ]
+          ],
+          "texture": 2
         },
         "east": {
-          "texture": 6,
           "uv": [
             0,
             15,
             1,
             15.75
-          ]
+          ],
+          "texture": 2
         },
         "up": {
-          "texture": 3,
           "uv": [
             2,
             15,
             7.0,
             16
-          ]
+          ],
+          "texture": 3
         },
         "down": {
-          "texture": 6,
           "uv": [
             1,
             3,
             6.0,
             4
-          ]
+          ],
+          "texture": 2
         }
       },
-      "type": "cube",
-      "uuid": "96a5e2c0-2713-4cd9-85f8-164030f85c90",
+      "uuid": "813fe1e7-1fdc-5c81-a279-6d563f0d9009",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism",
@@ -1506,69 +1487,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 7,
+          "texture": 4,
           "uv": [
-            1,
-            1,
-            5.75,
-            5.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "south": {
-          "texture": 7,
+          "texture": 4,
           "uv": [
-            2,
-            9,
-            6.75,
-            13.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "west": {
-          "texture": 7,
+          "texture": 4,
           "uv": [
-            6,
-            3,
-            7,
-            7.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "east": {
-          "texture": 7,
+          "texture": 4,
           "uv": [
-            9,
-            2,
-            10,
-            6.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "up": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            1,
-            8,
-            5.75,
-            9
+            0,
+            0,
+            16,
+            8
           ]
         },
         "down": {
-          "texture": 7,
+          "texture": 4,
           "uv": [
-            10,
-            7,
-            14.75,
+            0,
+            0,
+            16,
             8
           ]
         }
       },
-      "type": "cube",
-      "uuid": "a8859a36-bdbf-4ef2-8141-1eb31f1d907c",
+      "uuid": "1345e1d9-f5bc-51d9-bb56-c5a48ba28016",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism crown",
@@ -1584,69 +1564,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 3,
           "uv": [
             0,
             1,
             5.0,
             1.5
-          ]
+          ],
+          "texture": 3
         },
         "south": {
-          "texture": 3,
           "uv": [
             4,
             9,
             9.0,
             9.5
-          ]
+          ],
+          "texture": 3
         },
         "west": {
-          "texture": 3,
           "uv": [
             9,
             0,
             10,
             0.5
-          ]
+          ],
+          "texture": 3
         },
         "east": {
-          "texture": 3,
           "uv": [
             8,
             0,
             9,
             0.5
-          ]
+          ],
+          "texture": 3
         },
         "up": {
-          "texture": 3,
           "uv": [
             7,
             4,
             12.0,
             5
-          ]
+          ],
+          "texture": 3
         },
         "down": {
-          "texture": 3,
           "uv": [
             11,
             8,
             16.0,
             9
-          ]
+          ],
+          "texture": 3
         }
       },
-      "type": "cube",
-      "uuid": "b067fdb4-8d39-41b7-8216-e25b318fd1cd",
+      "uuid": "657ae2f8-425c-5615-86d9-c3a5e389bab2",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism bed",
@@ -1662,69 +1641,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 6,
           "uv": [
             1,
             11,
             7.0,
             11.75
-          ]
+          ],
+          "texture": 2
         },
         "south": {
-          "texture": 6,
           "uv": [
             6,
             7,
             12.0,
             7.75
-          ]
+          ],
+          "texture": 2
         },
         "west": {
-          "texture": 6,
           "uv": [
             13,
             11,
             14,
             11.75
-          ]
+          ],
+          "texture": 2
         },
         "east": {
-          "texture": 6,
           "uv": [
             15,
             9,
             16,
             9.75
-          ]
+          ],
+          "texture": 2
         },
         "up": {
-          "texture": 3,
           "uv": [
             6,
             4,
             12.0,
             5
-          ]
+          ],
+          "texture": 3
         },
         "down": {
-          "texture": 6,
           "uv": [
             1,
             6,
             7.0,
             7
-          ]
+          ],
+          "texture": 2
         }
       },
-      "type": "cube",
-      "uuid": "ae50abc1-1441-4478-aa3d-a163411ad57f",
+      "uuid": "bbd595dd-f896-5b8b-9dd9-cac2814218b0",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism",
@@ -1740,69 +1718,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 0,
+          "texture": 4,
           "uv": [
-            8,
-            5,
-            13.75,
-            9.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "south": {
-          "texture": 0,
+          "texture": 4,
           "uv": [
-            2,
-            9,
-            7.75,
-            13.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "west": {
-          "texture": 0,
+          "texture": 4,
           "uv": [
-            10,
             0,
-            11,
-            4.25
+            0,
+            16,
+            8
           ]
         },
         "east": {
-          "texture": 0,
+          "texture": 4,
           "uv": [
-            14,
-            3,
-            15,
-            7.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "up": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            8,
-            11,
-            13.75,
-            12
+            0,
+            0,
+            16,
+            8
           ]
         },
         "down": {
-          "texture": 0,
+          "texture": 4,
           "uv": [
-            2,
-            8,
-            7.75,
-            9
+            0,
+            0,
+            16,
+            8
           ]
         }
       },
-      "type": "cube",
-      "uuid": "94d73652-9901-49c5-8f69-2b0af1745408",
+      "uuid": "e8d9f137-e6a5-501e-9b2b-722736eac0a9",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism crown",
@@ -1818,69 +1795,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 3,
           "uv": [
             1,
             10,
             7.0,
             10.5
-          ]
+          ],
+          "texture": 3
         },
         "south": {
-          "texture": 3,
           "uv": [
             3,
             1,
             9.0,
             1.5
-          ]
+          ],
+          "texture": 3
         },
         "west": {
-          "texture": 3,
           "uv": [
             12,
             12,
             13,
             12.5
-          ]
+          ],
+          "texture": 3
         },
         "east": {
-          "texture": 3,
           "uv": [
             13,
             15,
             14,
             15.5
-          ]
+          ],
+          "texture": 3
         },
         "up": {
-          "texture": 3,
           "uv": [
             2,
             0,
             8.0,
             1
-          ]
+          ],
+          "texture": 3
         },
         "down": {
-          "texture": 3,
           "uv": [
             7,
             5,
             13.0,
             6
-          ]
+          ],
+          "texture": 3
         }
       },
-      "type": "cube",
-      "uuid": "06e0ce4a-d58a-4fef-8a76-bf3a0944f335",
+      "uuid": "365c97d9-05fe-51b1-9ffb-839105abf210",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism bed",
@@ -1896,69 +1872,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 6,
           "uv": [
             2,
             7,
             9.0,
             7.75
-          ]
+          ],
+          "texture": 2
         },
         "south": {
-          "texture": 6,
           "uv": [
             7,
             7,
             14.0,
             7.75
-          ]
+          ],
+          "texture": 2
         },
         "west": {
-          "texture": 6,
           "uv": [
             3,
             11,
             4,
             11.75
-          ]
+          ],
+          "texture": 2
         },
         "east": {
-          "texture": 6,
           "uv": [
             4,
             7,
             5,
             7.75
-          ]
+          ],
+          "texture": 2
         },
         "up": {
-          "texture": 3,
           "uv": [
             8,
             5,
             15.0,
             6
-          ]
+          ],
+          "texture": 3
         },
         "down": {
-          "texture": 6,
           "uv": [
             4,
             13,
             11.0,
             14
-          ]
+          ],
+          "texture": 2
         }
       },
-      "type": "cube",
-      "uuid": "ee2c3107-f22d-4fae-8ea7-a5a6c31dea68",
+      "uuid": "c8d38a6f-6d26-5a80-96a9-ff4cfaf8cf1d",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism",
@@ -1974,69 +1949,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            4,
-            6,
-            10.75,
-            10.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "south": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            3,
-            3,
-            9.75,
-            7.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "west": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            4,
-            4,
-            5,
-            8.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "east": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            3,
-            4,
-            4,
-            8.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "up": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            5,
-            14,
-            11.75,
-            15
+            0,
+            0,
+            16,
+            8
           ]
         },
         "down": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            6,
-            14,
-            12.75,
-            15
+            0,
+            0,
+            16,
+            8
           ]
         }
       },
-      "type": "cube",
-      "uuid": "c56f650b-ec5a-4204-aae1-1dc09056a75c",
+      "uuid": "51afd344-802a-5396-acf2-7bf525ddcb9b",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism crown",
@@ -2052,69 +2026,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 3,
           "uv": [
             0,
             13,
             7.0,
             13.5
-          ]
+          ],
+          "texture": 3
         },
         "south": {
-          "texture": 3,
           "uv": [
             0,
             10,
             7.0,
             10.5
-          ]
+          ],
+          "texture": 3
         },
         "west": {
-          "texture": 3,
           "uv": [
             10,
             6,
             11,
             6.5
-          ]
+          ],
+          "texture": 3
         },
         "east": {
-          "texture": 3,
           "uv": [
             7,
             7,
             8,
             7.5
-          ]
+          ],
+          "texture": 3
         },
         "up": {
-          "texture": 3,
           "uv": [
             6,
             11,
             13.0,
             12
-          ]
+          ],
+          "texture": 3
         },
         "down": {
-          "texture": 3,
           "uv": [
             8,
             11,
             15.0,
             12
-          ]
+          ],
+          "texture": 3
         }
       },
-      "type": "cube",
-      "uuid": "34fdd980-eb29-44d5-9d9a-3d9519be7e0c",
+      "uuid": "6b995c1f-6566-5c55-9c52-e26c176c6ba5",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism bed",
@@ -2130,69 +2103,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 2,
           "uv": [
             3,
             6,
             11.0,
             6.75
-          ]
+          ],
+          "texture": 1
         },
         "south": {
-          "texture": 2,
           "uv": [
             4,
             13,
             12.0,
             13.75
-          ]
+          ],
+          "texture": 1
         },
         "west": {
-          "texture": 2,
           "uv": [
             3,
             5,
             4,
             5.75
-          ]
+          ],
+          "texture": 1
         },
         "east": {
-          "texture": 2,
           "uv": [
             9,
             6,
             10,
             6.75
-          ]
+          ],
+          "texture": 1
         },
         "up": {
-          "texture": 3,
           "uv": [
             3,
             14,
             11.0,
             15
-          ]
+          ],
+          "texture": 3
         },
         "down": {
-          "texture": 2,
           "uv": [
             6,
             15,
             14.0,
             16
-          ]
+          ],
+          "texture": 1
         }
       },
-      "type": "cube",
-      "uuid": "f15d1ca0-c434-4b60-8c69-2efd223b1dee",
+      "uuid": "b55f85fe-5a84-5d9d-9044-6ead1f509f9e",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism",
@@ -2208,69 +2180,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            6,
-            11,
-            12.5,
-            15.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "south": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            9,
-            3,
-            15.5,
-            7.25
+            0,
+            0,
+            16,
+            16
           ]
         },
         "west": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            7,
-            3,
-            8,
-            7.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "east": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            13,
-            6,
-            14,
-            10.25
+            0,
+            0,
+            16,
+            8
           ]
         },
         "up": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            6,
-            14,
-            12.5,
-            15
+            0,
+            0,
+            16,
+            8
           ]
         },
         "down": {
-          "texture": 5,
+          "texture": 4,
           "uv": [
-            9,
-            12,
-            15.5,
-            13
+            0,
+            0,
+            16,
+            8
           ]
         }
       },
-      "type": "cube",
-      "uuid": "9eafafa9-04b4-4032-920b-e7aa4dcc2b66",
+      "uuid": "ed5595c8-29c8-531d-9ab1-56fd2d84b6c3",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Prism crown",
@@ -2286,69 +2257,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 4,
           "uv": [
             7,
             6,
             15.0,
             6.5
-          ]
+          ],
+          "texture": 5
         },
         "south": {
-          "texture": 4,
           "uv": [
             4,
             9,
             12.0,
             9.5
-          ]
+          ],
+          "texture": 5
         },
         "west": {
-          "texture": 4,
           "uv": [
             1,
             6,
             2,
             6.5
-          ]
+          ],
+          "texture": 5
         },
         "east": {
-          "texture": 4,
           "uv": [
             8,
             9,
             9,
             9.5
-          ]
+          ],
+          "texture": 5
         },
         "up": {
-          "texture": 4,
           "uv": [
             4,
             4,
             12.0,
             5
-          ]
+          ],
+          "texture": 5
         },
         "down": {
-          "texture": 4,
           "uv": [
             5,
             0,
             13.0,
             1
-          ]
+          ],
+          "texture": 5
         }
       },
-      "type": "cube",
-      "uuid": "3e63f04e-82d5-44f6-8d41-56745db93144",
+      "uuid": "883175e7-7c5a-5579-8d56-2c0af17be697",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Input frame",
@@ -2364,69 +2334,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 2,
           "uv": [
             0,
             6,
             0.75,
             10.25
-          ]
+          ],
+          "texture": 1
         },
         "south": {
-          "texture": 2,
           "uv": [
             10,
             9,
             10.75,
             13.25
-          ]
+          ],
+          "texture": 1
         },
         "west": {
-          "texture": 2,
           "uv": [
             10,
             11,
             11,
             15.25
-          ]
+          ],
+          "texture": 1
         },
         "east": {
-          "texture": 2,
           "uv": [
             4,
             5,
             5,
             9.25
-          ]
+          ],
+          "texture": 1
         },
         "up": {
-          "texture": 4,
           "uv": [
             13,
             14,
             13.75,
             15
-          ]
+          ],
+          "texture": 5
         },
         "down": {
-          "texture": 2,
           "uv": [
             12,
             0,
             12.75,
             1
-          ]
+          ],
+          "texture": 1
         }
       },
-      "type": "cube",
-      "uuid": "2dd8a7dc-3711-4077-ad59-90629f36dfb0",
+      "uuid": "5c113f1b-357a-5218-834e-6b083c49403f",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Input frame",
@@ -2442,69 +2411,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 2,
           "uv": [
             11,
             7,
             11.75,
             11.25
-          ]
+          ],
+          "texture": 1
         },
         "south": {
-          "texture": 2,
           "uv": [
             1,
             0,
             1.75,
             4.25
-          ]
+          ],
+          "texture": 1
         },
         "west": {
-          "texture": 2,
           "uv": [
             14,
             3,
             15,
             7.25
-          ]
+          ],
+          "texture": 1
         },
         "east": {
-          "texture": 2,
           "uv": [
             11,
             2,
             12,
             6.25
-          ]
+          ],
+          "texture": 1
         },
         "up": {
-          "texture": 4,
           "uv": [
             13,
             14,
             13.75,
             15
-          ]
+          ],
+          "texture": 5
         },
         "down": {
-          "texture": 2,
           "uv": [
             5,
             14,
             5.75,
             15
-          ]
+          ],
+          "texture": 1
         }
       },
-      "type": "cube",
-      "uuid": "6714827c-5c3e-4764-a4f5-5e667bcef396",
+      "uuid": "6802f507-d9df-5190-94cd-7e4f4b113f46",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Lens mount",
@@ -2520,69 +2488,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 2,
           "uv": [
             7,
             11,
             11.0,
             11.5
-          ]
+          ],
+          "texture": 1
         },
         "south": {
-          "texture": 2,
           "uv": [
             2,
             2,
             6.0,
             2.5
-          ]
+          ],
+          "texture": 1
         },
         "west": {
-          "texture": 2,
           "uv": [
             11,
             14,
             13.5,
             14.5
-          ]
+          ],
+          "texture": 1
         },
         "east": {
-          "texture": 2,
           "uv": [
             6,
             8,
             8.5,
             8.5
-          ]
+          ],
+          "texture": 1
         },
         "up": {
-          "texture": 2,
           "uv": [
             1,
             13,
             5.0,
             15.5
-          ]
+          ],
+          "texture": 1
         },
         "down": {
-          "texture": 2,
           "uv": [
             6,
             7,
             10.0,
             9.5
-          ]
+          ],
+          "texture": 1
         }
       },
-      "type": "cube",
-      "uuid": "acb2d5ae-cdaa-4135-8213-ec80c58c1588",
+      "uuid": "ec212f3d-6076-532e-94c0-e5e1af7fadb2",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Lens mount",
@@ -2598,69 +2565,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 2,
           "uv": [
             6,
             4,
             8.5,
             4.5
-          ]
+          ],
+          "texture": 1
         },
         "south": {
-          "texture": 2,
           "uv": [
             8,
             1,
             10.5,
             1.5
-          ]
+          ],
+          "texture": 1
         },
         "west": {
-          "texture": 2,
           "uv": [
             10,
             15,
             10.75,
             15.5
-          ]
+          ],
+          "texture": 1
         },
         "east": {
-          "texture": 2,
           "uv": [
             15,
             13,
             15.75,
             13.5
-          ]
+          ],
+          "texture": 1
         },
         "up": {
-          "texture": 2,
           "uv": [
             0,
             12,
             2.5,
             12.75
-          ]
+          ],
+          "texture": 1
         },
         "down": {
-          "texture": 2,
           "uv": [
             3,
             1,
             5.5,
             1.75
-          ]
+          ],
+          "texture": 1
         }
       },
-      "type": "cube",
-      "uuid": "07e96dd4-316d-4d00-8a18-dc341f13801d",
+      "uuid": "6ccaf228-84af-58e0-83bd-65cbcc9a9f51",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Lens mount",
@@ -2676,69 +2642,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 2,
           "uv": [
             9,
             7,
             11.5,
             7.5
-          ]
+          ],
+          "texture": 1
         },
         "south": {
-          "texture": 2,
           "uv": [
             7,
             3,
             9.5,
             3.5
-          ]
+          ],
+          "texture": 1
         },
         "west": {
-          "texture": 2,
           "uv": [
             7,
             4,
             7.75,
             4.5
-          ]
+          ],
+          "texture": 1
         },
         "east": {
-          "texture": 2,
           "uv": [
             7,
             9,
             7.75,
             9.5
-          ]
+          ],
+          "texture": 1
         },
         "up": {
-          "texture": 2,
           "uv": [
             8,
             13,
             10.5,
             13.75
-          ]
+          ],
+          "texture": 1
         },
         "down": {
-          "texture": 2,
           "uv": [
             5,
             4,
             7.5,
             4.75
-          ]
+          ],
+          "texture": 1
         }
       },
-      "type": "cube",
-      "uuid": "ad7b91ab-6106-488b-9e7d-cd63e97ff9eb",
+      "uuid": "69967eeb-c207-5f8a-9005-d814d52f46b3",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Lens mount",
@@ -2754,69 +2719,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 1,
           "uv": [
             10,
             11,
             13.0,
             11.125
-          ]
+          ],
+          "texture": 0
         },
         "south": {
-          "texture": 1,
           "uv": [
             4,
             1,
             7.0,
             1.125
-          ]
+          ],
+          "texture": 0
         },
         "west": {
-          "texture": 1,
           "uv": [
             3,
             4,
             5.0,
             4.125
-          ]
+          ],
+          "texture": 0
         },
         "east": {
-          "texture": 1,
           "uv": [
             14,
             12,
             16.0,
             12.125
-          ]
+          ],
+          "texture": 0
         },
         "up": {
-          "texture": 1,
           "uv": [
             12,
             13,
             15.0,
             15.0
-          ]
+          ],
+          "texture": 0
         },
         "down": {
-          "texture": 1,
           "uv": [
             5,
             2,
             8.0,
             4.0
-          ]
+          ],
+          "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "3e1902df-2f37-459d-9072-aae6e344d3d4",
+      "uuid": "d3375c87-70ed-5a90-a83d-7163a46f0282",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Lens mount",
@@ -2832,69 +2796,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 1,
           "uv": [
             0,
             14,
             2.0,
             14.125
-          ]
+          ],
+          "texture": 0
         },
         "south": {
-          "texture": 1,
           "uv": [
             4,
             4,
             6.0,
             4.125
-          ]
+          ],
+          "texture": 0
         },
         "west": {
-          "texture": 1,
           "uv": [
             6,
             0,
             6.5,
             0.125
-          ]
+          ],
+          "texture": 0
         },
         "east": {
-          "texture": 1,
           "uv": [
             12,
             10,
             12.5,
             10.125
-          ]
+          ],
+          "texture": 0
         },
         "up": {
-          "texture": 1,
           "uv": [
             1,
             7,
             3.0,
             7.5
-          ]
+          ],
+          "texture": 0
         },
         "down": {
-          "texture": 1,
           "uv": [
             10,
             7,
             12.0,
             7.5
-          ]
+          ],
+          "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "3a851e60-fa35-4271-9650-6c123aeb7b39",
+      "uuid": "ae3f484f-b661-513d-92ae-6d37111aa7c7",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     },
     {
       "name": "Lens mount",
@@ -2910,69 +2873,68 @@
       ],
       "faces": {
         "north": {
-          "texture": 1,
           "uv": [
             6,
             11,
             8.0,
             11.125
-          ]
+          ],
+          "texture": 0
         },
         "south": {
-          "texture": 1,
           "uv": [
             11,
             6,
             13.0,
             6.125
-          ]
+          ],
+          "texture": 0
         },
         "west": {
-          "texture": 1,
           "uv": [
             13,
             4,
             13.5,
             4.125
-          ]
+          ],
+          "texture": 0
         },
         "east": {
-          "texture": 1,
           "uv": [
             14,
             15,
             14.5,
             15.125
-          ]
+          ],
+          "texture": 0
         },
         "up": {
-          "texture": 1,
           "uv": [
             14,
             12,
             16.0,
             12.5
-          ]
+          ],
+          "texture": 0
         },
         "down": {
-          "texture": 1,
           "uv": [
             5,
             12,
             7.0,
             12.5
-          ]
+          ],
+          "texture": 0
         }
       },
-      "type": "cube",
-      "uuid": "f24fe27b-1e1c-4281-9b84-2912fc19a993",
+      "uuid": "e51fc09c-8c2b-57ee-9ff4-06755da32858",
       "origin": [
         8,
         4,
         8
       ],
-      "autouv": 0,
-      "box_uv": false
+      "type": "cube",
+      "autouv": 0
     }
   ],
   "outliner": [
@@ -2983,14 +2945,14 @@
         4,
         8
       ],
-      "uuid": "7500218a-c255-4eab-acfd-294b974e71cc",
+      "uuid": "ed211081-247b-5d44-ad84-e61e4a703c56",
       "children": [
-        "33283a59-75f3-460c-98a8-c05f745f43f8",
-        "875101ae-fab1-4499-aae9-7fca64dc2349",
-        "8fdfc4fe-4811-4e70-9bc2-bb454bb5204f",
-        "caf87be1-f9ad-4b47-b822-52aa4087776b",
-        "10cbde36-88c5-4234-b1ed-3c6700d146ef",
-        "39002e87-2c67-46da-b43a-80e7b55ec29d"
+        "a75cc16f-be0b-5e53-bcb7-0bdebc5fbcff",
+        "774f52d0-eb8d-53d0-b972-e8ddb8a30227",
+        "5e56cecb-2986-5ff3-bd2b-9555156cf27f",
+        "cd3ba061-0f22-5cc9-8824-f16d7657d32c",
+        "9881cdc3-da64-55d5-ba06-18b0b64bd1bc",
+        "317d0b1a-1774-5160-a080-a003bc6a9790"
       ],
       "isOpen": false
     },
@@ -3001,16 +2963,16 @@
         4,
         8
       ],
-      "uuid": "3822ac86-129a-4d74-8b30-706a2ef913f8",
+      "uuid": "ad823787-5a42-5de4-ac6e-51141b90563a",
       "children": [
-        "31ae33bd-d521-4755-8b8e-d8fffb256751",
-        "e0c9d0d2-4a42-46cd-a78d-56bd18fcf570",
-        "8932f71b-b351-4776-a42e-63532309c34b",
-        "105b866f-5ac7-43b5-9393-146492fbea4c",
-        "96a5e2c0-2713-4cd9-85f8-164030f85c90",
-        "ae50abc1-1441-4478-aa3d-a163411ad57f",
-        "ee2c3107-f22d-4fae-8ea7-a5a6c31dea68",
-        "f15d1ca0-c434-4b60-8c69-2efd223b1dee"
+        "16e6fe8a-a1df-53ed-b66b-997b491b0929",
+        "c3458e31-156c-5910-946a-3c440d8562ce",
+        "0d538f3d-497f-5eb4-8e40-c792f443116f",
+        "5bc8fd24-1f2e-540a-ba95-0d21ab279ca0",
+        "813fe1e7-1fdc-5c81-a279-6d563f0d9009",
+        "bbd595dd-f896-5b8b-9dd9-cac2814218b0",
+        "c8d38a6f-6d26-5a80-96a9-ff4cfaf8cf1d",
+        "b55f85fe-5a84-5d9d-9044-6ead1f509f9e"
       ],
       "isOpen": false
     },
@@ -3021,16 +2983,16 @@
         4,
         8
       ],
-      "uuid": "c59acd7e-fab5-4527-9c19-7f86bfdb7660",
+      "uuid": "41e6cbb6-06b5-5ff6-a093-92c4418cc1bd",
       "children": [
-        "c12508a7-eaad-4def-bd60-03df603b112d",
-        "92864df9-2190-442b-9c80-a102b5971523",
-        "488a1e38-3709-4efc-a75d-0a11b22d347e",
-        "4294bb5a-f258-4d85-a475-341449497ee4",
-        "a8859a36-bdbf-4ef2-8141-1eb31f1d907c",
-        "94d73652-9901-49c5-8f69-2b0af1745408",
-        "c56f650b-ec5a-4204-aae1-1dc09056a75c",
-        "9eafafa9-04b4-4032-920b-e7aa4dcc2b66"
+        "6adb9267-5575-55fb-980c-cba51c3e247f",
+        "f8cb2ce0-cb90-57f1-bb10-e2f5ca995385",
+        "0384d22f-07c7-5249-9865-d3ed5c01d92e",
+        "35e17eec-a3ec-5849-b208-c334259b9b5d",
+        "1345e1d9-f5bc-51d9-bb56-c5a48ba28016",
+        "e8d9f137-e6a5-501e-9b2b-722736eac0a9",
+        "51afd344-802a-5396-acf2-7bf525ddcb9b",
+        "ed5595c8-29c8-531d-9ab1-56fd2d84b6c3"
       ],
       "isOpen": false
     },
@@ -3041,16 +3003,16 @@
         4,
         8
       ],
-      "uuid": "555e3648-a89f-4c11-8a08-4394f58424d7",
+      "uuid": "86b13ba5-b9d8-59d3-8c61-8c0a1a642dc6",
       "children": [
-        "245e5130-f68b-4660-b436-debdce28c9da",
-        "f9c3f94b-45b1-459a-a758-aa7f1777af6c",
-        "f73522db-4a15-407a-9371-682a6b54e596",
-        "88f72cb6-1ac5-44ee-87cf-7468f25f835a",
-        "b067fdb4-8d39-41b7-8216-e25b318fd1cd",
-        "06e0ce4a-d58a-4fef-8a76-bf3a0944f335",
-        "34fdd980-eb29-44d5-9d9a-3d9519be7e0c",
-        "3e63f04e-82d5-44f6-8d41-56745db93144"
+        "d1cf9b30-6bf1-5790-8dab-102ed9074906",
+        "9ea48c7a-6c97-52bf-9242-45c34dd78621",
+        "7eb789f5-41d3-5816-83cd-32e0e1492a4e",
+        "64b9f985-4887-5f0b-b3d2-37ad243a51c3",
+        "657ae2f8-425c-5615-86d9-c3a5e389bab2",
+        "365c97d9-05fe-51b1-9ffb-839105abf210",
+        "6b995c1f-6566-5c55-9c52-e26c176c6ba5",
+        "883175e7-7c5a-5579-8d56-2c0af17be697"
       ],
       "isOpen": false
     },
@@ -3061,10 +3023,10 @@
         4,
         8
       ],
-      "uuid": "c565970e-c6bd-4c64-8fba-af55b568af02",
+      "uuid": "16e0dad5-eb32-53ff-a2bf-4ced15fd59f0",
       "children": [
-        "2dd8a7dc-3711-4077-ad59-90629f36dfb0",
-        "6714827c-5c3e-4764-a4f5-5e667bcef396"
+        "5c113f1b-357a-5218-834e-6b083c49403f",
+        "6802f507-d9df-5190-94cd-7e4f4b113f46"
       ],
       "isOpen": false
     },
@@ -3075,14 +3037,14 @@
         4,
         8
       ],
-      "uuid": "aa8b0851-2d88-4d67-8ac9-ecf41cb4e1e8",
+      "uuid": "a043ab90-4f11-5c6b-990a-e7678bd97142",
       "children": [
-        "acb2d5ae-cdaa-4135-8213-ec80c58c1588",
-        "07e96dd4-316d-4d00-8a18-dc341f13801d",
-        "ad7b91ab-6106-488b-9e7d-cd63e97ff9eb",
-        "3e1902df-2f37-459d-9072-aae6e344d3d4",
-        "3a851e60-fa35-4271-9650-6c123aeb7b39",
-        "f24fe27b-1e1c-4281-9b84-2912fc19a993"
+        "ec212f3d-6076-532e-94c0-e5e1af7fadb2",
+        "6ccaf228-84af-58e0-83bd-65cbcc9a9f51",
+        "69967eeb-c207-5f8a-9005-d814d52f46b3",
+        "d3375c87-70ed-5a90-a83d-7163a46f0282",
+        "ae3f484f-b661-513d-92ae-6d37111aa7c7",
+        "e51fc09c-8c2b-57ee-9ff4-06755da32858"
       ],
       "isOpen": false
     }
@@ -3090,20 +3052,6 @@
   "textures": [
     {
       "id": "0",
-      "name": "azure.png",
-      "folder": "block/optics",
-      "namespace": "luminancy",
-      "width": 16,
-      "height": 16,
-      "uv_width": 16,
-      "uv_height": 16,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqElEQVR42n1TwRGEQAhLN9eBbVwVV4gvm7AXX1fXOjyyk43EBzMuBAwBsO3XKPv9xzS+GVPMOVY/uiSCGPt8j7ZYGegokBZTkDNSFkgg9TlGv5F6dbD7J4OUUDS9QKcFVF0XTRMSE3R9pbcai6Pr1akyppMi64eIb8I5u1mAc+Uf0g50wsKXIy1M0gaepBNQwWIBB7genuyCxk1UPdKyLceUDujtxEujG3VayY9mOaNOAAAAAElFTkSuQmCC",
-      "uuid": "14287164-e207-4990-b2dd-35f1d9463395",
-      "mode": "bitmap",
-      "internal": true
-    },
-    {
-      "id": "1",
       "name": "black.png",
       "folder": "block/optics",
       "namespace": "luminancy",
@@ -3111,13 +3059,13 @@
       "height": 16,
       "uv_width": 16,
       "uv_height": 16,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAtElEQVR42nVSMQrDQAzTH7JmCu1UCHTrD/r/F6UooKAq8mB8cSydLB+ej8/BeO/fY11f55lZwe9l2f7OniGA5wbw8H7ow39MKrx+I+AIAvutCWCwV/3wm1KBjyJAjocsCpg3Nq+uEQjwEaZt5PlS0LbQiFjPrSBnch8mP5wQKS2B/sByMydBbqHNn8Z6hstzx5OkbYI1TG9gcj97kI1kldsNVAna023KZKgHmkypSBPTTPb9ADfmbfXb0VJkAAAAAElFTkSuQmCC",
-      "uuid": "421eda42-d0b3-4391-8bb6-60d6d50f5b80",
+      "uuid": "e019108d-8a33-5bff-926f-ddda74a140b5",
       "mode": "bitmap",
-      "internal": true
+      "internal": true,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAtElEQVR42nVSMQrDQAzTH7JmCu1UCHTrD/r/F6UooKAq8mB8cSydLB+ej8/BeO/fY11f55lZwe9l2f7OniGA5wbw8H7ow39MKrx+I+AIAvutCWCwV/3wm1KBjyJAjocsCpg3Nq+uEQjwEaZt5PlS0LbQiFjPrSBnch8mP5wQKS2B/sByMydBbqHNn8Z6hstzx5OkbYI1TG9gcj97kI1kldsNVAna023KZKgHmkypSBPTTPb9ADfmbfXb0VJkAAAAAElFTkSuQmCC"
     },
     {
-      "id": "2",
+      "id": "1",
       "name": "brass.png",
       "folder": "block/optics",
       "namespace": "luminancy",
@@ -3125,10 +3073,24 @@
       "height": 16,
       "uv_width": 16,
       "uv_height": 16,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAsUlEQVR42o1TsRGEMAzTLmzADl+wDDV70DHL7/Etm8Ald8opeptQ+HAcxZZsg+86X5mdx6dadKaPN2DavkzNeAe9dJ9JaNdvq/HyLeeCAwO8dBYuyYthBHbN9MkCzEgGqk+T8YEXQFQp6ks2CWT0o2qPYxw1q0hQed0UmI0PCHQJGmsMvDlP/Yj6BV8cB9PXQopvDBTkTXTanYTR5nmM+/K3idkCuW5lU6cQ/SAZq2gfbiy7gYb/DykJAAAAAElFTkSuQmCC",
-      "uuid": "f5e09e70-40f3-4758-8286-e2d10d18f07e",
+      "uuid": "300240d4-47ce-539a-ae6e-08c8f31b0744",
       "mode": "bitmap",
-      "internal": true
+      "internal": true,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAsUlEQVR42o1TsRGEMAzTLmzADl+wDDV70DHL7/Etm8Ald8opeptQ+HAcxZZsg+86X5mdx6dadKaPN2DavkzNeAe9dJ9JaNdvq/HyLeeCAwO8dBYuyYthBHbN9MkCzEgGqk+T8YEXQFQp6ks2CWT0o2qPYxw1q0hQed0UmI0PCHQJGmsMvDlP/Yj6BV8cB9PXQopvDBTkTXTanYTR5nmM+/K3idkCuW5lU6cQ/SAZq2gfbiy7gYb/DykJAAAAAElFTkSuQmCC"
+    },
+    {
+      "id": "2",
+      "name": "iron.png",
+      "folder": "block/optics",
+      "namespace": "luminancy",
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "uuid": "ae950c89-fbef-511c-9c03-1aab72549137",
+      "mode": "bitmap",
+      "internal": true,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAArElEQVR42oVSQQ6DMAzzk9gTOHCZtCvXneAbPJ0plTwZ45ZDVNVJXccJ5nk9K777cb4/2z9e09JO5hnEKl8nCDKhJKMcA09FxPijq4FL6ylJdY3AH2qhYunePKBZTlQ4g/dIoI77FJIybw+p/ySZGMdNDO6yK1D3VW0R3TwgmEapPijpzYNR3/oB3yD1qj8+eQSXl7awt+IXD1Jxyg33YDS+Hgl8RMmL3ppX/ABx4OQulZso4AAAAABJRU5ErkJggg=="
     },
     {
       "id": "3",
@@ -3139,13 +3101,27 @@
       "height": 16,
       "uv_width": 16,
       "uv_height": 16,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAsklEQVR42o1TyQ2AMAzLjoghePNgDvgzBiMwARMwCShIjlw3rXhELcRxnKM2L+uz7cfDJ8y/x2Eq/IoxB7CzBQaZEhoD4XQ7r7si4tP9HwECkYkDmYAzA+P/TBmzXiAoU2PaNL0je0ZcKGgF6x3yo4ka5ADuifpYUVGCjlNr1jKiBwoCkLPwjmhJls02a1qX4K+pyihBZ57tfKus2EQdT096tYmtReltZvWY2HiEmRomeQFge6mNedtNJgAAAABJRU5ErkJggg==",
-      "uuid": "5608b43e-240e-4cc6-b696-4bebda0a1943",
+      "uuid": "38787dbc-5a13-588e-9c08-d5fa7d1f7cf1",
       "mode": "bitmap",
-      "internal": true
+      "internal": true,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAsklEQVR42o1TyQ2AMAzLjoghePNgDvgzBiMwARMwCShIjlw3rXhELcRxnKM2L+uz7cfDJ8y/x2Eq/IoxB7CzBQaZEhoD4XQ7r7si4tP9HwECkYkDmYAzA+P/TBmzXiAoU2PaNL0je0ZcKGgF6x3yo4ka5ADuifpYUVGCjlNr1jKiBwoCkLPwjmhJls02a1qX4K+pyihBZ57tfKus2EQdT096tYmtReltZvWY2HiEmRomeQFge6mNedtNJgAAAABJRU5ErkJggg=="
     },
     {
       "id": "4",
+      "name": "splitter_input.png",
+      "folder": "block/optics",
+      "namespace": "luminancy",
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "uuid": "28077eba-c174-515d-aa91-4cf702cc2a7a",
+      "mode": "bitmap",
+      "internal": true,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAANUlEQVQoz2OcdPqhuCA3A9GAiXil9NLAwsDA8PL918HkJNL98O4jCR4YpH74+PnbIHMSyRoAi60LEiiuC+0AAAAASUVORK5CYII="
+    },
+    {
+      "id": "5",
       "name": "gold.png",
       "folder": "block/optics",
       "namespace": "luminancy",
@@ -3153,66 +3129,10 @@
       "height": 16,
       "uv_width": 16,
       "uv_height": 16,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAt0lEQVR42oVTwRECMQikILuwHL8W5cOnpdjE/a6DU2KWgb0NPpgwBJbsQmx7XA+3430PQyzHVczNThf7c/iv2yXi7rvlQoAaIyIxA0eDLzjuCkAOMFgpTgAwU1zVUxV/b2DgWACmDqdXrDTIl1kDPrO4VcTZcaXFCmwAqASexMofGgT/qfK/7qCAOpNK07zh80IFhQ6gE/X3gpnc/QF05nUvYyzINJVuL6xTWQqZPlsBYBpKRLULH3LVAOMBN6SuAAAAAElFTkSuQmCC",
-      "uuid": "172d0f1a-fe42-4186-877b-f550515d6c71",
+      "uuid": "9595cd06-9534-507a-9f0b-bcf1793e7d7d",
       "mode": "bitmap",
-      "internal": true
-    },
-    {
-      "id": "5",
-      "name": "ice.png",
-      "folder": "block/optics",
-      "namespace": "luminancy",
-      "width": 16,
-      "height": 16,
-      "uv_width": 16,
-      "uv_height": 16,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqUlEQVR42o1TwRGAMAjLdu7jAE7TBRzDMfTrEHh4Ry/lgvXR0wqEJCDW/bB23f2cZsbf4t2fOdcPvIATcnEAMhDHwcFZco4NAIr2sjULhpUMRKIfDvo962WfuoRMlbsFcOXRy0BpVnq9qwJDUFce5LvyA6prRZe1Sw++5ChpDogwqzJSjZAnNGWgFmmQwDtQ7TuPNefITVRmqUl1E/kf+EOdwVEVZWOrMT842SodU8moowAAAABJRU5ErkJggg==",
-      "uuid": "6ea720c6-b796-4599-b18e-bf84c0f911e2",
-      "mode": "bitmap",
-      "internal": true
-    },
-    {
-      "id": "6",
-      "name": "iron.png",
-      "folder": "block/optics",
-      "namespace": "luminancy",
-      "width": 16,
-      "height": 16,
-      "uv_width": 16,
-      "uv_height": 16,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAArElEQVR42oVSQQ6DMAzzk9gTOHCZtCvXneAbPJ0plTwZ45ZDVNVJXccJ5nk9K777cb4/2z9e09JO5hnEKl8nCDKhJKMcA09FxPijq4FL6ylJdY3AH2qhYunePKBZTlQ4g/dIoI77FJIybw+p/ySZGMdNDO6yK1D3VW0R3TwgmEapPijpzYNR3/oB3yD1qj8+eQSXl7awt+IXD1Jxyg33YDS+Hgl8RMmL3ppX/ABx4OQulZso4AAAAABJRU5ErkJggg==",
-      "uuid": "cb6a20f5-27af-4bdd-a85a-fdd805f486c2",
-      "mode": "bitmap",
-      "internal": true
-    },
-    {
-      "id": "7",
-      "name": "lilac.png",
-      "folder": "block/optics",
-      "namespace": "luminancy",
-      "width": 16,
-      "height": 16,
-      "uv_width": 16,
-      "uv_height": 16,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAs0lEQVR42n1TwRHDMAjThF2iI2SCjpEZ+s8WfWWJztCPczzkUxXhB+eABQgU47Wd4/l4j2P/jfrmWTH6NPrEl0GBKYH3tO9n/GGhSZ7AmJpiy+CAxCZhyAbeaZXAu0qcIxRl3YNe0u/2MUdYLTKpoIygEqpM7nuTW4HUIclaI2kD+JzKII3g6mAlG9mxgS6TMXSyUY309+mJbtaOlWOw6p4ekRdCeiiemAreGKhMDtQCzuACCVf91a3jMwwAAAAASUVORK5CYII=",
-      "uuid": "62f85d5f-1458-4b88-a6fc-d7e0c81a561f",
-      "mode": "bitmap",
-      "internal": true
-    },
-    {
-      "id": "8",
-      "name": "rose.png",
-      "folder": "block/optics",
-      "namespace": "luminancy",
-      "width": 16,
-      "height": 16,
-      "uv_width": 16,
-      "uv_height": 16,
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqklEQVR42n1SwQ0CMQzzbuzCPvfkzxrsgMQa/PkgFQXJyOezeURNqtSx3eB1fa6Jx/m2mPsdz8tpO9whPUgA6/7+hvZMDi0aC53s4NDHGs6AQH4PRdd86E49p7Nk306C0k0yVIIOQtPtZrk8RvUgmZeA4YZ5Y2JYvzHlaqLmrCuDf6A0MgJw65oPfPwzsWn1JWreHDzgzvteqH7dSKTJzY/Ui9bIVW4SWH8AwGZBETtmSMIAAAAASUVORK5CYII=",
-      "uuid": "c431fb88-ae9b-4d1d-97a7-fc87ba8581a8",
-      "mode": "bitmap",
-      "internal": true
+      "internal": true,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAt0lEQVR42oVTwRECMQikILuwHL8W5cOnpdjE/a6DU2KWgb0NPpgwBJbsQmx7XA+3430PQyzHVczNThf7c/iv2yXi7rvlQoAaIyIxA0eDLzjuCkAOMFgpTgAwU1zVUxV/b2DgWACmDqdXrDTIl1kDPrO4VcTZcaXFCmwAqASexMofGgT/qfK/7qCAOpNK07zh80IFhQ6gE/X3gpnc/QF05nUvYyzINJVuL6xTWQqZPlsBYBpKRLULH3LVAOMBN6SuAAAAAElFTkSuQmCC"
     }
   ]
 }

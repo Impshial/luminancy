@@ -15,10 +15,10 @@ public final class OpticRenderer implements BlockEntityRenderer<OpticDevice> {
     var mc=Minecraft.getInstance();
     var model=mc.getModelManager().getModel(Luminancy.id("block/"+d.model()));
     pose.pushPose();pose.translate(.5,0,.5);pose.mulPose(Axis.YP.rotationDegrees(-d.degrees()));pose.translate(-.5,0,-.5);
-    mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(),buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS)),
+    mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(),buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS)),
         d.getBlockState(),model,1,1,1,light,overlay);pose.popPose();
     for(var beam:d.beams())OpticalEffects.draw(beam,pose,buffers,Vec3.atLowerCornerOf(d.getBlockPos()),0,true);
-    if(d.kind()==Optics.Kind.SPECTRA_COLLECTOR)SpectraReservoirRenderer.crystal(d,partial,pose,buffers);
+    if(d.kind()==Optics.Kind.SPECTRA_COLLECTOR)SpectraReservoirRenderer.chamber(d,partial,pose,buffers);
   }
   @Override public int getViewDistance(){return 160;}
 }

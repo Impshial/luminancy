@@ -21,8 +21,9 @@ import net.minecraftforge.items.ItemStackHandler;
 
 public final class OpticDevice extends BlockEntity implements MenuProvider {
   boolean beingPacked;
-  private int heading, storedUnits;
-  private boolean northAtEnd, simulating;
+  private int selection, storedUnits;
+  private boolean simulating, powered, sampledPower;
+  private UUID operator;
   private Optics.Color storedColor;
   private List<BeamTrace.Segment> beams = List.of();
   public final ItemStackHandler parts = new ItemStackHandler(2) {
@@ -33,6 +34,9 @@ public final class OpticDevice extends BlockEntity implements MenuProvider {
       return lens != null && (kind() == Optics.Kind.RESONATOR && lens == Optics.Color.WHITE
           || kind() == Optics.Kind.SPLITTER && lens != Optics.Color.WHITE);
     }
+    @Override public void setStackInSlot(int slot, ItemStack stack) {
+      if (stack.isEmpty() || stack.getCount() == 1 && isItemValid(slot, stack)) super.setStackInSlot(slot, stack);
+    }
     @Override protected void onContentsChanged(int slot) { refresh(); }
   };
   public final FluidTank tank = new FluidTank(LuminaConfig.RESONATOR_CAPACITY.get(), f -> f.getFluid().isSame(Luminall.SOURCE.get())) {
@@ -42,8 +46,8 @@ public final class OpticDevice extends BlockEntity implements MenuProvider {
 
   public OpticDevice(BlockPos pos, BlockState state) { super(Optics.ENTITY.get(),pos,state); }
   public Optics.Kind kind() { return ((OpticBlock)getBlockState().getBlock()).kind; }
-  public int heading() { return heading; }
-  public float degrees() {return northAtEnd && heading==0?360:heading*(kind()==Optics.Kind.MIRROR?22.5f:45f);}
+  public int heading() { return selection % 8; }
+  public float degrees() {return selection*45;}
   public String angleText(){float angle=degrees();return (angle==(int)angle?Integer.toString((int)angle):Float.toString(angle))+"°";}
   public List<BeamTrace.Segment> beams(){return beams;}
   public SpectraContents contents(){return new SpectraContents(storedColor,storedUnits);}
@@ -54,7 +58,7 @@ public final class OpticDevice extends BlockEntity implements MenuProvider {
     String base = kind().id();
     var lens = Optics.lens(parts.getStackInSlot(0));
     return switch(kind()) {
-      case RESONATOR -> base+"_empty";
+      case RESONATOR -> base+(lens==Optics.Color.WHITE?"_lens":"_empty")+(tank.getFluidAmount()>0?"_filled":"");
       case SPLITTER -> lens == null ? base : base+"_"+lens.id();
       case SPECTRA_COLLECTOR -> base;
       case MIRROR -> base;
@@ -71,10 +75,33 @@ public final class OpticDevice extends BlockEntity implements MenuProvider {
   }
   public void rotate(int step) {
     if(ExtractionCycles.locked(level,worldPosition))return;
-    heading = Math.floorMod(heading+step,kind()==Optics.Kind.MIRROR?16:8);
-    northAtEnd = heading == 0 && step > 0;
+    int next = net.minecraft.util.Mth.clamp(selection + Integer.signum(step), 0, 8);
+    if (selection == next) return;
+    selection = next;
     refresh();
   }
+  static int readSelection(CompoundTag data, boolean mirror) {
+    if (data.contains("OpticSelection")) return net.minecraft.util.Mth.clamp(data.getInt("OpticSelection"), 0, 8);
+    int step = mirror && data.contains("MirrorStep")
+        ? (Math.floorMod(data.getInt("MirrorStep"), 16) + 1) / 2 : Math.floorMod(data.getInt("Heading"), 8);
+    return step == 0 && data.getBoolean("NorthAtEnd") ? 8 : step;
+  }
+  void authorize(ServerPlayer p, boolean placement) {
+    if ((placement || operator == null) && allowed(p)) {
+      operator = p.getUUID();
+      setChanged();
+    }
+  }
+  void checkPower() {
+    if (kind() != Optics.Kind.RESONATOR || !(level instanceof net.minecraft.server.level.ServerLevel server)) return;
+    boolean high = server.hasChunkAt(worldPosition) &&
+        (server.getBestNeighborSignal(worldPosition) == 15 || server.getBestNeighborSignal(worldPosition.below()) == 15);
+    boolean edge = sampledPower && high && !powered;
+    sampledPower = true;
+    powered = high;
+    if (edge && operator != null) ExtractionCycles.start(this, server, operator);
+  }
+
   void stopPreview(){simulating=false;beams=List.of();dirty();}
   public void toggle(){if(!ExtractionCycles.locked(level,worldPosition)){simulating=!simulating;refresh();}}
   private List<BeamTrace.Segment> preview(){
@@ -83,6 +110,7 @@ public final class OpticDevice extends BlockEntity implements MenuProvider {
   private void refresh(){if(level!=null&&!level.isClientSide&&kind()==Optics.Kind.RESONATOR)beams=preview();dirty();}
   private void dirty(){setChanged();if(level!=null&&!level.isClientSide)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),2);}
   public static void tick(Level level,BlockPos pos,BlockState state,OpticDevice device){
+    if (!device.sampledPower) device.checkPower();
     if(!device.simulating||level.getGameTime()%10!=0)return;var result=device.preview();
     if(!result.equals(device.beams)){device.beams=result;device.dirty();}
   }
@@ -100,13 +128,17 @@ public final class OpticDevice extends BlockEntity implements MenuProvider {
   @Override public Component getDisplayName() { return getBlockState().getBlock().getName(); }
   @Override public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) { return new OpticMenu(id,inv,this); }
   @Override protected void saveAdditional(CompoundTag n) {
-    super.saveAdditional(n); n.putInt("Heading",kind()==Optics.Kind.MIRROR?heading/2:heading); if(kind()==Optics.Kind.MIRROR)n.putInt("MirrorStep",heading); n.putBoolean("NorthAtEnd",northAtEnd);
+    super.saveAdditional(n);
+    n.putInt("OpticSelection", selection);
+    if (operator != null) n.putUUID("Operator", operator);
     n.putBoolean("Simulate",simulating); n.put("Parts",parts.serializeNBT()); n.put("Tank",tank.writeToNBT(new CompoundTag()));
     if (storedColor != null) n.putString("Spectra",storedColor.name());
     n.putInt("Units",storedUnits);
   }
   @Override public void load(CompoundTag n) {
-    super.load(n); heading = kind()==Optics.Kind.MIRROR ? Math.floorMod(n.contains("MirrorStep")?n.getInt("MirrorStep"):2*n.getInt("Heading"),16) : Math.floorMod(n.getInt("Heading"),8); northAtEnd = n.getBoolean("NorthAtEnd");
+    super.load(n);
+    selection = readSelection(n, kind() == Optics.Kind.MIRROR);
+    operator = n.hasUUID("Operator") ? n.getUUID("Operator") : null;
     simulating = n.getBoolean("Simulate"); if(n.contains("Parts")) parts.deserializeNBT(n.getCompound("Parts"));
     tank.readFromNBT(n.getCompound("Tank")); storedColor = null;
     storedColor=Optics.Color.stored(n.getString("Spectra"));
@@ -129,5 +161,5 @@ public final class OpticDevice extends BlockEntity implements MenuProvider {
     }return n;
   }
   @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
-  @Override public AABB getRenderBoundingBox(){AABB box=new AABB(worldPosition);for(var b:beams)box=box.minmax(new AABB(b.from(),b.to()));return box;}
+  @Override public AABB getRenderBoundingBox(){AABB box=new AABB(worldPosition);for(var b:beams)box=box.minmax(new AABB(b.from(),b.to()));return box.inflate(.18);}
 }

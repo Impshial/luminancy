@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.3.6 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.3.7 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -18,19 +18,19 @@ Luminancy 0.3.6 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 
 | Obsidian | Crying Obsidian | 400 |
 | Lumite Shard | Infused Lumite Shard | 50 |
 
-Right-click a corner with an empty hand to retrieve its item. An interrupted item keeps its charge when reinserted. A finished item can also be collected into a matching stack with room. Finished items consume no power. On the pedestal, Glowstone and Glowstone Dust fill with the infused texture from bottom to top as they charge.
+Right-click a corner with an empty hand to retrieve its item. Removing an unfinished item resets its charge. Wrench pickup returns an empty Infuser and drops its corner contents. Hoppers and pipes can insert unfinished inputs and extract completed products on any face. Automated inputs draw from authorized nearby Luminall supplies. A finished item can also be collected into a matching stack with room. Finished items consume no power. On the pedestal, Glowstone and Glowstone Dust fill with the infused texture from bottom to top as they charge.
 
 Craft four Infused Glowstone Dust in a 2 Ã— 2 square for one Infused Glowstone. Silk Touch recovers the block. Other tools yield infused dust, with Fortune capped at four. Craft four Crying Obsidian in a 2 Ã— 2 square for four Polished Crying Obsidian, or use a stonecutter for a one-to-one conversion. Mine the polished block with a diamond or netherite pickaxe. Crying Obsidian and Polished Crying Obsidian both emit zero block light.
 
 ## Extraction devices
 
-Craft an Iron Gear, then craft a Platform Socket with an iron nugget, an uncharged Lumite Shard and the gear down the center column. Use the socket, five polished deepslate, two gold nuggets and a Lumina Core to craft a round Platform. Right-click its top or socket with an optical device to mount it. Right-click a free top with an item to display one sample. Use an empty hand to retrieve it.
+Craft an Iron Gear, then craft a Platform Socket with an iron nugget, an uncharged Lumite Shard and the gear down the center column. Use the socket, five polished deepslate, two gold nuggets and a Lumina Core to craft a round Platform. Right-click its top or socket with an optical device to mount it. Right-click a free top with an item to display one Sample. Use an empty hand to retrieve it.
 
-Hold Shift and scroll over a mounted device to rotate it. Mirrors turn in 22.5° steps. Resonators, Splitters and Spectra Collectors turn in 45° steps. Shift-right-click with an empty hand to detach equipment. Use the Luminance Wand in Wrench mode to pack it with its parts and rotation.
+Hold Shift and scroll over a mounted device to rotate it. All four optics turn clockwise in 45-degree steps from 0 through 360. Scrolling stops at either endpoint. Legacy intermediate Mirror angles round clockwise and may need realignment. Shift-right-click with an empty hand to detach equipment. Use the Luminance Wand in Wrench mode to pack it with its parts and rotation.
 
-Install a White Focal Lens inside the Resonator. Craft it with eight uncharged Lumite Shards surrounding a glass pane. Supply Luminall by container or pipe. **Simulate** toggles a free white alignment guide four pixels above the tabletop. **Extract** spends 100 mB and one eligible sample. All branches run for 160 server ticks. Breaking the route cancels pending collection. The default Resonator capacity is 4,000 mB and its range is 48 cells.
+Install a White Focal Lens inside the Resonator. Craft it with eight uncharged Lumite Shards surrounding a glass pane. Supply Luminall by container or pipe. **Simulate** toggles a free white alignment guide four pixels above the tabletop. A rising strength-15 redstone signal at the Resonator or its supporting Platform spends 100 mB and one eligible Sample. Put a repeater at the receiver if a dust line arrives below 15. Release power before triggering again. The white top indicator shows the fitted lens. Purple chamber glass indicates that Luminall is present. All branches run for 160 server ticks. Breaking the route cancels pending collection. The default Resonator capacity is 4,000 mB and its range is 48 cells.
 
-A Mirror reflects from its silver face. A Splitter sends the strongest color left and the remaining colors right. An installed colored lens selects its matching color first. A pure beam always goes left. A Dampener absorbs the right output. A Spectra Collector accepts a pure beam matching its stored color or any pure beam when empty.
+A Mirror reflects from its silver face. A Splitter sends the strongest color left and the remaining colors right. A fitted colored lens sends only its matching color left, even for a pure beam. Every other color travels right. Craft each colored lens with one White Focal Lens and the matching dye (Purple Dye for Violet). A Dampener absorbs the right output. A Spectra Collector accepts a pure beam matching its stored color or any pure beam when empty.
 
 Right-click the Collector with a Reservoir to draw committed Spectra. A Collector holds at least 2,000 SU and a Reservoir holds 1,000 SU by default. Use an empty Transference Vial on a placed Reservoir to draw up to 100 SU. Use a filled vial to deposit into an empty or matching Reservoir. Inspect a placed container with an empty hand. Wrench pickup preserves stored SU.
 
@@ -69,9 +69,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.3.6.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.3.7.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.6`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.6`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.7`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.7`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

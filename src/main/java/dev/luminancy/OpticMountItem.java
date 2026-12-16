@@ -15,13 +15,16 @@ public final class OpticMountItem extends BlockItem {
     var slots=tag.getCompound("Parts").getList("Items",net.minecraft.nbt.Tag.TAG_COMPOUND);
     for(int i=0;i<slots.size();i++){
       var slot=slots.getCompound(i);if(slot.getInt("Slot")!=0)continue;
-      var color=Optics.lens(ItemStack.of(slot));return color==null?0:color.ordinal();
+      var color=Optics.lens(ItemStack.of(slot));return color==null?0:color==Optics.Color.WHITE?8:color.ordinal();
     }
     return 0;
   }
   @Override public int getMaxStackSize(ItemStack stack){
     var n=BlockItem.getBlockEntityData(stack);
     return n!=null&&n.getInt("Units")>0?1:super.getMaxStackSize(stack);
+  }
+  @Override protected net.minecraft.sounds.SoundEvent getPlaceSound(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player) {
+    return net.minecraft.sounds.SoundEvents.STONE_BUTTON_CLICK_ON;
   }
   @Override public InteractionResult useOn(UseOnContext c){
     var w=c.getLevel();var p=c.getClickedPos();
@@ -31,6 +34,11 @@ public final class OpticMountItem extends BlockItem {
         ||ExtractionCycles.locked(w,p))return InteractionResult.FAIL;
     if(c.getPlayer() instanceof ServerPlayer sp&&(!sp.canReach(p,0)||!sp.mayBuild()||!w.mayInteract(sp,p.above())
         ||!LuminaHooks.get().canProcess(sp.serverLevel(),p,sp.getUUID())))return InteractionResult.FAIL;
-    return place(BlockPlaceContext.at(new BlockPlaceContext(c),p.above(),Direction.UP));
+    if(w.isClientSide)return InteractionResult.SUCCESS;
+    // No predicted placement. Vanilla sends the mechanical placement sound to observers.
+    var result = place(BlockPlaceContext.at(new BlockPlaceContext(c),p.above(),Direction.UP));
+    if (result.consumesAction() && c.getPlayer() instanceof ServerPlayer player)
+      player.playNotifySound(net.minecraft.sounds.SoundEvents.STONE_BUTTON_CLICK_ON, net.minecraft.sounds.SoundSource.BLOCKS, 1f, .8f);
+    return result;
   }
 }

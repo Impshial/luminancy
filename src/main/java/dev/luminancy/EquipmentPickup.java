@@ -47,10 +47,10 @@ final class EquipmentPickup {
         if (!(entity instanceof Infuser infuser)) return fail(player, "contents");
         for (int i = 0; i < infuser.shards.length; i++) {
           if (!infuser.shards[i].isEmpty() && !player.hasPermissions(2)
-              && !InfuserBlock.ownsDonor(player, infuser.donors[i])) return fail(player, "donor");
+              && !InfuserBlock.ownsDonor(player, infuser.authority(i))) return fail(player, "donor");
         }
       } else if (!(entity instanceof LuminallTankBlockEntity) && !(entity instanceof OpticDevice) && !(entity instanceof SpectraReservoirBlockEntity)) return fail(player, "contents");
-      BlockItem.setBlockEntityData(packed, entity.getType(), entity.saveWithoutMetadata());
+      if (!(entity instanceof Infuser)) BlockItem.setBlockEntityData(packed, entity.getType(), entity.saveWithoutMetadata());
     }
 
     // Reserve a destination before removing the equipment. A failed item spawn leaves it intact.
@@ -69,7 +69,21 @@ final class EquipmentPickup {
 
     if (entity instanceof LuminallTankBlockEntity luminallTank) luminallTank.beingPacked = true;
     if (entity instanceof OpticDevice optic) optic.beingPacked = true;
-    if (entity instanceof Infuser infuser) infuser.beingPacked = true;
+    var cornerDrops = new java.util.ArrayList<ItemEntity>();
+    if (entity instanceof Infuser infuser) {
+      for (var stack : infuser.shards) {
+        if (stack.isEmpty()) continue;
+        var item = new ItemEntity(level,pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5,PedestalInfusion.departing(stack));
+        item.setDefaultPickUpDelay();
+        if (!level.addFreshEntity(item)) {
+          cornerDrops.forEach(ItemEntity::discard);
+          if (drop != null) drop.discard(); else inventory.setItem(slot,previous);
+          return fail(player,"destination");
+        }
+        cornerDrops.add(item);
+      }
+      infuser.beingPacked = true;
+    }
     boolean removed = false;
     try {
       removed = level.getBlockState(pos) == state && level.getBlockEntity(pos) == entity
@@ -79,6 +93,7 @@ final class EquipmentPickup {
       if (entity instanceof OpticDevice optic) optic.beingPacked = false;
       if (entity instanceof Infuser infuser) infuser.beingPacked = false;
       if (!removed) {
+        cornerDrops.forEach(ItemEntity::discard);
         if (drop != null) drop.discard();
         else inventory.setItem(slot, previous);
       }

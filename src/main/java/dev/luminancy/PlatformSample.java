@@ -20,6 +20,7 @@ public final class PlatformSample extends BlockEntity {
   private void sync(){setChanged();if(level!=null&&!level.isClientSide)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),2);}
   static InteractionResult use(Level w,BlockPos p,Player player,InteractionHand hand,BlockHitResult hit){
     var held=player.getItemInHand(hand);
+    if(hand==InteractionHand.MAIN_HAND && held.isEmpty() && player.getOffhandItem().getItem() instanceof OpticMountItem)return InteractionResult.PASS;
     if(held.getItem() instanceof OpticMountItem||player.isShiftKeyDown()||LuminaHooks.get().packingTool(held))return InteractionResult.PASS;
     if(!(w.getBlockEntity(p) instanceof PlatformSample s)||!w.isEmptyBlock(p.above())||!top(p,hit))return InteractionResult.PASS;
     if(w.isClientSide)return InteractionResult.SUCCESS;
@@ -32,7 +33,7 @@ public final class PlatformSample extends BlockEntity {
     return InteractionResult.FAIL;
   }
   static boolean top(BlockPos p,BlockHitResult hit){
-    var v=hit.getLocation();return hit.getDirection()==Direction.UP||v.y>=p.getY()+.75&&
+    var v=hit.getLocation();return hit.getDirection()==Direction.UP || v.y>=p.getY()+.875 || v.y>=p.getY()+.75&&
       Math.abs(v.x-p.getX()-.5)<=.064&&Math.abs(v.z-p.getZ()-.5)<=.064;
   }
   @Override protected void saveAdditional(CompoundTag n){super.saveAdditional(n);if(!stack.isEmpty())n.put("Sample",stack.save(new CompoundTag()));}

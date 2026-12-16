@@ -28,6 +28,13 @@ public final class InfuserBlock extends BaseEntityBlock {
   }
 
   @Override
+  public void setPlacedBy(Level w, BlockPos pos, BlockState state, net.minecraft.world.entity.LivingEntity entity, ItemStack stack) {
+    super.setPlacedBy(w,pos,state,entity,stack);
+    if (entity instanceof net.minecraft.server.level.ServerPlayer p && w.getBlockEntity(pos) instanceof Infuser infuser)
+      infuser.authorize(p,true);
+  }
+
+  @Override
   public RenderShape getRenderShape(BlockState s) {
     return RenderShape.MODEL;
   }
@@ -88,19 +95,18 @@ public final class InfuserBlock extends BaseEntityBlock {
           ? InteractionResult.CONSUME : InteractionResult.PASS;
     if (p.isSpectator() || !p.mayBuild() || !l.mayInteract(p, pos)) return InteractionResult.FAIL;
     if (l.isClientSide) return InteractionResult.SUCCESS;
+    if (!(p instanceof net.minecraft.server.level.ServerPlayer player) || !LuminaHooks.get().canProcess(player.serverLevel(),pos,p.getUUID())) return InteractionResult.FAIL;
+    infuser.authorize(player,false);
     if (infuser.shards[corner].isEmpty()) {
       if (collecting) return InteractionResult.CONSUME;
       if (infuser.place(corner, held, p.getUUID())) held.shrink(1);
     } else if (collecting) {
-      if (!ownsDonor(p, infuser.donors[corner]) && !p.hasPermissions(2)) {
+      if (!ownsDonor(p, infuser.authority(corner)) && !p.hasPermissions(2)) {
         p.displayClientMessage(Component.translatable("message.luminancy.infuser.owner"), true);
         return InteractionResult.CONSUME;
       }
-      if (!takeIntoHand(p, hand, infuser.shards[corner])) return InteractionResult.CONSUME;
-      infuser.shards[corner] = ItemStack.EMPTY;
-      infuser.donors[corner] = null;
-      infuser.transferring[corner] = false;
-      infuser.changed();
+      if (!takeIntoHand(p, hand, PedestalInfusion.departing(infuser.shards[corner]))) return InteractionResult.CONSUME;
+      infuser.clearCorner(corner);
       retrievalSound(l, pos);
     } else p.displayClientMessage(Component.literal("That corner is occupied"), true);
     return InteractionResult.CONSUME;
@@ -147,7 +153,7 @@ public final class InfuserBlock extends BaseEntityBlock {
     if (!old.is(next.getBlock()) && l.getBlockEntity(p) instanceof Infuser s && !s.beingPacked) {
       if (!l.isClientSide) {
         for (int i = 0; i < 4; i++) {
-          ItemStack stack = s.shards[i];
+          ItemStack stack = PedestalInfusion.departing(s.shards[i]);
           s.shards[i] = ItemStack.EMPTY;
           s.transferring[i] = false;
           Containers.dropItemStack(l, p.getX() + .5, p.getY() + .5, p.getZ() + .5, stack);
