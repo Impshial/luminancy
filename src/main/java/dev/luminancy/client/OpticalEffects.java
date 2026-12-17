@@ -247,7 +247,7 @@ public final class OpticalEffects {
   record Strand(double angle, double motion, double radius, boolean single, Ring entryRing) {
     private static Strand pattern(BeamLeg leg,Optics.Color color,Ring entry){
       var colors=leg.colors();long seed=leg.seed();
-      return new Strand(colors.indexOf(color)*2*Math.PI/colors.size()+Math.floorMod(seed,997)*.013,
+      return new Strand(leg.lanes().indexOf(color)*2*Math.PI/leg.lanes().size()+Math.floorMod(seed,997)*.013,
           color.ordinal()*4.19+Math.floorMod(seed,431)*.041,
           colors.size()==1?leg.ray().radius():.061/Math.sqrt(colors.size()),colors.size()==1,entry);
     }
@@ -294,13 +294,12 @@ public final class OpticalEffects {
       var entry=strand.entryRing;
       double span=Math.min(.8,leg.length()*.8);
       if(entry!=null && local<span){
-        // Carry the full incoming cross-section through the prism before the branch takes its own twist.
+        // Keep the incoming lane at the joint. Width and ring orientation belong to the output.
         double hold=span*.375;
         double t=Mth.clamp((local-hold)/(span-hold),0,1);
         t=t*t*(3-2*t);
-        center=start.add(leg.axis().scale(local)).add(entry.center).lerp(center,t);
-        side=entry.side.lerp(side,t);
-        radius=Mth.lerp(t,entry.radius,radius);
+        if(strand.single)center=start.add(leg.axis().scale(local)).add(entry.center).lerp(center,t);
+        else center=strand.center(start,leg,entry.side.lerp(side,t),local,time);
         double phase=entry.u-u;
         u+=(phase-Math.floor(phase+.5))*(1-t);
         sin=Mth.lerp(t,entry.sinRoll,sin);

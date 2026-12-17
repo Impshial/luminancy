@@ -44,9 +44,15 @@ public final class LightingChecks {
     var lit=new LightField(0,room()).solve(List.of(orange));
     int cast=lit.tint()[CENTER],share=cast>>>24;
     require(share==255&&(cast>>16&255)==0&&(cast&255)>(cast>>8&255),"Orange beam cast lost its hue");
+    var previousOrange=new LightSources.Moving(orange.start(),orange.end(),0xff5207,orange.range(),15,true);
+    var previousCast=new LightField(0,room()).solve(List.of(previousOrange));
+    require(lit.moving()[CENTER]==previousCast.moving()[CENTER],"Surface tint changed the beam light level");
     for(int sky:List.of(0,240)){
       float f=LightField.tintFactor(.62f,lit.moving()[CENTER],sky,share);
-      require(1-(cast&255)*f<.25 && 1-(cast>>8&255)*f>.30,"Weak orange surface tint in sky light "+sky);
+      for(int shift:List.of(0,8,16)){
+        float before=(previousCast.tint()[CENTER]>>shift&255)*f, after=(cast>>shift&255)*f;
+        require(Math.abs(after-before*.4f)<.006f,"Spectra color splash at sky light "+sky);
+      }
     }
     require(LightField.tintFactor(0,240,0,share)==0&&lit.moving()[CENTER+6]==0,"Tint control or beam range");
     require(new LightField(0,wall).solve(List.of(orange)).tint()[CENTER+1]==0,"Spectra tint crossed a solid wall");

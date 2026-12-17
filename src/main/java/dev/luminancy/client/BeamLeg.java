@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Connected legs share texture phase and a cross-section at each optical device. */
 record BeamLeg(Segment ray, Vec3 axis, Vec3 side, double length, long seed, double offset,
-               boolean reversed, Vec3 entry, Vec3 exit, End end, List<Color> colors, BeamLeg splitFrom) {
+               boolean reversed, Vec3 entry, Vec3 exit, End end, List<Color> colors, List<Color> lanes, BeamLeg splitFrom) {
   enum End { OPEN, SAMPLE, COLLECTOR }
 
   static List<BeamLeg> path(BeamState state) {
@@ -54,7 +54,8 @@ record BeamLeg(Segment ray, Vec3 axis, Vec3 side, double length, long seed, doub
       else if (gain != null && ray.mix().size() == 1 && ray.mix().containsKey(gain.color())) end = End.COLLECTOR;
       double length = delta.length();
       var colors = ray.mix().isEmpty() ? List.of(Color.WHITE) : ray.mix().keySet().stream().sorted().toList();
-      var leg = new BeamLeg(ray, axis, side, length, seed, offset, reversed, entry, exit, end, colors,
+      var lanes = parent == null ? colors : parent.lanes;
+      var leg = new BeamLeg(ray, axis, side, length, seed, offset, reversed, entry, exit, end, colors, lanes,
           parent != null && !parent.ray.reflected() ? parent : null);
       legs.add(leg);
       ancestors.push(leg);
@@ -68,7 +69,8 @@ record BeamLeg(Segment ray, Vec3 axis, Vec3 side, double length, long seed, doub
 
   Vec3 basis(double distance) {
     double span = Math.min(.4, length * .5);
-    if (entry != null && distance < span) return entry.lerp(side, distance / span);
+    // A splitter starts a new tube perpendicular to its own outgoing axis.
+    if (entry != null && splitFrom == null && distance < span) return entry.lerp(side, distance / span);
     if (exit != null && length - distance < span) return exit.lerp(side, (length - distance) / span);
     return side;
   }

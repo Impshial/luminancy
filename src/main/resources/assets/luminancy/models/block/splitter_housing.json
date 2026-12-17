@@ -11,6 +11,7 @@
     "edge": "luminancy:block/optics/edge",
     "gold": "luminancy:block/optics/gold",
     "iron": "luminancy:block/optics/iron",
+    "splitter_mark": "luminancy:block/optics/splitter_mark",
     "particle": "luminancy:block/optics/iron"
   }
 }

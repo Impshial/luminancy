@@ -9,6 +9,7 @@ import java.util.Map;
 public final class LightSources {
   // The vanilla block lightmap is amber, so the filter needs a blue-heavy violet.
   public static final int VIOLET=0x4408ff, LAVENDER=0xbd8bfd, WHITE=0xffffff;
+  private static final float BEAM_SURFACE_TINT = .40f;
   private static final Map<Block,Integer> VANILLA=Map.ofEntries(
       Map.entry(Blocks.TORCH,0xffb760), Map.entry(Blocks.WALL_TORCH,0xffb760), Map.entry(Blocks.LANTERN,0xffb760),
       Map.entry(Blocks.SOUL_TORCH,0x53e7ff), Map.entry(Blocks.SOUL_WALL_TORCH,0x53e7ff), Map.entry(Blocks.SOUL_LANTERN,0x53e7ff),
@@ -31,8 +32,11 @@ public final class LightSources {
     public static Moving point(Vec3 at,int rgb,double radius,double level){return new Moving(at,at,rgb,radius,level);}
     public static Moving beam(Vec3 start,Vec3 end,int rgb,double radius){
       int r=rgb>>16,g=rgb>>8&255,b=rgb&255;
-      int tint=(r*r/255)<<16 | (g*g/255)<<8 | b*b/255;
+      int tint=beamChannel(r)<<16 | beamChannel(g)<<8 | beamChannel(b);
       return new Moving(start,end,tint,radius,15,rgb!=WHITE);
+    }
+    private static int beamChannel(int channel){
+      return 255-Math.round((255-channel*channel/255)*BEAM_SURFACE_TINT);
     }
     double distance(double x,double y,double z) {
       double dx=end.x-start.x,dy=end.y-start.y,dz=end.z-start.z,len=dx*dx+dy*dy+dz*dz;

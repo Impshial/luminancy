@@ -117,8 +117,18 @@ public final class OpticVisualChecks {
           var before=OpticalEffects.Ring.at(OpticalEffects.Strand.at(in,color,time),in.ray().from(),in,in.length(),time);
           var after=OpticalEffects.Ring.at(OpticalEffects.Strand.at(out,color,time),out.ray().from(),out,0,time);
           near(before.center().distanceTo(after.center()),0);
-          near(before.radius(),after.radius());
-          near(before.side().distanceTo(after.side()),0);
+          if(out.splitFrom()==null){
+            near(before.radius(),after.radius());
+            near(before.side().distanceTo(after.side()),0);
+          }else{
+            var strand=OpticalEffects.Strand.at(out,color,time);
+            double width=out.colors().size()==1?out.ray().radius():.061/Math.sqrt(out.colors().size());
+            for(double distance:new double[]{0,.08,.25,.4,.75,1}){
+              var ring=OpticalEffects.Ring.at(strand,out.ray().from(),out,distance,time);
+              near(width,ring.radius());
+              near(1,ring.side().dot(out.side()));
+            }
+          }
           if(before.radius()<.02||before.center().distanceTo(in.ray().to())<.015)
             throw new AssertionError("Strand collapsed at device: "+color);
         }
