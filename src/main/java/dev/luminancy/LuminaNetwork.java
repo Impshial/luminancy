@@ -10,7 +10,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      Luminancy.id("main"), () -> "5", "5"::equals, "5"::equals);
+      Luminancy.id("main"), () -> "6", "6"::equals, "6"::equals);
 
   private record BalanceUpdate(int points, int thirds) {}
   private record Pickup(int orb, int player) {}
@@ -23,7 +23,32 @@ public final class LuminaNetwork {
     CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), view);
   }
 
+  private record OpenLibrum() {}
+
+  public static void requestLibrum() { CHANNEL.sendToServer(new OpenLibrum()); }
+
+  static void openLibrum(ServerPlayer player) {
+    var target = PacketDistributor.PLAYER.with(() -> player);
+    LibrumSnapshot.send(Librum.catalog(player), packet -> CHANNEL.send(target, packet));
+  }
+
   static void init() {
+    CHANNEL.registerMessage(7, OpenLibrum.class, (request, buffer) -> {}, buffer -> new OpenLibrum(), (request, context) -> {
+      var ctx = context.get();
+      var player = ctx.getSender();
+      ctx.enqueueWork(() -> {
+        if (player == null || !player.isAlive() || player.containerMenu != player.inventoryMenu) return;
+        if (Librum.unlocked(player)) openLibrum(player);
+        else player.displayClientMessage(net.minecraft.network.chat.Component.translatable("luminancy.librum.locked"), true);
+      });
+      ctx.setPacketHandled(true);
+    }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    CHANNEL.registerMessage(8, LibrumSnapshot.class, LibrumSnapshot::write, LibrumSnapshot::read, (packet, context) -> {
+      var ctx = context.get();
+      ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+          () -> () -> dev.luminancy.client.LibrumClient.receive(packet)));
+      ctx.setPacketHandled(true);
+    }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     CHANNEL.registerMessage(6, OculusScan.View.class, OculusScan.View::write, OculusScan.View::read, (view,context)->{
       var ctx=context.get();
       ctx.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->dev.luminancy.client.OculusView.receive(view)));

@@ -7,6 +7,83 @@ import net.minecraft.world.phys.Vec3;
 import static dev.luminancy.Optics.Color.*;
 
 public final class OpticalChecks {
+  private static java.awt.image.BufferedImage sprite(String name) {
+    try (var in=OpticalChecks.class.getResourceAsStream("/assets/luminancy/textures/"+name+".png")) {
+      check(in!=null,"missing "+name);
+      return javax.imageio.ImageIO.read(in);
+    } catch (java.io.IOException ex) {
+      throw new AssertionError(name,ex);
+    }
+  }
+
+  private static void checkOculusArt() {
+    for (String path : List.of("gui/oculus", "item/oculus", "item/oculus_lens")) {
+      var frame=sprite(path);
+      var glass=sprite(path+"_glass");
+      int tint=0;
+      for(int y=0;y<glass.getHeight();y++) for(int x=0;x<glass.getWidth();x++) {
+        int pixel=glass.getRGB(x,y);
+        if ((pixel>>>24)==0) continue;
+        if (tint==0) tint=pixel;
+        check(pixel==tint && (frame.getRGB(x,y)>>>24)==0,"flat unobstructed glass in "+path);
+      }
+      check((tint>>>24)>0 && (tint>>>24)<128,"translucent glass in "+path);
+    }
+    var gems=sprite("gui/oculus_gems");
+    check(gems.getWidth()==128 && gems.getHeight()==32 && LibrumCatalog.COLORS.size()==7,"seven gem slots");
+    for(int i=0;i<7;i++){
+      var color=LibrumCatalog.COLORS.get(i);
+      int x=i*16;
+      check((gems.getRGB(x,0)>>>24)==0 && (gems.getRGB(x,16)>>>24)==0,"cut gem corners");
+      check((gems.getRGB(x+2,24)&0xffffff)==color.rgb,"gem matches "+color.id());
+      int dim=gems.getRGB(x+2,8);
+      for (int shift : new int[]{0,8,16})
+        check(((dim>>shift)&255)<((color.rgb>>shift)&255),"dim inactive gem");
+    }
+  }
+
+  private static void checkCatalog(net.minecraft.nbt.CompoundTag entries) {
+    entries.putBoolean("crafted", true);
+    entries.putString("item/example:invalid", "metadata");
+    entries.put("item/invalid:bad path", new net.minecraft.nbt.CompoundTag());
+    Librum.discover(entries, "block/example:removed", Map.of(BLUE, 900));
+    var saved = entries.copy();
+    var visible = LibrumCatalog.read(entries);
+    check(visible.size() == 3 && entries.equals(saved), "read only valid discovery keys without changing old records");
+    var diamond = visible.stream().filter(row -> row.key().endsWith(":diamond")).findFirst().orElseThrow();
+    check(visible.stream().anyMatch(row -> row.key().endsWith(":empty") && row.mask()==0), "empty profile row");
+    check(diamond.cell(CYAN).equals("?") && diamond.cell(BLUE).isEmpty() && diamond.cell(VIOLET).equals("?"),
+        "presence-only Oculus values and column mapping");
+    var complete = Map.of(RED, 40, CYAN, 50, VIOLET, 10);
+    var partial = Map.of(RED, 40, VIOLET, 10);
+    for (var color : LibrumCatalog.COLORS) {
+      check(diamond.cell(color, partial).equals(diamond.has(color) ? "?" : ""), "partial analysis conceals all amounts");
+      check(diamond.cell(color, complete).equals(diamond.has(color) ? complete.get(color).toString() : ""), "complete analysis");
+    }
+    var rows = new java.util.ArrayList<LibrumCatalog.Discovery>();
+    for (int i=0; i<301; i++) rows.add(new LibrumCatalog.Discovery("item/example:entry_" + i, i%2==0 ? 2 : 4));
+    for (int count : new int[]{0,1,12,13,24,25}) {
+      var list = rows.subList(0,count);
+      check(LibrumCatalog.lastPage(count,24)==(count>24 ? 1 : 0), "spread arrows");
+      check(LibrumCatalog.page(list,0,24).equals(list.subList(0,Math.min(count,24))), "first spread");
+      check(LibrumCatalog.page(list,9,24).equals(list.subList(count>24 ? 24 : 0,count)), "clamp last spread");
+    }
+    var filtered = LibrumCatalog.browse(rows, LibrumCatalog.Discovery::key, row -> row, "ENTRY_29", RED, true);
+    check(filtered.size()==5 && filtered.get(0).key().endsWith("298"), "filter and sort across spreads");
+    var chunks = new java.util.ArrayList<LibrumSnapshot>();
+    LibrumSnapshot.send(rows, chunks::add);
+    check(chunks.size()==3 && chunks.get(2).last() && chunks.get(2).offset()==256, "bounded journal batches");
+    check(chunks.stream().flatMap(batch -> batch.rows().stream()).toList().equals(rows), "complete journal");
+    var buffer = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+    try {
+      LibrumSnapshot.send(List.of(diamond), packet -> packet.write(buffer));
+      buffer.readUUID();
+      check(buffer.readVarInt()==0 && buffer.readBoolean() && buffer.readVarInt()==1, "snapshot header");
+      check(buffer.readUtf().equals(diamond.key()) && buffer.readUnsignedByte()==diamond.mask() && !buffer.isReadable(),
+          "journal wire format contains only key and presence mask");
+    } finally { buffer.release(); }
+  }
+
   public static void run(){
     interference();
     var librum = new net.minecraft.nbt.CompoundTag();
@@ -17,6 +94,8 @@ public final class OpticalChecks {
     var originalEntry = librum.copy();
     check(Librum.discover(librum, material, Map.of(BLUE, 1)) == discovered && librum.equals(originalEntry), "recall preserves prior research");
     check(Librum.discover(librum, "item/example:empty", Map.of()) == 0, "empty profile is a discovery");
+    checkCatalog(librum);
+    checkOculusArt();
     var saved=new net.minecraft.nbt.CompoundTag();
     saved.putString("Spectra","Indigo");saved.putInt("Units",128);
     var contents=SpectraContents.read(saved);

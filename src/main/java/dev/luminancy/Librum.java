@@ -6,12 +6,25 @@ import net.minecraft.world.entity.player.Player;
 /** The player's persistent Forge compound is saved to disk and copied across respawns. */
 final class Librum {
   private static final String KEY = "luminancy:librum";
+  private static final String CRAFTED = "luminancy:crafted_librum";
 
-  private static CompoundTag entries(Player player, boolean create) {
+  private static CompoundTag persisted(Player player, boolean create) {
     var root = player.getPersistentData();
     if (create && !root.contains(Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND))
       root.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
-    var persistent = root.getCompound(Player.PERSISTED_NBT_TAG);
+    return root.getCompound(Player.PERSISTED_NBT_TAG);
+  }
+
+  static boolean unlocked(Player player) { return persisted(player, false).getBoolean(CRAFTED); }
+
+  static void unlock(Player player) { persisted(player, true).putBoolean(CRAFTED, true); }
+
+  static java.util.List<LibrumCatalog.Discovery> catalog(Player player) {
+    return LibrumCatalog.read(entries(player, false));
+  }
+
+  private static CompoundTag entries(Player player, boolean create) {
+    var persistent = persisted(player, create);
     if (create && !persistent.contains(KEY, Tag.TAG_COMPOUND)) persistent.put(KEY, new CompoundTag());
     return persistent.getCompound(KEY);
   }

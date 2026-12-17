@@ -1,6 +1,10 @@
 {
   "parent": "minecraft:item/handheld",
+  "loader": "forge:item_layers",
+  "render_types": { "minecraft:translucent": [1] },
+  "render_types_fast": { "minecraft:translucent": [1] },
   "textures": {
-    "layer0": "luminancy:item/oculus"
+    "layer0": "luminancy:item/oculus",
+    "layer1": "luminancy:item/oculus_glass"
   }
 }

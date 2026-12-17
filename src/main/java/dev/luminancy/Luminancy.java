@@ -57,6 +57,7 @@ public final class Luminancy {
           "infuser", () -> BlockEntityType.Builder.of(Infuser::new, INFUSER.get()).build(null));
   public static final RegistryObject<Item> OCULUS_LENS = ITEMS.register("oculus_lens", () -> new Item(new Item.Properties()));
   public static final RegistryObject<OculusItem> OCULUS = ITEMS.register("oculus", OculusItem::new);
+  public static final RegistryObject<LibrumItem> LIBRUM = ITEMS.register("librum", LibrumItem::new);
   public static final RegistryObject<OculusRecipe.Serializer> OCULUS_RECIPE = SERIALIZERS.register("oculus", OculusRecipe.Serializer::new);
   public static final RegistryObject<Item> EMPTY_CORE =
       ITEMS.register("empty_core", () -> new Item(new Item.Properties()));

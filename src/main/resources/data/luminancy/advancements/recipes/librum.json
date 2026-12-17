@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_core": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["luminancy:lumina_core"] }] }
+    }
+  },
+  "rewards": { "recipes": ["luminancy:librum"] }
+}
