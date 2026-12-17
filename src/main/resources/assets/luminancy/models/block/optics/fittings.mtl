@@ -1,0 +1,39 @@
+newmtl black
+Kd 1 1 1
+map_Kd #black
+
+newmtl brass
+Kd 1 1 1
+map_Kd #brass
+
+newmtl bronze
+Kd 1 1 1
+map_Kd #bronze
+
+newmtl edge
+Kd 1 1 1
+map_Kd #edge
+
+newmtl glass
+Kd 1 1 1
+map_Kd #glass
+
+newmtl gold
+Kd 1 1 1
+map_Kd #gold
+
+newmtl ice
+Kd 1 1 1
+map_Kd #ice
+
+newmtl iron
+Kd 1 1 1
+map_Kd #iron
+
+newmtl lens
+Kd 1 1 1
+map_Kd #lens
+
+newmtl silver
+Kd 1 1 1
+map_Kd #silver

@@ -1,38 +1,12 @@
 {
+  "parent": "minecraft:block/block",
+  "loader": "forge:obj",
+  "model": "luminancy:models/block/optics/splitter_lens.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "emissive_ambient": false,
   "textures": {
     "lens": "luminancy:block/optics/white",
     "particle": "#lens"
-  },
-  "elements": [
-    {"name": "Focal Lens", "from": [6.75, 7.625, 8.75], "to": [9.25, 8, 10.25],
-      "faces": {
-        "north": {"uv": [0, 0, 2.5, 0.375], "texture": "#lens"},
-        "south": {"uv": [3, 15, 5.5, 15.375], "texture": "#lens"},
-        "west": {"uv": [11, 14, 12.5, 14.375], "texture": "#lens"},
-        "east": {"uv": [13, 2, 14.5, 2.375], "texture": "#lens"},
-        "up": {"uv": [11, 9, 13.5, 10.5], "texture": "#lens"},
-        "down": {"uv": [13, 11, 15.5, 12.5], "texture": "#lens"}
-      }
-    },
-    {"name": "Focal Lens", "from": [7.25, 7.625, 8.25], "to": [8.75, 8, 8.75],
-      "faces": {
-        "north": {"uv": [13, 11, 14.5, 11.375], "texture": "#lens"},
-        "south": {"uv": [13, 2, 14.5, 2.375], "texture": "#lens"},
-        "west": {"uv": [10, 13, 10.5, 13.375], "texture": "#lens"},
-        "east": {"uv": [3, 9, 3.5, 9.375], "texture": "#lens"},
-        "up": {"uv": [7, 12, 8.5, 12.5], "texture": "#lens"},
-        "down": {"uv": [11, 4, 12.5, 4.5], "texture": "#lens"}
-      }
-    },
-    {"name": "Focal Lens", "from": [7.25, 7.625, 10.25], "to": [8.75, 8, 10.75],
-      "faces": {
-        "north": {"uv": [1, 9, 2.5, 9.375], "texture": "#lens"},
-        "south": {"uv": [12, 13, 13.5, 13.375], "texture": "#lens"},
-        "west": {"uv": [10, 1, 10.5, 1.375], "texture": "#lens"},
-        "east": {"uv": [12, 15, 12.5, 15.375], "texture": "#lens"},
-        "up": {"uv": [2, 4, 3.5, 4.5], "texture": "#lens"},
-        "down": {"uv": [3, 12, 4.5, 12.5], "texture": "#lens"}
-      }
-    }
-  ]
+  }
 }
