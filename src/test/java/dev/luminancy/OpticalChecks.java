@@ -48,12 +48,23 @@ public final class OpticalChecks {
       for(int n=0;n<16;n++){
         var normal=BeamRouting.axis(n);
         double dot=normal.dot(axis);
-        int result=BeamRouting.reflect(old,n);
+        double result=BeamRouting.reflect(old,n);
         if(dot>=-1e-8)check(result<0,"mirror back and edge");
         else check(BeamRouting.axis(result).distanceTo(axis.subtract(normal.scale(2*dot)))<1e-12,"reflected axis");
       }
     }
     legacy.remove("MirrorStep");
+    for(double heading:new double[]{.125,3.5,8.75,15.99}){
+      Vec3 axis=BeamRouting.axis(heading);
+      double radians=Math.toRadians(heading*22.5);
+      check(axis.distanceTo(new Vec3(Math.sin(radians),0,-Math.cos(radians)))<1e-12,"turning guide direction");
+      for(int mirror=0;mirror<16;mirror++){
+        var normal=BeamRouting.axis(mirror);
+        double dot=axis.dot(normal),bounce=BeamRouting.reflect(heading,mirror);
+        if(dot>=-1e-8)check(bounce<0,"turning guide hits mirror back");
+        else check(BeamRouting.axis(bounce).distanceTo(axis.subtract(normal.scale(2*dot)))<1e-12,"turning guide reflection");
+      }
+    }
     for(int old=0;old<=8;old++){
       legacy.putInt("OpticSelection",old);
       check(OpticDevice.readSelection(legacy,false)==old*2,"legacy 45-degree saves");

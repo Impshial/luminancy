@@ -25,9 +25,12 @@ public final class PlatformSampleRenderer implements BlockEntityRenderer<Platfor
     pose.popPose();
   }
   static void orient(PoseStack pose,net.minecraft.world.item.ItemStack stack,double time){
-    pose.translate(0,.025*Math.sin(time/24),0);
-    pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees((float)(time*2%360)));
+    rotateSample(pose,time);
     float scale=stack.getItem() instanceof net.minecraft.world.item.BlockItem ? .62f : .72f;
     pose.scale(scale,scale,scale);
+  }
+  static void rotateSample(PoseStack pose,double time){
+    pose.translate(0,.025*Math.sin(time/24),0);
+    pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees((float)(time*2%360)));
   }
 }

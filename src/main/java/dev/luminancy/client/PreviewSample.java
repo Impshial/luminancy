@@ -1,10 +1,12 @@
 package dev.luminancy.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.luminancy.PlatformSample;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,6 +19,7 @@ import org.joml.Matrix4f;
 /** Intersect each edge of the alignment guide with the oriented, bobbing sample in model space. */
 final class PreviewSample {
   private static final Map<BakedModel,AABB> bounds=new WeakHashMap<>();
+  private static final AABB GHOST_BOX=new AABB(-.5,-.5,-.5,.5,.5,.5);
   private final Matrix4f inverse;
   private final AABB box;
   private final Vec3 offset,direction;
@@ -28,25 +31,62 @@ final class PreviewSample {
     fallback=distance(Vec3.ZERO,0);
   }
 
-  static PreviewSample at(Vec3 endpoint,Vec3 axis,boolean outgoing,double time){
+  static PreviewSample at(Vec3 endpoint,Vec3 axis,boolean outgoing,double time,BlockPos marker){
     var mc=Minecraft.getInstance();
     var pos=BlockPos.containing(endpoint).below();
-    if(!(mc.level.getBlockEntity(pos) instanceof PlatformSample platform)||platform.stack().isEmpty())return null;
+    if(!(mc.level.getBlockEntity(pos) instanceof PlatformSample platform))return null;
     var stack=platform.stack();
     var pose=new PoseStack();
+    var center=Vec3.atBottomCenterOf(pos).add(0,1.25,0);
+    if(stack.isEmpty()){
+      if(!pos.equals(marker))return null;
+      orientGhost(pose,time);
+      return new PreviewSample(new Matrix4f(pose.last().pose()).invert(),GHOST_BOX,endpoint.subtract(center),axis,outgoing);
+    }
     PlatformSampleRenderer.orient(pose,stack,time);
     var item=mc.getItemRenderer().getModel(stack,mc.level,null,0);
     var model=item.applyTransform(ItemDisplayContext.FIXED,pose,false);
     pose.translate(-.5,-.5,-.5);
     var inverse=new Matrix4f(pose.last().pose()).invert();
     if(!inverse.isFinite())return null;
-    var center=Vec3.atBottomCenterOf(pos).add(0,1.25,0);
     AABB box=null;
     for(var part:model.getRenderPasses(stack,false)){
       var partBounds=bounds.computeIfAbsent(part,PreviewSample::bounds);
       box=box==null?partBounds:box.minmax(partBounds);
     }
     return box==null?null:new PreviewSample(inverse,box,endpoint.subtract(center),axis,outgoing);
+  }
+
+  private static void orientGhost(PoseStack pose,double time){
+    PlatformSampleRenderer.rotateSample(pose,time);
+    pose.scale(.42f,.42f,.42f);
+  }
+
+  static void drawGhost(BlockPos platform,Vec3 eye,double time,PoseStack pose,MultiBufferSource buffers){
+    var center=Vec3.atBottomCenterOf(platform).add(0,1.25,0).subtract(eye);
+    var out=buffers.getBuffer(SpectraBeamMaterial.GUIDE);
+    pose.pushPose();
+    pose.translate(center.x,center.y,center.z);
+    orientGhost(pose,time);
+    for(var face:Direction.values()){
+      pose.pushPose();
+      pose.mulPose(face.getRotation());
+      var m=pose.last().pose();
+      facePatch(out,m,-.46f,-.46f,.46f,.46f,38);
+      facePatch(out,m,-.5f,-.5f,.5f,-.46f,150);
+      facePatch(out,m,-.5f,.46f,.5f,.5f,150);
+      facePatch(out,m,-.5f,-.46f,-.46f,.46f,150);
+      facePatch(out,m,.46f,-.46f,.5f,.46f,150);
+      pose.popPose();
+    }
+    pose.popPose();
+  }
+
+  private static void facePatch(VertexConsumer out,Matrix4f m,float x0,float z0,float x1,float z1,int alpha){
+    out.vertex(m,x0,.5f,z0).color(255,255,255,alpha).endVertex();
+    out.vertex(m,x0,.5f,z1).color(255,255,255,alpha).endVertex();
+    out.vertex(m,x1,.5f,z1).color(255,255,255,alpha).endVertex();
+    out.vertex(m,x1,.5f,z0).color(255,255,255,alpha).endVertex();
   }
 
   private static AABB bounds(BakedModel model){

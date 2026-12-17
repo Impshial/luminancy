@@ -38,8 +38,8 @@ public final class OpticScreen extends AbstractContainerScreen<OpticMenu> {
     if(menu.sockets==1) g.drawString(font,I18n.get("luminancy.optics.fluid",d.tank.getFluidAmount(),d.tank.getCapacity()),8,53,0x403749,false);
     else {
       g.drawString(font,I18n.get("item.luminancy.dampener"),96,22,0x403749,false);
-      var spectrum=Optics.lens(d.parts.getStackInSlot(0));
-      var selection=spectrum==null?Component.translatable("luminancy.optics.strongest"):spectrum.spectrumName();
+      var lens=Optics.lens(d.parts.getStackInSlot(0));
+      var selection=lens==null?Component.translatable("luminancy.optics.strongest"):lens.spectrumName();
       g.drawString(font,Component.translatable("luminancy.optics.left",selection),8,56,0x403749,false);
       g.drawString(font,I18n.get(d.dampened()?"luminancy.optics.capped":"luminancy.optics.open"),8,70,0x403749,false);
     }

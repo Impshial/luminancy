@@ -16,7 +16,10 @@ public final class BeamTrace {
     public Segment(Vec3 from,Vec3 to,Map<Optics.Color,Integer> mix){this(from,to,mix,false);}
     public double radius(){return mix.size()==1?PURE_SPECTRA_RADIUS:CORE_RADIUS;}
   }
-  private record Reflection(BlockPos mirror,int heading,long x,long z){}
+  public record Preview(List<Segment> segments,BlockPos samplePlatform){
+    static final Preview EMPTY=new Preview(List.of(),null);
+  }
+  private record Reflection(BlockPos mirror,double heading,long x,long z){}
   final List<Segment> segments=new ArrayList<>();
   final Set<Vec3> contacts=new HashSet<>();
   final Map<BlockPos,BeamState.Gain> gains=new LinkedHashMap<>();
@@ -27,15 +30,20 @@ public final class BeamTrace {
   private final boolean preview;
   private final Predicate<BlockPos> mayCollect;
   private static final double EPSILON=1e-8;
-  private BeamTrace(OpticDevice source,boolean preview,Predicate<BlockPos> mayCollect){
+  private BeamTrace(OpticDevice source,boolean preview,double dir,Predicate<BlockPos> mayCollect){
     this.world=source.getLevel();this.preview=preview;this.mayCollect=mayCollect;
-    member(source);int dir=source.heading();var p=source.getBlockPos();
+    member(source);var p=source.getBlockPos();
     Vec3 axis=BeamRouting.axis(dir);
     Vec3 start=center(p).add(axis.scale(.45));
     follow(p,start,dir,Map.of(),LuminaConfig.PREVIEW_RANGE.get()-.45*major(axis),0,new HashSet<>());
   }
-  public static BeamTrace solve(OpticDevice d,boolean preview){return new BeamTrace(d,preview,p->!ExtractionCycles.locked(d.getLevel(),p));}
-  static BeamTrace extraction(OpticDevice d,Predicate<BlockPos> mayCollect){return new BeamTrace(d,false,mayCollect);}
+  public static BeamTrace solve(OpticDevice d,boolean preview){return new BeamTrace(d,preview,d.heading(),p->!ExtractionCycles.locked(d.getLevel(),p));}
+  static BeamTrace extraction(OpticDevice d,Predicate<BlockPos> mayCollect){return new BeamTrace(d,false,d.heading(),mayCollect);}
+  static Preview preview(OpticDevice d,double heading,Predicate<BlockPos> mayCollect){
+    var trace=new BeamTrace(d,true,heading,mayCollect);
+    var platform=trace.sample;
+    return new Preview(List.copyOf(trace.segments),platform!=null&&platform.stack().isEmpty()?platform.getBlockPos():null);
+  }
 
   private boolean reserve(OpticDevice collector,Map<Optics.Color,Integer> mix){
     if(mix.size()!=1)return false;
@@ -96,7 +104,7 @@ public final class BeamTrace {
     if(offset>radius*radius)return null;
     return offset<1e-18?middle:point;
   }
-  private void follow(BlockPos p,Vec3 start,int dir,Map<Optics.Color,Integer> mix,double range,int splits,Set<Reflection> reflections){
+  private void follow(BlockPos p,Vec3 start,double dir,Map<Optics.Color,Integer> mix,double range,int splits,Set<Reflection> reflections){
     if(range<=EPSILON||segments.size()>=255)return;
     Vec3 axis=BeamRouting.axis(dir);
     double limit=range/major(axis);
@@ -119,7 +127,7 @@ public final class BeamTrace {
         if(!preview)contacts.add(point);
         member(d);terrain.put(next.below(),chunk.getBlockState(next.below()));
         double remaining=range-start.distanceTo(point)*major(axis);
-        int bounce=d.kind()==Optics.Kind.MIRROR?BeamRouting.reflect(dir,d.heading()):-1;
+        double bounce=d.kind()==Optics.Kind.MIRROR?BeamRouting.reflect(dir,d.heading()):-1;
         segment(start,point,mix,bounce>=0);
         switch(d.kind()){
           case MIRROR -> {
@@ -142,7 +150,7 @@ public final class BeamTrace {
         var hit=state.getCollisionShape(world,next).clip(start,end,next);
         Vec3 point=platform==null?null:contact(start,axis,next,null,entry,exit);
         if(point!=null&&(hit==null||platform.fedThrough(state))){
-          var profile=seekingSample?SpectraProfiles.lookup(platform.stack()):Map.<Optics.Color,Integer>of();
+          var profile=seekingSample?platform.spectra():Map.<Optics.Color,Integer>of();
           if(preview&&seekingSample&&platform.stack().isEmpty()){
             var virtual=new EnumMap<Optics.Color,Integer>(Optics.Color.class);
             for(var c:Optics.Color.values())if(c!=Optics.Color.WHITE)virtual.put(c,1);profile=Map.copyOf(virtual);

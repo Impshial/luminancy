@@ -11,14 +11,17 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 
 public final class OpticRenderer implements BlockEntityRenderer<OpticDevice> {
-  private final WeakHashMap<OpticDevice, OpticTurn> turns = new WeakHashMap<>();
+  private static final WeakHashMap<OpticDevice, OpticTurn> turns = new WeakHashMap<>();
+  static float angle(OpticDevice device,double now){
+    return turns.computeIfAbsent(device,key->new OpticTurn(key.degrees(),now)).angle(device.degrees(),now);
+  }
 
   public OpticRenderer(BlockEntityRendererProvider.Context context) {}
   @Override public void render(OpticDevice d,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay) {
     var mc=Minecraft.getInstance();
     var model=mc.getModelManager().getModel(Luminancy.id("block/"+d.model()));
     double now = d.getLevel().getGameTime() + (double)partial;
-    float angle = turns.computeIfAbsent(d, key -> new OpticTurn(key.degrees(), now)).angle(d.degrees(), now);
+    float angle = angle(d,now);
     pose.pushPose();pose.translate(.5,0,.5);pose.mulPose(Axis.YP.rotationDegrees(-angle));pose.translate(-.5,0,-.5);
     var renderer=mc.getBlockRenderer().getModelRenderer();
     if(d.kind()==Optics.Kind.RESONATOR || d.kind()==Optics.Kind.SPLITTER){
@@ -34,7 +37,6 @@ public final class OpticRenderer implements BlockEntityRenderer<OpticDevice> {
       if(d.kind()==Optics.Kind.SPECTRA_COLLECTOR)SpectraReservoirRenderer.chamber(d,partial,pose,buffers);
     }
     pose.popPose();
-    if(!d.beams().isEmpty())OpticalEffects.queuePreview(d);
   }
   @Override public int getViewDistance(){return 160;}
 }

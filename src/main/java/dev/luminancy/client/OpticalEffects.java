@@ -26,8 +26,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class OpticalEffects {
   private record Active(BeamState state,List<BeamLeg> path) {}
   private static final Map<UUID,Active> cycles=new HashMap<>();
-  private static final Set<OpticDevice> previews=new LinkedHashSet<>();
-  static void queuePreview(OpticDevice device){previews.add(device);}
+  private static final Set<OpticDevice> previews=Collections.newSetFromMap(new WeakHashMap<>());
   private static long beamRevision;
   public static long beamRevision(){return beamRevision;}
   record Afterglow(BeamState beam,long ended){
@@ -58,7 +57,6 @@ public final class OpticalEffects {
 
   @SubscribeEvent public static void frame(net.minecraftforge.event.TickEvent.RenderTickEvent event){
     if(event.phase==net.minecraftforge.event.TickEvent.Phase.START){
-      previews.clear();
       expireFlashes();
     }
   }
@@ -83,7 +81,13 @@ public final class OpticalEffects {
     }
   }
   private static final Set<BlockEntity> stores=Collections.newSetFromMap(new WeakHashMap<>());
-  public static void track(BlockEntity be){stores.add(be);}
+  public static void track(BlockEntity be){
+    stores.add(be);
+    if(be instanceof OpticDevice device){
+      if(device.simulating()&&!device.beams().isEmpty())previews.add(device);
+      else previews.remove(device);
+    }
+  }
   public static void receive(BeamState s){
     var mc=Minecraft.getInstance();if(mc.level==null)return;
     if(s.segments().isEmpty()){
@@ -208,11 +212,23 @@ public final class OpticalEffects {
     out.endBatch(SpectraBeamMaterial.TYPE);
     out.endBatch(RenderType.debugQuads());
     // Samples must already be in the depth buffer when the translucent alignment guides are drawn.
-    for(var device:previews)for(var ray:device.beams())
-      if(e.getFrustum().isVisible(new AABB(ray.from(),ray.to()).inflate(BeamTrace.CORE_RADIUS)))
-        preview(ray,pose,out,eye,now);
+    if(!previews.isEmpty()){
+      previews.removeIf(d->d.isRemoved()||d.getLevel()!=mc.level);
+      Set<BlockPos> markers=new HashSet<>();
+      for(var device:previews){
+        var guide=device.previewAt(OpticRenderer.angle(device,now),p->collecting(p)==null);
+        var marker=guide.samplePlatform();
+        if(marker!=null&&mc.level.getBlockEntity(marker) instanceof PlatformSample sample&&sample.stack().isEmpty())
+          markers.add(marker);
+        else marker=null;
+        for(var ray:guide.segments())
+          if(e.getFrustum().isVisible(new AABB(ray.from(),ray.to()).inflate(BeamTrace.CORE_RADIUS)))
+            preview(ray,pose,out,eye,now,marker);
+      }
+      for(var marker:markers)if(e.getFrustum().isVisible(new AABB(marker.above())))
+        PreviewSample.drawGhost(marker,eye,now,pose,out);
+    }
     out.endBatch(SpectraBeamMaterial.GUIDE);
-    previews.clear();
     // Draw flares after the opaque samples and beams, so their transparent fringes cannot mask either.
     for(var f:flashes.values())if(flashVisible(f.started,wallTime))
       renderFlare(e,f.message.id(),f.message.sampleAt(),eye,(wallTime-f.started)/50.,1,out);
@@ -231,7 +247,7 @@ public final class OpticalEffects {
   static {
     for (int i=0;i<SIDES;i++) { COS[i]=Math.cos(i*2*Math.PI/SIDES); SIN[i]=Math.sin(i*2*Math.PI/SIDES); }
   }
-  private static void preview(BeamTrace.Segment ray, PoseStack pose, MultiBufferSource buffers, Vec3 origin,double time) {
+  private static void preview(BeamTrace.Segment ray, PoseStack pose, MultiBufferSource buffers, Vec3 origin,double time,BlockPos marker) {
     Vec3 start=ray.from().subtract(origin), delta=ray.to().subtract(ray.from());
     double length=delta.length();
     if(length<.001)return;
@@ -239,8 +255,8 @@ public final class OpticalEffects {
     var matrix=pose.last().pose();
     var out=buffers.getBuffer(SpectraBeamMaterial.GUIDE);
     Vec3 end=start.add(delta);
-    var from=PreviewSample.at(ray.from(),axis,true,time);
-    var to=PreviewSample.at(ray.to(),axis,false,time);
+    var from=PreviewSample.at(ray.from(),axis,true,time,marker);
+    var to=PreviewSample.at(ray.to(),axis,false,time,marker);
     Vec3[] first=new Vec3[SIDES],last=new Vec3[SIDES];
     for(int i=0;i<SIDES;i++){
       Vec3 rim=side.scale(COS[i]*BeamTrace.CORE_RADIUS).add(0,SIN[i]*BeamTrace.CORE_RADIUS,0);

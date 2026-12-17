@@ -2,9 +2,9 @@ package dev.luminancy.client;
 
 import net.minecraft.util.Mth;
 
-/** A one-second turn, with velocity ramping over its first and last tenth. */
+/** Velocity ramps over the first and last tenth of each turn. */
 final class OpticTurn {
-  private static final double TICKS = 20, RAMP = 0.1;
+  private static final double TICKS = 16, RAMP = 0.1;
   private double from, to, initialSpeed, start, lastSeen;
 
   OpticTurn(double degrees, double now) {

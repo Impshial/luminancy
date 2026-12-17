@@ -25,7 +25,7 @@ public final class OpticDevice extends BlockEntity implements MenuProvider {
   private boolean simulating, powered, sampledPower;
   private UUID operator;
   private Optics.Color storedColor;
-  private List<BeamTrace.Segment> beams = List.of();
+  private BeamTrace.Preview guide = BeamTrace.Preview.EMPTY;
   public final ItemStackHandler parts = new ItemStackHandler(2) {
     @Override public int getSlotLimit(int slot) { return 1; }
     @Override public boolean isItemValid(int slot, ItemStack stack) {
@@ -51,7 +51,12 @@ public final class OpticDevice extends BlockEntity implements MenuProvider {
   public int heading() { return selection % ROTATION_STEPS; }
   public float degrees() {return selection*STEP_DEGREES;}
   public String angleText(){float angle=degrees();return (angle==(int)angle?Integer.toString((int)angle):Float.toString(angle))+"°";}
-  public List<BeamTrace.Segment> beams(){return beams;}
+  public List<BeamTrace.Segment> beams(){return guide.segments();}
+  public BeamTrace.Preview previewAt(float angle,java.util.function.Predicate<BlockPos> mayCollect){
+    if(!simulating||net.minecraft.util.Mth.wrapDegrees(angle-degrees())==0)return guide;
+    double heading=((angle%360.0+360)%360)/STEP_DEGREES;
+    return BeamTrace.preview(this,heading,mayCollect);
+  }
   public SpectraContents contents(){return new SpectraContents(storedColor,storedUnits);}
   public void setContents(SpectraContents value){storedColor=value.color();storedUnits=value.units();dirty();}
   public boolean simulating() { return simulating; }
@@ -105,17 +110,18 @@ public final class OpticDevice extends BlockEntity implements MenuProvider {
     if (edge && operator != null) ExtractionCycles.start(this, server, operator);
   }
 
-  void stopPreview(){simulating=false;beams=List.of();dirty();}
+  void stopPreview(){simulating=false;guide=BeamTrace.Preview.EMPTY;dirty();}
   public void toggle(){if(!ExtractionCycles.locked(level,worldPosition)){simulating=!simulating;refresh();}}
-  private List<BeamTrace.Segment> preview(){
-    return simulating&&Optics.lens(parts.getStackInSlot(0))==Optics.Color.WHITE?List.copyOf(BeamTrace.solve(this,true).segments):List.of();
+  private BeamTrace.Preview preview(){
+    return simulating&&Optics.lens(parts.getStackInSlot(0))==Optics.Color.WHITE
+        ?BeamTrace.preview(this,heading(),p->!ExtractionCycles.locked(level,p)):BeamTrace.Preview.EMPTY;
   }
-  private void refresh(){if(level!=null&&!level.isClientSide&&kind()==Optics.Kind.RESONATOR)beams=preview();dirty();}
+  private void refresh(){if(level!=null&&!level.isClientSide&&kind()==Optics.Kind.RESONATOR)guide=preview();dirty();}
   private void dirty(){setChanged();if(level!=null&&!level.isClientSide)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),2);}
   public static void tick(Level level,BlockPos pos,BlockState state,OpticDevice device){
     if (!device.sampledPower) device.checkPower();
     if(!device.simulating||level.getGameTime()%10!=0)return;var result=device.preview();
-    if(!result.equals(device.beams)){device.beams=result;device.dirty();}
+    if(!result.equals(device.guide)){device.guide=result;device.dirty();}
   }
   public void dropParts() {
     if (beingPacked) return;
@@ -148,23 +154,26 @@ public final class OpticDevice extends BlockEntity implements MenuProvider {
     tank.readFromNBT(n.getCompound("Tank")); storedColor = null;
     storedColor=Optics.Color.stored(n.getString("Spectra"));
     storedUnits = storedColor == null ? 0 : Math.max(0,n.getInt("Units"));
-    beams=List.of();
+    guide=BeamTrace.Preview.EMPTY;
     if(n.contains("GuideV2")){
       var buf=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(n.getByteArray("GuideV2")));
-      try{beams=BeamState.readSegments(buf);}finally{buf.release();}
+      try{guide=new BeamTrace.Preview(BeamState.readSegments(buf),n.contains("GuideSample")?BlockPos.of(n.getLong("GuideSample")):null);}finally{buf.release();}
     }
+    trackClient();
   }
-  @Override public void onLoad(){super.onLoad();
+  @Override public void onLoad(){super.onLoad();trackClient();}
+  private void trackClient(){
     if(level!=null&&level.isClientSide)net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
         ()->()->dev.luminancy.client.OpticalEffects.track(this));
   }
   @Override public CompoundTag getUpdateTag(){
     var n=saveWithoutMetadata();
-    if(!beams.isEmpty()){
+    if(!beams().isEmpty()){
       var buf=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
-      try{BeamState.writeSegments(buf,beams);var bytes=new byte[buf.readableBytes()];buf.readBytes(bytes);n.putByteArray("GuideV2",bytes);}finally{buf.release();}
+      try{BeamState.writeSegments(buf,beams());var bytes=new byte[buf.readableBytes()];buf.readBytes(bytes);n.putByteArray("GuideV2",bytes);}finally{buf.release();}
+      if(guide.samplePlatform()!=null)n.putLong("GuideSample",guide.samplePlatform().asLong());
     }return n;
   }
   @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
-  @Override public AABB getRenderBoundingBox(){AABB box=new AABB(worldPosition);for(var b:beams)box=box.minmax(new AABB(b.from(),b.to()));return box.inflate(.18);}
+  @Override public AABB getRenderBoundingBox(){return new AABB(worldPosition).inflate(.18);}
 }

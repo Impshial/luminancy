@@ -25,23 +25,23 @@ public final class OpticVisualChecks {
       throw new AssertionError("Failed beams must extinguish at 500 ms independently of world ticks");
     var turn = new OpticTurn(315, 0);
     near(turn.angle(0, 0), 315);
-    near(turn.angle(0, 2), 317.5);
-    near(turn.angle(0, 10), 337.5);
-    near(turn.angle(0, 18), 357.5);
-    near(turn.angle(0, 20), 360);
+    near(turn.angle(0, 1.6), 317.5);
+    near(turn.angle(0, 8), 337.5);
+    near(turn.angle(0, 14.4), 357.5);
+    near(turn.angle(0, 16), 360);
     near(turn.angle(360, 21), 360);
     var halfStep = new OpticTurn(0, 0);
     near(halfStep.angle(22.5f, 0), 0);
-    near(halfStep.angle(22.5f, 10), 11.25);
-    near(halfStep.angle(22.5f, 20), 22.5);
+    near(halfStep.angle(22.5f, 8), 11.25);
+    near(halfStep.angle(22.5f, 16), 22.5);
 
     var reverse = new OpticTurn(0, 0);
     reverse.angle(45, 0);
-    float before = reverse.angle(45, 9.99);
-    near(reverse.angle(0, 10), 22.5);
-    float after = reverse.angle(0, 10.01);
+    float before = reverse.angle(45, 7.99);
+    near(reverse.angle(0, 8), 22.5);
+    float after = reverse.angle(0, 8.01);
     near(after - 22.5, 22.5 - before);
-    near(reverse.angle(0, 30), 0);
+    near(reverse.angle(0, 24), 0);
     near(reverse.angle(180, 100), 180);
 
     int empty = OpticClient.chamberTint(0, 4000);
@@ -68,7 +68,7 @@ public final class OpticVisualChecks {
         }
         var name=names.get(color.ordinal()-1);
         if(!labels.get("luminancy.spectra."+color.id()).getAsString().equals(name)||!lens.equals(name+" Focal Lens"))
-          throw new AssertionError("Spectrum and lens names for "+color);
+          throw new AssertionError("Spectra and lens names for "+color);
       }
     }catch(java.io.IOException ex){throw new AssertionError(ex);}
   }

@@ -23,6 +23,10 @@ import net.minecraftforge.items.ItemHandlerHelper;
 
 public final class PlatformSample extends BlockEntity {
   private ItemStack stack=ItemStack.EMPTY;
+  private java.util.Map<Optics.Color,Integer> clientSpectra=java.util.Map.of();
+  java.util.Map<Optics.Color,Integer> spectra(){
+    return level!=null&&level.isClientSide?clientSpectra:SpectraProfiles.lookup(stack);
+  }
   private ResourceLocation overheadFeed;
   private LazyOptional<IItemHandler> input=LazyOptional.of(()->new SampleInput(false));
   private LazyOptional<IItemHandler> topInput=LazyOptional.of(()->new SampleInput(true));
@@ -104,12 +108,24 @@ public final class PlatformSample extends BlockEntity {
   @Override public void load(CompoundTag n){
     super.load(n);stack=ItemStack.of(n.getCompound("Sample"));
     if(!stack.isEmpty())stack.setCount(1);
+    if(n.contains("GuideSpectra")){
+      var mix=new java.util.EnumMap<Optics.Color,Integer>(Optics.Color.class);
+      var tag=n.getCompound("GuideSpectra");
+      for(var color:Optics.Color.values())if(tag.contains(color.id()))mix.put(color,tag.getInt(color.id()));
+      clientSpectra=mix;
+    }else clientSpectra=java.util.Map.of();
     overheadFeed=!stack.isEmpty()&&n.contains("OverheadFeed")?ResourceLocation.tryParse(n.getString("OverheadFeed")):null;
   }
   @Override public CompoundTag getUpdateTag(){
     var tag=saveWithoutMetadata();
     // An empty update tag is omitted from the block entity packet. Send the cleared slot explicitly.
     if(stack.isEmpty())tag.put("Sample",new CompoundTag());
+    else{
+      // The animated client preview also needs yields from server data packs.
+      var mix=new CompoundTag();
+      SpectraProfiles.lookup(stack).forEach((color,units)->mix.putInt(color.id(),units));
+      tag.put("GuideSpectra",mix);
+    }
     return tag;
   }
   @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}

@@ -61,7 +61,7 @@
   "luminancy.optics.lens": "Focal Lens",
   "luminancy.optics.fluid": "Luminall: %s / %s mB",
   "luminancy.optics.left": "Left: %s",
-  "luminancy.optics.strongest": "strongest Spectrum",
+  "luminancy.optics.strongest": "strongest Spectra",
   "luminancy.optics.capped": "Right: capped",
   "luminancy.optics.open": "Right: remaining Spectra",
   "block.luminancy.ritual_platform": "Ritual Platform",
