@@ -26,7 +26,7 @@ public final class PlatformSampleRenderer implements BlockEntityRenderer<Platfor
   }
   static void orient(PoseStack pose,net.minecraft.world.item.ItemStack stack,double time){
     rotateSample(pose,time);
-    float scale=stack.getItem() instanceof net.minecraft.world.item.BlockItem ? .62f : .72f;
+    float scale=stack.getItem() instanceof net.minecraft.world.item.BlockItem ? .62f : .468f;
     pose.scale(scale,scale,scale);
   }
   static void rotateSample(PoseStack pose,double time){
