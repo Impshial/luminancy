@@ -10,7 +10,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      Luminancy.id("main"), () -> "4", "4"::equals, "4"::equals);
+      Luminancy.id("main"), () -> "5", "5"::equals, "5"::equals);
 
   private record BalanceUpdate(int points, int thirds) {}
   private record Pickup(int orb, int player) {}
@@ -19,7 +19,16 @@ public final class LuminaNetwork {
 
   static void beam(ServerPlayer p,BeamState state){CHANNEL.send(PacketDistributor.PLAYER.with(()->p),state);}
   static void flash(ServerPlayer p,BeamFlash flash){CHANNEL.send(PacketDistributor.PLAYER.with(()->p),flash);}
+  static void oculus(ServerPlayer player, OculusScan.View view) {
+    CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), view);
+  }
+
   static void init() {
+    CHANNEL.registerMessage(6, OculusScan.View.class, OculusScan.View::write, OculusScan.View::read, (view,context)->{
+      var ctx=context.get();
+      ctx.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->dev.luminancy.client.OculusView.receive(view)));
+      ctx.setPacketHandled(true);
+    },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     CHANNEL.registerMessage(5,BeamFlash.class,BeamFlash::write,BeamFlash::read,(flash,context)->{
       var ctx=context.get();ctx.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->dev.luminancy.client.OpticalEffects.flash(flash)));
       ctx.setPacketHandled(true);

@@ -23,6 +23,7 @@ public final class CollectorBottleInteraction {
   public static void use(InputEvent.InteractionKeyMappingTriggered event) {
     var mc=Minecraft.getInstance();
     if (!event.isUseItem() || event.getHand()!=InteractionHand.MAIN_HAND || mc.player==null
+        || mc.player.getMainHandItem().is(Luminancy.OCULUS.get())
         || mc.gameMode==null || mc.screen!=null || mc.player.isShiftKeyDown()
         || mc.player.isSpectator() || suspended.getAsBoolean()) return;
     var pos=LuminallTankBlock.bottleTarget(mc.player);

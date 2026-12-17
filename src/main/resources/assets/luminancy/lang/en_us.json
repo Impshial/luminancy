@@ -1,4 +1,7 @@
 {
+  "item.luminancy.oculus": "Oculus",
+  "item.luminancy.oculus_lens": "Oculus Lens",
+  "luminancy.oculus.empty": "No Spectra",
   "item.luminancy.luminance_wand": "Luminance Wand",
   "item.luminancy.luminance_wand_head": "Luminance Wand Head",
   "tooltip.luminancy.wand.pickup": "Sneak and right-click to pack equipment.",

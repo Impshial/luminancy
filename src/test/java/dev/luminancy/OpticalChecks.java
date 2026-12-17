@@ -9,6 +9,14 @@ import static dev.luminancy.Optics.Color.*;
 public final class OpticalChecks {
   public static void run(){
     interference();
+    var librum = new net.minecraft.nbt.CompoundTag();
+    String material = "item/minecraft:diamond";
+    check(Librum.recall(librum, material) == -1, "unknown Oculus material");
+    int discovered = Librum.discover(librum, material, Map.of(RED, 40, CYAN, 50, VIOLET, 10));
+    check(discovered == ((1 << RED.ordinal()) | (1 << CYAN.ordinal()) | (1 << VIOLET.ordinal())), "presence-only Oculus readout");
+    var originalEntry = librum.copy();
+    check(Librum.discover(librum, material, Map.of(BLUE, 1)) == discovered && librum.equals(originalEntry), "recall preserves prior research");
+    check(Librum.discover(librum, "item/example:empty", Map.of()) == 0, "empty profile is a discovery");
     var saved=new net.minecraft.nbt.CompoundTag();
     saved.putString("Spectra","Indigo");saved.putInt("Units",128);
     var contents=SpectraContents.read(saved);

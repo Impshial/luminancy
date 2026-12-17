@@ -33,6 +33,15 @@ public final class SpectraProfiles extends SimpleJsonResourceReloadListener {
     });
     items=Map.copyOf(item);blocks=Map.copyOf(block);
   }
+  static Map<Optics.Color,Integer> lookup(net.minecraft.world.level.block.Block block){
+    var item=block.asItem();
+    if(item!=Items.AIR){
+      var profile=items.get(ForgeRegistries.ITEMS.getKey(item));
+      if(profile!=null)return profile;
+      if(item instanceof BlockItem)return lookup(new ItemStack(item));
+    }
+    return blocks.getOrDefault(ForgeRegistries.BLOCKS.getKey(block),Map.of());
+  }
   static Map<Optics.Color,Integer> lookup(ItemStack s){
     if(s.isEmpty())return Map.of();var v=items.get(ForgeRegistries.ITEMS.getKey(s.getItem()));
     return v!=null?v:s.getItem() instanceof BlockItem b?blocks.getOrDefault(ForgeRegistries.BLOCKS.getKey(b.getBlock()),Map.of()):Map.of();

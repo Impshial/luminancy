@@ -1,0 +1,27 @@
+{
+  "type": "luminancy:oculus",
+  "category": "equipment",
+  "pattern": [
+    "  O",
+    "LSL",
+    "G  "
+  ],
+  "key": {
+    "O": {
+      "item": "luminancy:oculus_lens"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "result": {
+    "item": "luminancy:oculus",
+    "count": 1
+  }
+}

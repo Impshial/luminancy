@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.3.33 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.3.34 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -39,6 +39,8 @@ The white extraction beam deals 8 HP on contact once per living entity per cycle
 A Mirror reflects each strand at full width from its silver face. The Splitter has a translucent, pale-blue glass prism with a brighter rim. A Splitter sends the strongest Spectra left and the remaining Spectra right. A fitted colored lens sends only its matching Spectra left, even for a pure beam. All other Spectra travel right. Craft each colored lens with one White Focal Lens and the matching dye (Purple Dye for Essentia). A Dampener absorbs the right output. A Spectra Collector accepts a pure beam matching its stored color or any pure beam when empty. The beam dissolves inside a receiving Collector. Mixed beams and beams a Collector cannot accept pass through to the next block or device. Jade displays the incoming SU during extraction. A wand-packed Collector shows its stored Spectra in its chamber. Hover over the item in inventory or look at the mounted Collector with Jade to see the Spectra name and stored SU.
 
 Right-click the Collector with a Reservoir to draw committed Spectra. A Collector holds at least 2,000 SU and a Reservoir holds 1,000 SU by default. Use an empty Transference Vial on a placed Reservoir to draw up to 100 SU. Use a filled vial to deposit into an empty or matching Reservoir. Look at a placed Reservoir with Jade to see its Spectra name, stored SU and capacity. You can also inspect it with an empty hand. Wrench pickup preserves stored SU.
+
+Hold the Oculus in your main hand and hold Use to examine a block within reach. Aim into open air to examine the item in your offhand. Keep the same subject in focus for two seconds to discover its Spectra. Later scans of the same material show the names immediately, including when switching between a placed block and its item form. Discoveries belong to the player and survive rejoining. Scanning leaves the material intact and costs no Lumina.
 
 The Resonator uses the Spectra Catalog bundled in the mod. One Oak Planks sample yields 2 Vita SU. One Diamond yields 40 Impetus, 50 Nexus and 10 Essentia SU. Route each Spectra color to its own Spectra Collector.
 
@@ -81,9 +83,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.3.33.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.3.34.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.33`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.33`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.34`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.34`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 
