@@ -36,10 +36,9 @@ public final class OpticBlock extends BaseEntityBlock {
         : super.updateShape(state, face, neighbor, level, pos, next);
   }
   @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-    int heading = level.getBlockEntity(pos) instanceof OpticDevice d ? d.heading() : 0;
+    double angle = level.getBlockEntity(pos) instanceof OpticDevice d ? Math.toRadians(d.degrees()) : 0;
     double halfWidth = kind == Optics.Kind.SPECTRA_COLLECTOR ? 5 : 4;
     double halfDepth = kind == Optics.Kind.RESONATOR ? 7.5 : halfWidth;
-    double angle = heading * Math.PI / 4;
     double x = Math.abs(Math.cos(angle))*halfWidth + Math.abs(Math.sin(angle))*halfDepth;
     double z = Math.abs(Math.sin(angle))*halfWidth + Math.abs(Math.cos(angle))*halfDepth;
     return box(8-x,0,8-z,8+x,kind == Optics.Kind.SPECTRA_COLLECTOR ? 10 : 8,8+z);

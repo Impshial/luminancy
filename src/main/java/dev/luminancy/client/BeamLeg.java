@@ -27,11 +27,10 @@ record BeamLeg(Segment ray, Vec3 axis, Vec3 side, double length, long seed, doub
       Vec3 delta = ray.to().subtract(ray.from()), axis = delta.normalize();
       Vec3 side = transverse(axis, reversed), exit = null;
       if (entry == null) seed = 31L * ray.from().hashCode() + ray.to().hashCode();
-      if (i + 1 < rays.size()) {
+      if (ray.reflected() && i + 1 < rays.size()) {
         var next = rays.get(i + 1);
         Vec3 outgoing = next.to().subtract(next.from()).normalize();
-        // Mirrors turn 90 degrees or reverse. Splitters branch at 45 degrees.
-        if (ray.to().equals(next.from()) && ray.mix().equals(next.mix()) && axis.dot(outgoing) < .001) {
+        if (ray.to().equals(next.from()) && ray.mix().equals(next.mix())) {
           Vec3 reflected = transverse(outgoing, !reversed);
           exit = side.add(reflected).scale(1 / (1 + side.dot(reflected)));
         }

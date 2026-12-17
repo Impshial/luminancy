@@ -38,12 +38,29 @@ public final class OpticalChecks {
     var legacy=new net.minecraft.nbt.CompoundTag();
     for(int old=0;old<16;old++){
       legacy.putInt("MirrorStep",old);
-      check(OpticDevice.readSelection(legacy,true)==(old+1)/2,"legacy angle "+old);
+      check(OpticDevice.readSelection(legacy,true)==old,"legacy mirror angle "+old);
+      double radians=Math.toRadians(22.5*old);
+      var axis=BeamRouting.axis(old);
+      check(axis.distanceTo(new Vec3(Math.sin(radians),0,-Math.cos(radians)))<1e-12,"heading "+old);
+      for(int n=0;n<16;n++){
+        var normal=BeamRouting.axis(n);
+        double dot=normal.dot(axis);
+        int result=BeamRouting.reflect(old,n);
+        if(dot>=-1e-8)check(result<0,"mirror back and edge");
+        else check(BeamRouting.axis(result).distanceTo(axis.subtract(normal.scale(2*dot)))<1e-12,"reflected axis");
+      }
     }
-    legacy.putInt("OpticSelection",8);
-    check(OpticDevice.readSelection(legacy,false)==8,"360 endpoint");
-    check(BeamRouting.reflect(4,0)==0&&BeamRouting.reflect(4,1)==1,"mirror half-step");
-    check(BeamRouting.reflect(0,0)<0&&BeamRouting.reflect(2,0)<0,"back and grazing incidence");
+    legacy.remove("MirrorStep");
+    for(int old=0;old<=8;old++){
+      legacy.putInt("OpticSelection",old);
+      check(OpticDevice.readSelection(legacy,false)==old*2,"legacy 45-degree saves");
+    }
+    legacy.remove("OpticSelection");legacy.putBoolean("NorthAtEnd",true);
+    check(OpticDevice.readSelection(legacy,false)==16,"legacy 360 endpoint");
+    legacy.putInt("Heading",7);
+    check(OpticDevice.readSelection(legacy,false)==14,"legacy heading");
+    legacy.putInt("OpticStep16",15);
+    check(OpticDevice.readSelection(legacy,true)==15,"new packed angle");
   }
   private static BeamTrace.Segment ray(double x,double z,double endX,double endZ,Map<Optics.Color,Integer> mix){
     return new BeamTrace.Segment(new Vec3(x,64.25,z),new Vec3(endX,64.25,endZ),mix);
@@ -89,6 +106,8 @@ public final class OpticalChecks {
     var terminal=new BeamInterference.Route(List.of(across),Set.of(across.to()));
     var sharedDevice=new BeamInterference.Route(List.of(ray(6.5,.5,6.5,2.5,red)),Set.of(across.to()));
     hits(BeamInterference.conflicts(terminal,List.of(sharedDevice)));
+    var oblique=ray(5.5,.5,Math.nextUp(6.5),2.5,red);
+    hits(BeamInterference.conflicts(terminal,List.of(new BeamInterference.Route(List.of(oblique),Set.of(oblique.to())))));
     hits(BeamInterference.conflicts(a,List.of(new BeamInterference.Route(List.of(ray(2.5,.5,2.5,2.5,red)),Set.of(middle)))),middle);
   }
   private static List<Vec3> self(BeamTrace.Segment... rays){

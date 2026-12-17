@@ -2,12 +2,17 @@ package dev.luminancy;
 
 import java.util.EnumMap;
 import java.util.Map;
+import net.minecraft.world.phys.Vec3;
 
 final class BeamRouting {
   record Split(Map<Optics.Color,Integer> left,Map<Optics.Color,Integer> right){}
+  // Use exact zeroes and equal diagonals so corner crossings visit the diagonal cell once.
+  private static final double S=Math.sin(Math.PI/8), C=Math.cos(Math.PI/8), D=Math.sqrt(.5);
+  private static final double[] SIN={0,S,D,C,1,C,D,S,0,-S,-D,-C,-1,-C,-D,-S};
+  static Vec3 axis(int heading){return new Vec3(SIN[heading],0,-SIN[(heading+4)%16]);}
   static int reflect(int heading,int normal){
-    if(Math.cos((heading*2-normal)*Math.PI/8)>=-1e-6)return -1;
-    return Math.floorMod(normal-heading+4,8);
+    if(axis(heading).dot(axis(normal))>=-1e-8)return -1;
+    return Math.floorMod(2*normal-heading+8,16);
   }
   static Split split(Map<Optics.Color,Integer> mix,Optics.Color lens,boolean capped){
     Optics.Color left=lens;

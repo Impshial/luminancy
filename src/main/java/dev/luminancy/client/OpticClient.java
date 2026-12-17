@@ -33,7 +33,9 @@ public final class OpticClient {
     e.setCanceled(true);double delta=e.getScrollDelta();
     if(Math.signum(delta)!=Math.signum(accumulated))accumulated=0;
     accumulated+=delta;int steps=(int)accumulated;accumulated-=steps;
-    for(int i=0;i<Math.min(Math.abs(steps),steps>0?(360-(int)d.degrees())/45:(int)d.degrees()/45);i++) LuminaNetwork.rotate(d.getBlockPos(),Integer.signum(steps));
+    int position=Math.round(d.degrees()/OpticDevice.STEP_DEGREES);
+    int available=steps>0?OpticDevice.ROTATION_STEPS-position:position;
+    for(int i=0;i<Math.min(Math.abs(steps),available);i++) LuminaNetwork.rotate(d.getBlockPos(),Integer.signum(steps));
   }
   @SubscribeEvent public static void hud(RenderGuiOverlayEvent.Post e) {
     if(!e.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.CROSSHAIR.id()))return;
@@ -41,9 +43,9 @@ public final class OpticClient {
     var g=e.getGuiGraphics(); int w=Math.min(190,g.guiWidth()-4),x=(g.guiWidth()-w)/2,y=g.guiHeight()/2+10;
     g.fill(x,y,x+w,y+16,0xff4d2e68);g.fill(x+1,y+1,x+w-1,y+15,0xffc392e9);
     g.fill(x+2,y+2,x+w-2,y+14,0xff221729);
-    for(int i=0;i<=8;i++){
-      int at=x+11+Math.round((w-22)*i/8f);
-      g.fill(at,y+5,at+2,y+12,0xffe7c5fa);
+    for(int i=0;i<=OpticDevice.ROTATION_STEPS;i++){
+      int at=x+11+Math.round((w-22)*i/(float)OpticDevice.ROTATION_STEPS);
+      g.fill(at,y+(i%2==0?5:8),at+2,y+12,0xffe7c5fa);
     }
     var font=Minecraft.getInstance().font;String s=d.angleText();
     int width=font.width(s)+4,at=x+11+Math.round((w-22)*d.degrees()/360f);

@@ -12,8 +12,9 @@ final class BeamInterference {
       this(ray.from(), ray.to(), ray.to().subtract(ray.from()).normalize(), ray.from().distanceTo(ray.to()),
           new AABB(ray.from(), ray.to()).inflate(EPS));
     }
-    boolean endsAt(Vec3 point) {
-      return from.distanceToSqr(point) < EPS*EPS || to.distanceToSqr(point) < EPS*EPS;
+    Vec3 endpointAt(Vec3 point) {
+      if (from.distanceToSqr(point) < EPS*EPS) return from;
+      return to.distanceToSqr(point) < EPS*EPS ? to : null;
     }
   }
 
@@ -71,9 +72,10 @@ final class BeamInterference {
       if (hit.distanceToSqr(b.from.add(b.axis.scale(u))) > EPS*EPS) return;
     }
     // Only the point where both legs terminate or originate at a routed device is a legal join.
-    if (!overlap && a.endsAt(hit) && b.endsAt(hit)) {
-      Vec3 endpoint = hit.distanceToSqr(a.from) < EPS*EPS ? a.from : a.to;
-      if (first.contacts.contains(endpoint) && second.contacts.contains(endpoint)) return;
+    if (!overlap) {
+      Vec3 firstEnd = a.endpointAt(hit), secondEnd = b.endpointAt(hit);
+      if (firstEnd != null && secondEnd != null
+          && first.contacts.contains(firstEnd) && second.contacts.contains(secondEnd)) return;
     }
     points.putIfAbsent(new PointKey(hit), hit);
   }

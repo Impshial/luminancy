@@ -46,8 +46,10 @@ public final class OpticDevice extends BlockEntity implements MenuProvider {
 
   public OpticDevice(BlockPos pos, BlockState state) { super(Optics.ENTITY.get(),pos,state); }
   public Optics.Kind kind() { return ((OpticBlock)getBlockState().getBlock()).kind; }
-  public int heading() { return selection % 8; }
-  public float degrees() {return selection*45;}
+  public static final int ROTATION_STEPS = 16;
+  public static final float STEP_DEGREES = 360f / ROTATION_STEPS;
+  public int heading() { return selection % ROTATION_STEPS; }
+  public float degrees() {return selection*STEP_DEGREES;}
   public String angleText(){float angle=degrees();return (angle==(int)angle?Integer.toString((int)angle):Float.toString(angle))+"°";}
   public List<BeamTrace.Segment> beams(){return beams;}
   public SpectraContents contents(){return new SpectraContents(storedColor,storedUnits);}
@@ -75,16 +77,17 @@ public final class OpticDevice extends BlockEntity implements MenuProvider {
   }
   public void rotate(int step) {
     if(ExtractionCycles.locked(level,worldPosition))return;
-    int next = net.minecraft.util.Mth.clamp(selection + Integer.signum(step), 0, 8);
+    int next = net.minecraft.util.Mth.clamp(selection + Integer.signum(step), 0, ROTATION_STEPS);
     if (selection == next) return;
     selection = next;
     refresh();
   }
   static int readSelection(CompoundTag data, boolean mirror) {
-    if (data.contains("OpticSelection")) return net.minecraft.util.Mth.clamp(data.getInt("OpticSelection"), 0, 8);
+    if (data.contains("OpticStep16")) return net.minecraft.util.Mth.clamp(data.getInt("OpticStep16"), 0, ROTATION_STEPS);
+    if (data.contains("OpticSelection")) return 2 * net.minecraft.util.Mth.clamp(data.getInt("OpticSelection"), 0, 8);
     int step = mirror && data.contains("MirrorStep")
-        ? (Math.floorMod(data.getInt("MirrorStep"), 16) + 1) / 2 : Math.floorMod(data.getInt("Heading"), 8);
-    return step == 0 && data.getBoolean("NorthAtEnd") ? 8 : step;
+        ? Math.floorMod(data.getInt("MirrorStep"), 16) : 2 * Math.floorMod(data.getInt("Heading"), 8);
+    return step == 0 && data.getBoolean("NorthAtEnd") ? ROTATION_STEPS : step;
   }
   void authorize(ServerPlayer p, boolean placement) {
     if ((placement || operator == null) && allowed(p)) {
@@ -129,7 +132,9 @@ public final class OpticDevice extends BlockEntity implements MenuProvider {
   @Override public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) { return new OpticMenu(id,inv,this); }
   @Override protected void saveAdditional(CompoundTag n) {
     super.saveAdditional(n);
-    n.putInt("OpticSelection", selection);
+    // BlockItem merges packed NBT over a freshly saved device. Leave the default absent
+    // so an old packed OpticSelection or MirrorStep can supply its original direction.
+    if(selection!=0)n.putInt("OpticStep16", selection);
     if (operator != null) n.putUUID("Operator", operator);
     n.putBoolean("Simulate",simulating); n.put("Parts",parts.serializeNBT()); n.put("Tank",tank.writeToNBT(new CompoundTag()));
     if (storedColor != null) n.putString("Spectra",storedColor.name());
@@ -144,8 +149,8 @@ public final class OpticDevice extends BlockEntity implements MenuProvider {
     storedColor=Optics.Color.stored(n.getString("Spectra"));
     storedUnits = storedColor == null ? 0 : Math.max(0,n.getInt("Units"));
     beams=List.of();
-    if(n.contains("Guide")){
-      var buf=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(n.getByteArray("Guide")));
+    if(n.contains("GuideV2")){
+      var buf=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(n.getByteArray("GuideV2")));
       try{beams=BeamState.readSegments(buf);}finally{buf.release();}
     }
   }
@@ -157,7 +162,7 @@ public final class OpticDevice extends BlockEntity implements MenuProvider {
     var n=saveWithoutMetadata();
     if(!beams.isEmpty()){
       var buf=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
-      try{BeamState.writeSegments(buf,beams);var bytes=new byte[buf.readableBytes()];buf.readBytes(bytes);n.putByteArray("Guide",bytes);}finally{buf.release();}
+      try{BeamState.writeSegments(buf,beams);var bytes=new byte[buf.readableBytes()];buf.readBytes(bytes);n.putByteArray("GuideV2",bytes);}finally{buf.release();}
     }return n;
   }
   @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}

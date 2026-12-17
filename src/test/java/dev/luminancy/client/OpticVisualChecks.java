@@ -28,6 +28,10 @@ public final class OpticVisualChecks {
     near(turn.angle(0, 18), 357.5);
     near(turn.angle(0, 20), 360);
     near(turn.angle(360, 21), 360);
+    var halfStep = new OpticTurn(0, 0);
+    near(halfStep.angle(22.5f, 0), 0);
+    near(halfStep.angle(22.5f, 10), 11.25);
+    near(halfStep.angle(22.5f, 20), 22.5);
 
     var reverse = new OpticTurn(0, 0);
     reverse.angle(45, 0);
@@ -71,8 +75,8 @@ public final class OpticVisualChecks {
     var mix = Map.of(Optics.Color.RED, 3, Optics.Color.CYAN, 2);
     var start = new Vec3(.5, 0, .5);
     var mirror = start.add(4, 0, 0);
-    var incoming = new BeamTrace.Segment(start, mirror, mix);
-    for (var turn : List.of(new Vec3(0, 0, 3), new Vec3(0, 0, -3), new Vec3(-3, 0, 0))) {
+    var incoming = new BeamTrace.Segment(start, mirror, mix, true);
+    for (var turn : List.of(new Vec3(3, 0, 3), new Vec3(-3, 0, 3), new Vec3(0, 0, 3), new Vec3(0, 0, -3), new Vec3(-3, 0, 0))) {
       var outgoing = new BeamTrace.Segment(mirror, mirror.add(turn), mix);
       var legs = BeamLeg.path(new BeamState(null, BlockPos.ZERO, 0, false,
           List.of(incoming, outgoing), BlockPos.ZERO, null, Map.of()));

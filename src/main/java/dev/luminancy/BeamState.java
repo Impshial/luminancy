@@ -19,10 +19,10 @@ public record BeamState(UUID id,BlockPos origin,long start,boolean attack,List<B
   static void vector(FriendlyByteBuf b,Vec3 v){b.writeDouble(v.x).writeDouble(v.y).writeDouble(v.z);}
   static Vec3 vector(FriendlyByteBuf b){return new Vec3(b.readDouble(),b.readDouble(),b.readDouble());}
   public static void writeSegments(FriendlyByteBuf b,List<BeamTrace.Segment> segments){
-    b.writeCollection(segments,(buf,s)->{vector(buf,s.from());vector(buf,s.to());buf.writeMap(s.mix(),FriendlyByteBuf::writeEnum,FriendlyByteBuf::writeVarInt);});
+    b.writeCollection(segments,(buf,s)->{vector(buf,s.from());vector(buf,s.to());buf.writeMap(s.mix(),FriendlyByteBuf::writeEnum,FriendlyByteBuf::writeVarInt);buf.writeBoolean(s.reflected());});
   }
   public static List<BeamTrace.Segment> readSegments(FriendlyByteBuf b){
-    return b.readList(buf->new BeamTrace.Segment(vector(buf),vector(buf),buf.readMap(p->p.readEnum(Optics.Color.class),FriendlyByteBuf::readVarInt)));
+    return b.readList(buf->new BeamTrace.Segment(vector(buf),vector(buf),buf.readMap(p->p.readEnum(Optics.Color.class),FriendlyByteBuf::readVarInt),buf.readBoolean()));
   }
   static void write(BeamState s,FriendlyByteBuf b){
     b.writeUUID(s.id);b.writeBlockPos(s.origin);b.writeLong(s.start);b.writeBoolean(s.attack);writeSegments(b,s.segments);
