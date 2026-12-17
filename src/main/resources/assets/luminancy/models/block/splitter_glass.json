@@ -1,6 +1,6 @@
 {
   "textures": {
-    "glass": "luminancy:block/optics/chamber_clear",
+    "glass": "luminancy:block/optics/splitter_glass",
     "particle": "#glass"
   },
   "elements": [
@@ -111,7 +111,7 @@
       "faces": {
         "west": {"texture": "#glass", "uv": [14, 0, 16, 16]},
         "east": {"texture": "#glass", "uv": [14, 0, 16, 16]},
-        "south": {"texture": "#glass", "uv": [1.5, 0, 14.5, 16]}
+        "south": {"texture": "#glass", "uv": [0, 0, 16, 16]}
       }
     },
     {"name": "Prism glass", "from": [4.625, 2.25, 11], "to": [4.75, 6.5, 11],
