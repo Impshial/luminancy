@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.3.21 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.3.22 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -28,7 +28,7 @@ Craft an Iron Gear, then craft a Platform Socket with an iron nugget, an uncharg
 
 Point a hopper into a Platform or connect a Forge item pipe to any of its six faces. A hopper directly above can feed the sample into the beam. All six connections are input-only. The Platform holds one item and accepts the next sample when the extraction cycle ends.
 
-Hold Shift and scroll over a mounted device to rotate it. All four optics turn clockwise in 22.5-degree steps from 0 through 360. The turn takes one second and eases through the first and last tenth. Scrolling stops at either endpoint. Existing devices and wand-packed items keep their saved facing. Shift-right-click with an empty hand to detach equipment. Use the Luminance Wand in Wrench mode to pack it with its parts and rotation.
+Hold Shift and scroll over a mounted device to rotate it. All four optics turn clockwise in 22.5-degree steps from 0 through 360. The turn takes one second and eases through the first and last tenth. Scrolling stops at either endpoint. Shift-right-click with an empty hand to detach equipment. Use the Luminance Wand in Wrench mode to pack a device. Mirrors and empty devices stack to 64 and face north when placed again. A Resonator carrying Luminall or a focal lens, a Splitter carrying a lens or Dampener, and a Collector holding any Spectra each occupy one slot and keep their contents and facing.
 
 Install a White Focal Lens inside the Resonator. Craft it with eight uncharged Lumite Shards surrounding a glass pane. Supply Luminall by container or pipe. **Simulate** toggles a free white alignment guide four pixels above the tabletop. A rising strength-15 redstone signal at the Resonator or its supporting Platform starts an extraction on a clear route for 100 mB and one eligible Sample. Put a repeater at the receiver if a dust line arrives below 15. Release power before triggering again. The white top indicator shows the fitted lens. The chamber turns violet when it contains Luminall and deepens to dark purple at capacity. Mixed beams carry a separate twisting strand for each color. Single-color beams make a broader, slower turn. The animated Spectra material flows along each strand. White spikes pulse around the sample, and brief sparks trace the active beams. On a successful start, all branches run for 160 server ticks. The sample stays visible throughout the beam and disintegrates just after it goes out. Breaking the route cancels pending collection. The default Resonator capacity is 4,000 mB and its range is 48 cells.
 
@@ -79,9 +79,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.3.21.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.3.22.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.21`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.21`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.22`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.22`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

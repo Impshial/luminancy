@@ -51,6 +51,7 @@ final class EquipmentPickup {
         }
       } else if (!(entity instanceof LuminallTankBlockEntity) && !(entity instanceof OpticDevice) && !(entity instanceof SpectraReservoirBlockEntity)) return fail(player, "contents");
       if (!(entity instanceof Infuser)) BlockItem.setBlockEntityData(packed, entity.getType(), entity.saveWithoutMetadata());
+      if (entity instanceof OpticDevice) OpticMountItem.normalizePackedStack(packed);
     }
 
     // Reserve a destination before removing the equipment. A failed item spawn leaves it intact.

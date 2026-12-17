@@ -1,1 +1,4 @@
-{"luminancy_world_lighting":"luminancy_lighting.js"}
+{
+  "luminancy_world_lighting": "luminancy_lighting.js",
+  "luminancy_packed_optics": "luminancy_packed_optics.js"
+}
