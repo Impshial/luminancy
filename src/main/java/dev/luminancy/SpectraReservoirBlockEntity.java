@@ -15,6 +15,11 @@ public final class SpectraReservoirBlockEntity extends BlockEntity {
     if(level!=null&&level.isClientSide)net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
         ()->()->dev.luminancy.client.OpticalEffects.track(this));
   }
-  @Override public CompoundTag getUpdateTag(){return saveWithoutMetadata();}
+  @Override public CompoundTag getUpdateTag(){
+    var tag=saveWithoutMetadata();
+    // Empty tags are omitted from update packets. Send zero so clients clear the last Spectra.
+    if(contents.units()==0)tag.putInt("Units",0);
+    return tag;
+  }
   @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
 }

@@ -85,6 +85,7 @@
   "luminancy.spectra.contents": "%s · %s / %s SU",
   "luminancy.spectra.empty": "Empty · 0 / %s SU",
   "config.jade.plugin_luminancy.collector_contents": "Spectra Collector contents",
+  "config.jade.plugin_luminancy.reservoir_contents": "Reservoir contents",
   "subtitles.luminancy.resonator_shutdown": "Resonator shuts down",
   "subtitles.luminancy.resonator_beam": "Resonator fires",
   "luminancy.spectra.red": "Impetus",
