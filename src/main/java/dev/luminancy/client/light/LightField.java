@@ -12,24 +12,31 @@ final class LightField {
   record Page(int[] tint,int[] moving) {
     boolean same(Page other){return other!=null && Arrays.equals(tint,other.tint)&&Arrays.equals(moving,other.moving);}
   }
-  private final int ox,oy,oz;
+  private final int ox,oy,oz,outputSide,first;
   private final short[] barriers=new short[SIZE];
   private final Map<Integer,IntArrayList> staticSeeds=new HashMap<>();
   private final int[] levels=new int[SIZE];
   private final IntArrayFIFOQueue queue=new IntArrayFIFOQueue();
-  private final int[][] sums=new int[5][4096];
-  private final int[] dynamic=new int[4096];
+  private final int[][] sums;
+  private final int[] dynamic;
 
   LightField(long key,LightSection[] sections) {
+    this(key,sections,0,true);
+  }
+  LightField(long key,LightSection[] sections,int halo,boolean includeStatic) {
+    outputSide=16+2*halo;first=16-halo;
+    int cells=outputSide*outputSide*outputSide;
+    sums=new int[5][cells];dynamic=new int[cells];
     ox=(SectionPos.x(key)-1)<<4;oy=(SectionPos.y(key)-1)<<4;oz=(SectionPos.z(key)-1)<<4;
     for(int y=0;y<3;y++)for(int z=0;z<3;z++)for(int x=0;x<3;x++) {
       var s=sections[y*9+z*3+x];
+      if(s==LightSection.AIR)continue;
       for(int ly=0;ly<16;ly++)for(int lz=0;lz<16;lz++) {
         int dst=index(x*16,y*16+ly,z*16+lz);
         if(s==null)Arrays.fill(barriers,dst,dst+16,(short)15);
         else if(s.barrier!=null)System.arraycopy(s.barrier,(ly<<8)|(lz<<4),barriers,dst,16);
       }
-      if(s!=null)for(var seed:s.seeds)staticSeeds.computeIfAbsent(seed.rgb(),k->new IntArrayList())
+      if(includeStatic&&s!=null)for(var seed:s.seeds)staticSeeds.computeIfAbsent(seed.rgb(),k->new IntArrayList())
           .add(index(seed.x()-ox,seed.y()-oy,seed.z()-oz)<<5 | Math.min(15,seed.level()));
     }
   }
@@ -56,11 +63,11 @@ final class LightField {
     }
   }
   private void collect(int rgb,LightSources.Moving source,int reach) {
-    for(int y=0;y<16;y++)for(int z=0;z<16;z++)for(int x=0;x<16;x++){
-      int value=levels[index(16+x,16+y,16+z)]; if(value==0)continue;
-      int cell=(y<<8)|(z<<4)|x;
+    for(int y=0;y<outputSide;y++)for(int z=0;z<outputSide;z++)for(int x=0;x<outputSide;x++){
+      int value=levels[index(first+x,first+y,first+z)]; if(value==0)continue;
+      int cell=(y*outputSide+z)*outputSide+x;
       if(source!=null){
-        double dist=source.distance(ox+16.5+x,oy+16.5+y,oz+16.5+z);
+        double dist=source.distance(ox+first+.5+x,oy+first+.5+y,oz+first+.5+z);
         double f=Math.min(1-dist/source.range(),value/(double)reach);
         if(f<=0)continue;
         if(source.spectral())f*=2-f;
@@ -90,8 +97,8 @@ final class LightField {
       }
       spread();collect(s.rgb(),s,reach);
     }
-    int[] tint=new int[4096];boolean active=false;
-    for(int i=0;i<4096;i++){
+    int[] tint=new int[dynamic.length];boolean active=false;
+    for(int i=0;i<tint.length;i++){
       int weight=sums[0][i];if(weight==0)continue;
       int r=sums[1][i]/weight,g=sums[2][i]/weight,b=sums[3][i]/weight;
       // Encode departure from neutral. Weak illumination contributes proportionally less tint.

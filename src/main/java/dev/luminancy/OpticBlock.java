@@ -38,10 +38,14 @@ public final class OpticBlock extends BaseEntityBlock {
   @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
     double angle = level.getBlockEntity(pos) instanceof OpticDevice d ? Math.toRadians(d.degrees()) : 0;
     double halfWidth = kind == Optics.Kind.SPECTRA_COLLECTOR ? 5 : 4;
-    double halfDepth = kind == Optics.Kind.RESONATOR ? 7.5 : halfWidth;
-    double x = Math.abs(Math.cos(angle))*halfWidth + Math.abs(Math.sin(angle))*halfDepth;
-    double z = Math.abs(Math.sin(angle))*halfWidth + Math.abs(Math.cos(angle))*halfDepth;
-    return box(8-x,0,8-z,8+x,kind == Optics.Kind.SPECTRA_COLLECTOR ? 10 : 8,8+z);
+    // The resonator reaches 8 pixels forward and 7.5 behind the rotation pivot.
+    double halfDepth = kind == Optics.Kind.RESONATOR ? 7.75 : halfWidth;
+    double offset = kind == Optics.Kind.RESONATOR ? .25 : 0;
+    double sin = Math.sin(angle), cos = Math.cos(angle);
+    double cx = 8 + offset*sin, cz = 8 - offset*cos;
+    double x = Math.abs(cos)*halfWidth + Math.abs(sin)*halfDepth;
+    double z = Math.abs(sin)*halfWidth + Math.abs(cos)*halfDepth;
+    return box(cx-x,0,cz-z,cx+x,kind == Optics.Kind.SPECTRA_COLLECTOR ? 10 : 8,cz+z);
   }
   @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
     super.setPlacedBy(level,pos,state,placer,stack);

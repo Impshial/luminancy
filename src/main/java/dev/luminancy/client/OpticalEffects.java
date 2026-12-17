@@ -26,6 +26,10 @@ import net.minecraftforge.fml.common.Mod;
 public final class OpticalEffects {
   private record Active(BeamState state,List<BeamLeg> path) {}
   private static final Map<UUID,Active> cycles=new HashMap<>();
+  private static final Set<OpticDevice> previews=new LinkedHashSet<>();
+  static void queuePreview(OpticDevice device){previews.add(device);}
+  private static long beamRevision;
+  public static long beamRevision(){return beamRevision;}
   record Afterglow(BeamState beam,long ended){
     double erosion(double time){return Mth.clamp((time-ended-IMPACT_DELAY)/IMPACT_TICKS,0,1);}
   }
@@ -49,10 +53,14 @@ public final class OpticalEffects {
     var path=BeamLeg.path(message.segments(),message.sampleAt(),Map.of());
     var opening=play(SpectraEquipment.BEAM.get(),message.origin());
     flashes.put(message.id(),new Flash(message,path,Util.getMillis(),opening));
+    beamRevision++;
   }
 
   @SubscribeEvent public static void frame(net.minecraftforge.event.TickEvent.RenderTickEvent event){
-    if(event.phase==net.minecraftforge.event.TickEvent.Phase.START)expireFlashes();
+    if(event.phase==net.minecraftforge.event.TickEvent.Phase.START){
+      previews.clear();
+      expireFlashes();
+    }
   }
   private static void expireFlashes(){
     var mc=Minecraft.getInstance();
@@ -62,6 +70,7 @@ public final class OpticalEffects {
       var flash=iter.next();
       if(flashVisible(flash.started,now))continue;
       iter.remove();
+      beamRevision++;
       mc.getSoundManager().stop(flash.opening);
       finishing.add(play(SpectraEquipment.SHUTDOWN.get(),flash.message.origin()));
       for(var point:flash.message.sparks()){
@@ -81,13 +90,17 @@ public final class OpticalEffects {
       s.gains().forEach((p,g)->{if(mc.level.getBlockEntity(p) instanceof OpticDevice d)
         d.setContents(new SpectraContents(g.color(),g.initial()+Math.min(g.amount(),Math.max(0,SpectraEquipment.collectorCapacity()-g.initial()))));});
       var previous=cycles.remove(s.id());
-      if(previous!=null)impacts.put(previous.state.sampleAt(),new Afterglow(previous.state,mc.level.getGameTime()));
+      if(previous!=null){
+        beamRevision++;
+        impacts.put(previous.state.sampleAt(),new Afterglow(previous.state,mc.level.getGameTime()));
+      }
       var sound=sounds.remove(s.id());
       if(sound!=null){if(s.completed())finishing.add(sound);else mc.getSoundManager().stop(sound);}
       return;
     }
     if(cycles.containsKey(s.id()))return;
     cycles.put(s.id(),new Active(s,BeamLeg.path(s)));
+    beamRevision++;
     impacts.remove(s.sampleAt());
     if(s.attack()){
       sounds.put(s.id(),play(SpectraEquipment.BEAM.get(),s.origin()));
@@ -99,7 +112,8 @@ public final class OpticalEffects {
       sounds.values().forEach(manager::stop);
       flashes.values().forEach(f->manager.stop(f.opening));
       finishing.forEach(manager::stop);
-      sounds.clear();flashes.clear();finishing.clear();cycles.clear();impacts.clear();stores.clear();
+      sounds.clear();flashes.clear();finishing.clear();cycles.clear();impacts.clear();stores.clear();previews.clear();
+      beamRevision++;
     }
   }
   public static BeamState collecting(BlockPos pos){
@@ -138,14 +152,16 @@ public final class OpticalEffects {
   }
   public static double fraction(BeamState s,long now,float partial){return Mth.clamp((now-s.start()+(double)partial)/BeamState.DURATION,0,1);}
   private record BeamLight(UUID id,int index){}
-  public static void lights(ClientLevel w,Map<Object,LightSources.Moving> lights){
+  public static void beamLights(ClientLevel w,Map<Object,LightSources.Moving> lights){
     for(var active:cycles.values()){
       var cycle=active.state;
       beamLights(lights,cycle.id(),cycle.sampleAt(),w.getGameTime()-cycle.start(),active.path);
     }
     long now=Util.getMillis();
-    for(var f:flashes.values())if(flashVisible(f.started,now))
+    for(var f:flashes.values())
       beamLights(lights,f.message.id(),f.message.sampleAt(),(now-f.started)/50.,f.path);
+  }
+  public static void lights(ClientLevel w,Map<Object,LightSources.Moving> lights){
     storeLights(w,lights);
     RitualView.lights(w,lights);
   }
@@ -179,18 +195,24 @@ public final class OpticalEffects {
     }
   }
   @SubscribeEvent public static void render(RenderLevelStageEvent e){
-    if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || cycles.isEmpty()&&impacts.isEmpty()&&flashes.isEmpty())return;
+    if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || cycles.isEmpty()&&impacts.isEmpty()&&flashes.isEmpty()&&previews.isEmpty())return;
     var mc=Minecraft.getInstance();if(mc.level==null)return;
     var eye=e.getCamera().getPosition();var out=mc.renderBuffers().bufferSource();var pose=e.getPoseStack();
     double now=mc.level.getGameTime()+(double)e.getPartialTick();
     long wallTime=Util.getMillis();
-    for(var f:flashes.values())if(flashVisible(f.started,wallTime))
+    for(var f:flashes.values())
       for(var leg:f.path)if(e.getFrustum().isVisible(new AABB(leg.ray().from(),leg.ray().to()).inflate(.32)))
         draw(leg,pose,out,eye,(wallTime-f.started)/50.);
     for(var cycle:cycles.values())for(var leg:cycle.path)if(e.getFrustum().isVisible(new AABB(leg.ray().from(),leg.ray().to()).inflate(.32)))
       draw(leg,pose,out,eye,now-cycle.state.start());
     out.endBatch(SpectraBeamMaterial.TYPE);
     out.endBatch(RenderType.debugQuads());
+    // Samples must already be in the depth buffer when the translucent alignment guides are drawn.
+    for(var device:previews)for(var ray:device.beams())
+      if(e.getFrustum().isVisible(new AABB(ray.from(),ray.to()).inflate(BeamTrace.CORE_RADIUS)))
+        preview(ray,pose,out,eye,now);
+    out.endBatch(SpectraBeamMaterial.GUIDE);
+    previews.clear();
     // Draw flares after the opaque samples and beams, so their transparent fringes cannot mask either.
     for(var f:flashes.values())if(flashVisible(f.started,wallTime))
       renderFlare(e,f.message.id(),f.message.sampleAt(),eye,(wallTime-f.started)/50.,1,out);
@@ -209,20 +231,30 @@ public final class OpticalEffects {
   static {
     for (int i=0;i<SIDES;i++) { COS[i]=Math.cos(i*2*Math.PI/SIDES); SIN[i]=Math.sin(i*2*Math.PI/SIDES); }
   }
-  static void preview(BeamTrace.Segment ray, PoseStack pose, MultiBufferSource buffers, Vec3 origin) {
+  private static void preview(BeamTrace.Segment ray, PoseStack pose, MultiBufferSource buffers, Vec3 origin,double time) {
     Vec3 start=ray.from().subtract(origin), delta=ray.to().subtract(ray.from());
     double length=delta.length();
     if(length<.001)return;
     Vec3 axis=delta.scale(1/length), side=new Vec3(-axis.z,0,axis.x);
     var matrix=pose.last().pose();
-    var out=buffers.getBuffer(RenderType.debugQuads());
+    var out=buffers.getBuffer(SpectraBeamMaterial.GUIDE);
     Vec3 end=start.add(delta);
+    var from=PreviewSample.at(ray.from(),axis,true,time);
+    var to=PreviewSample.at(ray.to(),axis,false,time);
+    Vec3[] first=new Vec3[SIDES],last=new Vec3[SIDES];
+    for(int i=0;i<SIDES;i++){
+      Vec3 rim=side.scale(COS[i]*BeamTrace.CORE_RADIUS).add(0,SIN[i]*BeamTrace.CORE_RADIUS,0);
+      first[i]=start.add(rim);last[i]=end.add(rim);
+      if(from!=null)first[i]=first[i].add(axis.scale(from.cut(rim,length)));
+      if(to!=null)last[i]=last[i].subtract(axis.scale(to.cut(rim,length)));
+    }
     for(int i=0;i<SIDES;i++){
       int next=(i+1)%SIDES;
-      Vec3 p=side.scale(COS[i]).add(0,SIN[i],0), q=side.scale(COS[next]).add(0,SIN[next],0);
-      shell(out,matrix,start,end,p,q,BeamTrace.CORE_RADIUS,surface(0xffffff,(p.y+q.y)*.5),92);
-      cap(out,matrix,start,q,p,0xffffff,92);
-      cap(out,matrix,end,p,q,0xffffff,92);
+      int rgb=surface(0xffffff,(SIN[i]+SIN[next])*.5);
+      vertex(out,matrix,first[i],rgb,92);vertex(out,matrix,last[i],rgb,92);
+      vertex(out,matrix,last[next],rgb,92);vertex(out,matrix,first[next],rgb,92);
+      if(from==null)cap(out,matrix,start,first[next],first[i]);
+      if(to==null)cap(out,matrix,end,last[i],last[next]);
     }
   }
   private static void draw(BeamLeg leg,PoseStack pose,MultiBufferSource buffers,Vec3 origin,double time){
@@ -406,14 +438,9 @@ public final class OpticalEffects {
     double gain=shade+(1-shade)*.32*Math.pow(Math.max(0,up),5);
     return (int)((rgb>>16)*gain)<<16 | (int)((rgb>>8&255)*gain)<<8 | (int)((rgb&255)*gain);
   }
-  private static void shell(VertexConsumer out,org.joml.Matrix4f m,Vec3 a,Vec3 b,Vec3 p,Vec3 q,double radius,int rgb,int alpha){
-    Vec3 first=p.scale(radius), next=q.scale(radius);
-    vertex(out,m,a.add(first),rgb,alpha);vertex(out,m,b.add(first),rgb,alpha);
-    vertex(out,m,b.add(next),rgb,alpha);vertex(out,m,a.add(next),rgb,alpha);
-  }
-  private static void cap(VertexConsumer out,org.joml.Matrix4f m,Vec3 center,Vec3 a,Vec3 b,int rgb,int alpha){
-    vertex(out,m,center,rgb,alpha);vertex(out,m,center.add(a.scale(BeamTrace.CORE_RADIUS)),rgb,alpha);
-    vertex(out,m,center.add(b.scale(BeamTrace.CORE_RADIUS)),rgb,alpha);vertex(out,m,center,rgb,alpha);
+  private static void cap(VertexConsumer out,org.joml.Matrix4f m,Vec3 center,Vec3 a,Vec3 b){
+    vertex(out,m,center,0xffffff,92);vertex(out,m,a,0xffffff,92);
+    vertex(out,m,b,0xffffff,92);vertex(out,m,center,0xffffff,92);
   }
   private static void vertex(VertexConsumer out,org.joml.Matrix4f m,Vec3 p,int rgb,int alpha){
     out.vertex(m,(float)p.x,(float)p.y,(float)p.z).color(rgb>>16,rgb>>8&255,rgb&255,alpha).endVertex();

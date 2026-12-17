@@ -16,14 +16,18 @@ public final class PlatformSampleRenderer implements BlockEntityRenderer<Platfor
     double erosion=impact==null?0:impact.erosion(time);
     if(erosion>=1)return;
     if(impact!=null)cycle=impact.beam();
-    pose.pushPose();pose.translate(.5,1.25+.025*Math.sin(time/24),.5);
-    pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees((float)(time*2%360)));
-    float scale=stack.getItem() instanceof net.minecraft.world.item.BlockItem ? .62f : .72f;
-    pose.scale(scale,scale,scale);
+    pose.pushPose();pose.translate(.5,1.25,.5);
+    orient(pose,stack,time);
     if(cycle!=null) light=LightTexture.FULL_BRIGHT;
     if(erosion>0 && SampleImpact.render(stack,erosion,pose,buffers,light)){pose.popPose();return;}
     if(erosion>0){float remaining=(float)(1-erosion);pose.scale(remaining,remaining,remaining);}
     Minecraft.getInstance().getItemRenderer().renderStatic(stack,ItemDisplayContext.FIXED,cycle==null?LevelRenderer.getLightColor(s.getLevel(),s.getBlockPos().above()):light,overlay,pose,buffers,s.getLevel(),0);
     pose.popPose();
+  }
+  static void orient(PoseStack pose,net.minecraft.world.item.ItemStack stack,double time){
+    pose.translate(0,.025*Math.sin(time/24),0);
+    pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees((float)(time*2%360)));
+    float scale=stack.getItem() instanceof net.minecraft.world.item.BlockItem ? .62f : .72f;
+    pose.scale(scale,scale,scale);
   }
 }

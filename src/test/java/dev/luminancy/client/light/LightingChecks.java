@@ -42,6 +42,7 @@ public final class LightingChecks {
     require(dark.moving()[CENTER+1]==0&&dark.moving()[CENTER-1]>0,"Sealed wall transmitted light");
     var orange=LightSources.Moving.beam(new Vec3(7.5,8.5,5.5),new Vec3(7.5,8.5,11.5),0xff912d,5.5);
     var lit=new LightField(0,room()).solve(List.of(orange));
+    beamHalo(orange,lit);
     int cast=lit.tint()[CENTER],share=cast>>>24;
     require(share==255&&(cast>>16&255)==0&&(cast&255)>(cast>>8&255),"Orange beam cast lost its hue");
     var previousOrange=new LightSources.Moving(orange.start(),orange.end(),0xff5207,orange.range(),15,true);
@@ -73,5 +74,24 @@ public final class LightingChecks {
       require(held.sample(x,y+1,z)>held.sample(x,y-1,z),"Held light did not interpolate vertical movement");
     }
     System.out.println("Lighting and optical regression checks passed.");
+  }
+
+  private static void beamHalo(LightSources.Moving orange,LightField.Page expected){
+    // A beam-only page must exclude the static emitter already baked into terrain.
+    var page=new LightField(0,room(seed(8,0x0000ff)),BeamLighting.HALO,false).solve(List.of(orange));
+    for(int i=0;i<4096;i++){
+      var cell=new net.minecraft.core.BlockPos(i&15,i>>8,i>>4&15);
+      int padded=BeamLighting.cell(cell);
+      require(page.tint()[padded]==expected.tint()[i]&&page.moving()[padded]==expected.moving()[i],
+          "Render-time beam changed hue or brightness at "+cell);
+    }
+    var crossing=LightSources.Moving.beam(new Vec3(9,8,8),new Vec3(21,8,8),0xff912d,5.5);
+    var west=new LightField(0,room(),2,false).solve(List.of(crossing));
+    var east=new LightField(SectionPos.asLong(1,0,0),room(),2,false).solve(List.of(crossing));
+    for(int x=14;x<=17;x++){
+      int left=(10*20+10)*20+x+2,right=left-16;
+      require(west.moving()[left]>0&&west.moving()[left]==east.moving()[right]&&west.tint()[left]==east.tint()[right],
+          "Mismatched light at the section seam");
+    }
   }
 }

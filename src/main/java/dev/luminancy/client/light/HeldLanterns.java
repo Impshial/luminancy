@@ -40,9 +40,12 @@ public final class HeldLanterns {
   }
   public static void frame(float partial){
     var mc=Minecraft.getInstance();
+    if(mc.level!=null&&mc.player!=null&&!ClientLighting.ready(mc.level))ClientLighting.prepare(mc);
     if(!ClientLighting.ready(mc.level)||!LightingConfig.MOVING.get()||!LanternTerrain.supported){
+      if(BeamLighting.active())BeamLighting.reset();
       if(!carriers.isEmpty())reset();
     }else{
+      BeamLighting.frame(mc.level);
       boolean changed=false;
       for(var source:sources.entrySet()){
         var entity=source.getKey();

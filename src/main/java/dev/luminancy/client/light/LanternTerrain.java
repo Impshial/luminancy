@@ -15,14 +15,15 @@ import static org.lwjgl.opengl.GL20.*;
 
 /** Draw-time terrain light. Each texture stores voxel centers plus a halo for smooth section edges. */
 public final class LanternTerrain {
-  private static final int SIDE=20,UNIT=7;
-  private static final IntBuffer pixels=BufferUtils.createIntBuffer(SIDE*SIDE*SIDE);
+  private static final int SIDE=BeamLighting.SIDE,CELLS=SIDE*SIDE*SIDE,UNIT=7;
+  private static final IntBuffer pixels=BufferUtils.createIntBuffer(2*CELLS);
   private static final Set<String> terrain=Set.of("rendertype_solid","rendertype_cutout","rendertype_cutout_mipped","rendertype_translucent","rendertype_tripwire");
   private static final Set<String> incompatible=new HashSet<>();
   private static final Map<ShaderInstance,Uniforms> programs=new WeakHashMap<>();
   private static final Map<Long,Page> pages=new HashMap<>();
   private static Uniforms current;
-  private static boolean enabled,bound,uploading;
+  private static int mode;
+  private static boolean bound,uploading;
   private static int previousTexture,previousUnit;
   private static int rowLength,skipRows,skipPixels,alignment;
   static boolean supported=true;
@@ -34,6 +35,7 @@ public final class LanternTerrain {
   private static final class Page {
     final int texture=glGenTextures();
     long revision=-1;
+    LightField.Page beam;
   }
   public static String shader(String source,String name,Program.Type type){
     if(type!=Program.Type.VERTEX)return source;
@@ -53,10 +55,10 @@ public final class LanternTerrain {
   }
   public static void begin(ShaderInstance shader){
     current=programs.computeIfAbsent(shader,key->new Uniforms(key.getId()));
-    enabled=false;bound=false;
+    mode=0;bound=false;
     if(current.on<0){current=null;return;}
     glUniform1i(current.on,0);
-    if(!HeldLanterns.active()){current=null;return;}
+    if(!HeldLanterns.active()&&!BeamLighting.active()){current=null;return;}
     glUniform1i(current.sampler,UNIT);
     glUniform2f(current.lighting,ClientLighting.strength,ClientLighting.day);
   }
@@ -64,27 +66,27 @@ public final class LanternTerrain {
     if(current==null)return;
     long key=SectionPos.asLong(origin);
     var nearby=HeldLanterns.near(key);
-    if(nearby==null){
-      if(enabled){glUniform1i(current.on,0);enabled=false;}
-      return;
-    }
+    var beam=BeamLighting.page(key);
+    int nextMode=beam!=null?2:nearby!=null?1:0;
+    if(mode!=nextMode){glUniform1i(current.on,nextMode);mode=nextMode;}
+    if(mode==0)return;
     if(!bound){
       previousUnit=glGetInteger(GL_ACTIVE_TEXTURE);glActiveTexture(GL_TEXTURE0+UNIT);
       previousTexture=glGetInteger(GL_TEXTURE_BINDING_2D);bound=true;
     }
     Page page=pages.computeIfAbsent(key,k->new Page());
     glBindTexture(GL_TEXTURE_2D,page.texture);
-    if(page.revision!=HeldLanterns.revision){
-      fill(origin,nearby);
+    long revision=nearby==null?0:HeldLanterns.revision+1;
+    if(page.revision!=revision||page.beam!=beam){
+      fill(origin,nearby,beam);
       if(!uploading)beginUpload();
       if(page.revision<0){
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
-        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,SIDE,SIDE*SIDE,0,GL_BGRA,GL_UNSIGNED_INT_8_8_8_8_REV,pixels);
-      }else glTexSubImage2D(GL_TEXTURE_2D,0,0,0,SIDE,SIDE*SIDE,GL_BGRA,GL_UNSIGNED_INT_8_8_8_8_REV,pixels);
-      page.revision=HeldLanterns.revision;
+        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,SIDE,2*SIDE*SIDE,0,GL_BGRA,GL_UNSIGNED_INT_8_8_8_8_REV,pixels);
+      }else glTexSubImage2D(GL_TEXTURE_2D,0,0,0,SIDE,2*SIDE*SIDE,GL_BGRA,GL_UNSIGNED_INT_8_8_8_8_REV,pixels);
+      page.revision=revision;page.beam=beam;
     }
-    if(!enabled){glUniform1i(current.on,1);enabled=true;}
   }
   private static void beginUpload(){
     rowLength=glGetInteger(GL_UNPACK_ROW_LENGTH);alignment=glGetInteger(GL_UNPACK_ALIGNMENT);
@@ -93,10 +95,10 @@ public final class LanternTerrain {
     glPixelStorei(GL_UNPACK_SKIP_PIXELS,0);glPixelStorei(GL_UNPACK_ALIGNMENT,1);
     uploading=true;
   }
-  private static void fill(BlockPos origin,List<LanternVolume> nearby){
-    int ox=origin.getX()-2,oy=origin.getY()-2,oz=origin.getZ()-2;
+  private static void fill(BlockPos origin,List<LanternVolume> nearby,LightField.Page beam){
+    int ox=origin.getX()-BeamLighting.HALO,oy=origin.getY()-BeamLighting.HALO,oz=origin.getZ()-BeamLighting.HALO;
     org.lwjgl.system.MemoryUtil.memSet(pixels,0);
-    for(var v:nearby){
+    if(nearby!=null)for(var v:nearby){
       int r=LanternVolume.RADIUS,cx=v.cell.getX()-ox,cy=v.cell.getY()-oy,cz=v.cell.getZ()-oz;
       for(int y=Math.max(0,cy-r);y<=Math.min(SIDE-1,cy+r);y++)
         for(int z=Math.max(0,cz-r);z<=Math.min(SIDE-1,cz+r);z++)
@@ -105,18 +107,26 @@ public final class LanternTerrain {
             pixels.put(i,v.blend(pixels.get(i),ox+x,oy+y,oz+z));
           }
     }
+    // First tile: carried-light channel deficits and combined brightness. Second tile: beam tint and spectral share.
+    for(int i=0;i<CELLS;i++){
+      int held=pixels.get(i),level=held>>>24;
+      int deficit=level*0x010101-(held&0xffffff);
+      int light=beam==null?level:Math.max(level,beam.moving()[i]);
+      pixels.put(i,light<<24|deficit);
+      if(beam!=null)pixels.put(CELLS+i,beam.tint()[i]);
+    }
   }
   public static void end(){
-    if(enabled)glUniform1i(current.on,0);
+    if(mode!=0)glUniform1i(current.on,0);
     if(uploading){
       glPixelStorei(GL_UNPACK_ALIGNMENT,alignment);glPixelStorei(GL_UNPACK_ROW_LENGTH,rowLength);
       glPixelStorei(GL_UNPACK_SKIP_ROWS,skipRows);glPixelStorei(GL_UNPACK_SKIP_PIXELS,skipPixels);
       uploading=false;
     }
     if(bound){glBindTexture(GL_TEXTURE_2D,previousTexture);glActiveTexture(previousUnit);}
-    current=null;enabled=false;bound=false;
+    current=null;mode=0;bound=false;
   }
   static void prune(){
-    pages.entrySet().removeIf(e->{if(HeldLanterns.near(e.getKey())!=null)return false;glDeleteTextures(e.getValue().texture);return true;});
+    pages.entrySet().removeIf(e->{if(HeldLanterns.near(e.getKey())!=null||BeamLighting.near(e.getKey()))return false;glDeleteTextures(e.getValue().texture);return true;});
   }
 }

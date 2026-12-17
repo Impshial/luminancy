@@ -136,20 +136,27 @@ public final class BeamTrace {
         }
         return;
       }else{
-        var platform=mix.isEmpty()&&sample==null&&chunk.getBlockEntity(next.below()) instanceof PlatformSample s?s:null;
+        boolean seekingSample=mix.isEmpty()&&sample==null;
+        var platform=(seekingSample||preview)&&chunk.getBlockEntity(next.below()) instanceof PlatformSample s?s:null;
         // An overhead feeder can occupy the sample cell. Other obstructions still clip the beam.
         var hit=state.getCollisionShape(world,next).clip(start,end,next);
         Vec3 point=platform==null?null:contact(start,axis,next,null,entry,exit);
-        if(point!=null){
-          var profile=SpectraProfiles.lookup(platform.stack());
-          if(preview&&platform.stack().isEmpty()){
+        if(point!=null&&(hit==null||platform.fedThrough(state))){
+          var profile=seekingSample?SpectraProfiles.lookup(platform.stack()):Map.<Optics.Color,Integer>of();
+          if(preview&&seekingSample&&platform.stack().isEmpty()){
             var virtual=new EnumMap<Optics.Color,Integer>(Optics.Color.class);
             for(var c:Optics.Color.values())if(c!=Optics.Color.WHITE)virtual.put(c,1);profile=Map.copyOf(virtual);
           }
-          if(!profile.isEmpty()&&(hit==null||platform.fedThrough(state))){
+          if(!profile.isEmpty()){
             if(!preview)contacts.add(point);
             segment(start,point,mix);sample=platform;member(platform);
             follow(next,point,dir,profile,range-start.distanceTo(point)*major(axis),splits,new HashSet<>());
+            return;
+          }
+          if(preview&&!platform.stack().isEmpty()){
+            // A displayed item also interrupts the visible guide on an already-routed leg.
+            segment(start,point,mix);
+            follow(next,point,dir,mix,range-start.distanceTo(point)*major(axis),splits,reflections);
             return;
           }
         }

@@ -42,6 +42,7 @@ public final class ClientLighting {
     return best;
   }
   private static void reset(ClientLevel current){
+    BeamLighting.reset();
     HeldLanterns.reset();
     world=current;generation++;chunks.clear();emitters.clear();stale.clear();geometry.clear();
     dirty.clear();meshes.clear();working.clear();moving.clear();nearby.clear();pages=new Long2ObjectOpenHashMap<>();
@@ -60,7 +61,7 @@ public final class ClientLighting {
       Minecraft.getInstance().execute(()->{if(w!=world)return;chunks.remove(cp.toLong());
         HeldLanterns.chunkChanged(cp.x,cp.z);
         for(int y=w.getMinSection();y<w.getMaxSection();y++){long k=SectionPos.asLong(cp.x,y,cp.z);
-          geometry.remove(k);stale.remove(k);if(emitters.remove(k)||pages.containsKey(k))around(k,dirty);}
+          geometry.remove(k);BeamLighting.geometryChanged(k);stale.remove(k);if(emitters.remove(k)||pages.containsKey(k))around(k,dirty);}
       });}
   }
   private static void discover(LevelChunk c){
@@ -68,6 +69,7 @@ public final class ClientLighting {
     HeldLanterns.chunkChanged(p.x,p.z);
     for(int i=0;i<c.getSections().length;i++){
       long k=SectionPos.asLong(p.x,world.getSectionYFromSectionIndex(i),p.z);
+      BeamLighting.geometryChanged(k);
       if(colored(c.getSection(i))){emitters.add(k);around(k,dirty);}
       else if(influence(k))around(k,dirty);
     }
@@ -89,6 +91,7 @@ public final class ClientLighting {
         && LightSources.hue(old,mod,vanilla)==LightSources.hue(next,mod,vanilla))return;
     long key=SectionPos.asLong(p);
     geometry.remove(key);
+    BeamLighting.geometryChanged(key);
     HeldLanterns.blockChanged(p);
     stale.add(key);
   }
@@ -98,6 +101,12 @@ public final class ClientLighting {
     });
   }
   static boolean ready(ClientLevel level){return world!=null&&world==level;}
+  static LightSection[] neighbors(long key){
+    var result=new LightSection[27];int i=0;
+    for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++)for(int x=-1;x<=1;x++)
+      result[i++]=snapshot(SectionPos.offset(key,x,y,z));
+    return result;
+  }
   private static LevelChunkSection section(long k){
     int i=world.getSectionIndexFromSectionY(SectionPos.y(k));
     var c=world.getChunkSource().getChunkNow(SectionPos.x(k),SectionPos.z(k));
@@ -119,10 +128,7 @@ public final class ClientLighting {
       var c=world.getChunkSource().getChunkNow(cx+x,cz+z);if(c!=null)discover(c);
     }
   }
-  @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event){
-    if(event.phase!=TickEvent.Phase.END)return;
-    var mc=Minecraft.getInstance();
-    if(mc.level==null||mc.player==null){if(world!=null)reset(null);return;}
+  static void prepare(Minecraft mc){
     boolean m=LightingConfig.STATIC.get(),v=LightingConfig.VANILLA.get();
     if(world!=mc.level||m!=mod||v!=vanilla){
       var removed=new ArrayList<>(pages.keySet());boolean same=world==mc.level;
@@ -133,9 +139,16 @@ public final class ClientLighting {
     // Use the sky intensity sampled by the client lightmap, including time and weather.
     float sunlight=Math.round(world.getSkyDarken(1f)*4)/4f;
     if(day!=sunlight){day=sunlight;meshes.addAll(pages.keySet());}
+  }
+  @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event){
+    if(event.phase!=TickEvent.Phase.END)return;
+    var mc=Minecraft.getInstance();
+    if(mc.level==null||mc.player==null){if(world!=null)reset(null);return;}
+    prepare(mc);
     var active=new HashMap<Object,LightSources.Moving>();
     if(LightingConfig.MOVING.get()){
       HeldLanterns.collect(world,active);
+      if(!LanternTerrain.supported)dev.luminancy.client.OpticalEffects.beamLights(world,active);
       dev.luminancy.client.OpticalEffects.lights(world,active);
     }
     var it=moving.entrySet().iterator();while(it.hasNext()){var e=it.next();if(!active.containsKey(e.getKey())){index(e.getKey(),e.getValue(),false);it.remove();}}
@@ -153,10 +166,7 @@ public final class ClientLighting {
     for(int examined=0;working.size()<2&&!dirty.isEmpty()&&examined<32;examined++){
       var key=next(dirty,working,eye);if(key==null)break;long k=key;dirty.remove(key);
       if(section(k)==null||!influence(k)){publish(k,null);continue;}
-      LightSection[] neighbors=new LightSection[27];int n=0;
-      for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++)for(int x=-1;x<=1;x++){
-        neighbors[n++]=snapshot(SectionPos.offset(k,x,y,z));
-      }
+      var neighbors=neighbors(k);
       var lights=nearby.getOrDefault(k,Set.of()).stream().map(moving::get).toList();long epoch=generation;working.add(k);
       CompletableFuture.supplyAsync(()->new LightField(k,neighbors).solve(lights),net.minecraft.Util.backgroundExecutor())
         .whenCompleteAsync((page,error)->{if(epoch!=generation)return;working.remove(k);

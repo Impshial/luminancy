@@ -9,7 +9,6 @@ import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.blockentity.*;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
 
 public final class OpticRenderer implements BlockEntityRenderer<OpticDevice> {
   private final WeakHashMap<OpticDevice, OpticTurn> turns = new WeakHashMap<>();
@@ -35,7 +34,7 @@ public final class OpticRenderer implements BlockEntityRenderer<OpticDevice> {
       if(d.kind()==Optics.Kind.SPECTRA_COLLECTOR)SpectraReservoirRenderer.chamber(d,partial,pose,buffers);
     }
     pose.popPose();
-    for(var beam:d.beams())OpticalEffects.preview(beam,pose,buffers,Vec3.atLowerCornerOf(d.getBlockPos()));
+    if(!d.beams().isEmpty())OpticalEffects.queuePreview(d);
   }
   @Override public int getViewDistance(){return 160;}
 }
