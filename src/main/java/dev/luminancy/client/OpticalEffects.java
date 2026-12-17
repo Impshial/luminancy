@@ -401,8 +401,6 @@ public final class OpticalEffects {
       double pulse=Math.sin(Math.PI*age/4);
       int index=Math.floorMod(bits,colors.size());
       Strand strand=Strand.at(leg,colors.get(index),ticks);
-      int color=beamColor(colors.get(index));
-      int tint=net.minecraft.util.FastColor.ARGB32.lerp(.22f,color,0xeef5ff);
 
       double along=i*span+offset;
       Vec3 previous=null,previousEdge=null;
@@ -412,16 +410,16 @@ public final class OpticalEffects {
         Ring ring=Ring.at(strand,start,leg,distance,ticks);
         Vec3 side=ring.side;
         Vec3 center=ring.center;
-        int alpha=(int)(175*pulse*(1-leg.absorption(distance)));
+        int alpha=(int)Math.round(255*pulse*(1-leg.absorption(distance)));
         double radius=ring.radius+ARC_HEIGHT[j]*(.65+.35*pulse);
         Vec3 point=center
             .add(side.scale(cos*radius)).add(0,sin*radius,0);
         Vec3 edge=side.scale(-sin*.009).add(0,cos*.009,0);
         if(previous!=null){
-          vertex(out,matrix,previous.subtract(previousEdge),tint,alpha);
-          vertex(out,matrix,point.subtract(edge),tint,alpha);
-          vertex(out,matrix,point.add(edge),tint,alpha);
-          vertex(out,matrix,previous.add(previousEdge),tint,alpha);
+          vertex(out,matrix,previous.subtract(previousEdge),0xffffff,alpha);
+          vertex(out,matrix,point.subtract(edge),0xffffff,alpha);
+          vertex(out,matrix,point.add(edge),0xffffff,alpha);
+          vertex(out,matrix,previous.add(previousEdge),0xffffff,alpha);
         }
         previous=point;previousEdge=edge;
       }
