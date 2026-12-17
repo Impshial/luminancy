@@ -14,6 +14,8 @@ import net.minecraftforge.fml.common.Mod;
 /** Server-thread ownership of reservations. Only completed payouts ever enter saved block data. */
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID)
 public final class ExtractionCycles {
+  private static final int EXTRACTION_COST_MB = 100;
+  private static final int INTERFERENCE_STARTUP_COST_MB = 5;
   private record Cycle(BeamTrace trace,BeamInterference.Route route,BeamState state,Set<net.minecraft.world.level.ChunkPos> chunks,Set<UUID> viewers,ExtractionDamage damage){
     void show(ServerPlayer player,boolean attack){
       if(viewers.add(player.getUUID()))LuminaNetwork.beam(player,attack?state:state.quiet());
@@ -27,7 +29,7 @@ public final class ExtractionCycles {
   static boolean start(OpticDevice source,ServerLevel w,UUID owner){
     var player=net.minecraftforge.common.util.FakePlayerFactory.get(w,new com.mojang.authlib.GameProfile(owner,"[Luminancy]"));
     if(!permitted(w,source.getBlockPos(),player)||locked(w,source.getBlockPos())||Optics.lens(source.parts.getStackInSlot(0))!=Optics.Color.WHITE
-        ||source.tank.getFluidAmount()<100)return false;
+        ||source.tank.getFluidAmount()<EXTRACTION_COST_MB)return false;
     var trace=BeamTrace.extraction(source,p->!locked(w,p)&&permitted(w,p,player));
     if(trace.sample==null||trace.sample.stack().isEmpty()||locked(w,trace.sample.getBlockPos())||!permitted(w,trace.sample.getBlockPos(),player))return false;
     var route=new BeamInterference.Route(trace.segments,trace.contacts);
@@ -38,6 +40,7 @@ public final class ExtractionCycles {
     var viewers=new HashSet<ServerPlayer>();
     for(var chunk:chunks)viewers.addAll(w.getChunkSource().chunkMap.getPlayers(chunk,false));
     if(!conflicts.isEmpty()){
+      source.tank.drain(INTERFERENCE_STARTUP_COST_MB,IFluidHandler.FluidAction.EXECUTE);
       var flash=new BeamFlash(UUID.randomUUID(),w.dimension().location(),source.getBlockPos(),trace.sample.getBlockPos(),
           List.copyOf(trace.segments),conflicts);
       for(var viewer:viewers)LuminaNetwork.flash(viewer,flash);
@@ -46,7 +49,7 @@ public final class ExtractionCycles {
     source.stopPreview();
     var state=new BeamState(UUID.randomUUID(),source.getBlockPos(),w.getGameTime(),true,List.copyOf(trace.segments),
         trace.sample.getBlockPos(),trace.sample.take(),Map.copyOf(trace.gains));
-    source.tank.drain(100,IFluidHandler.FluidAction.EXECUTE);
+    source.tank.drain(EXTRACTION_COST_MB,IFluidHandler.FluidAction.EXECUTE);
     var cycle=new Cycle(trace,route,state,Set.copyOf(chunks),new HashSet<>(),new ExtractionDamage(state.segments()));
     active.computeIfAbsent(w,k->new ArrayList<>()).add(cycle);
     for(var viewer:viewers)cycle.show(viewer,true);
