@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.3.25 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.3.26 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -44,7 +44,9 @@ The Resonator uses the Spectra Catalog bundled in the mod. One Oak Planks sample
 
 To update the built-in yields, download the data pack from the Spectra Catalog, replace `src/main/catalog/luminancy-spectra.zip`, and run `.\gradlew.bat clean build`. Gradle expands the profiles into the JAR. Worlds can add or override individual profiles under `data/luminancy/spectra/items/<namespace>/<path>.json` or `data/luminancy/spectra/blocks/<namespace>/<path>.json` in a data pack. Each object maps lowercase color names to positive whole SU. An item definition takes precedence over its block definition. The seven Spectra in tie order are Impetus (red), Ignis (orange), Lux (yellow), Vita (green), Nexus (cyan), Spatium (blue) and Essentia (violet). White is the source beam.
 
-Client lighting options control placed Luminancy sources, vanilla source colors and moving light separately. Placed and carried Lumina Lanterns cast violet light on nearby surfaces. Only a placed lantern changes gameplay light levels.
+Carrying a light-emitting block or a container of luminous fluid in either hand lights nearby terrain and entities. Dropped items use the same emission. The client reads the block state or Forge fluid level, including for modded items. Mods can supply stack-specific emission for other items through the Forge client event `CarriedLightEvent`. Moving light affects rendering. Placed sources use Minecraft’s gameplay light levels.
+
+Single-color Spectra beams are one texture pixel narrower than the white source beam. Each strand keeps its width and position as it passes through a splitter or reflects off a mirror. Colored light tints nearby surfaces out to 5.5 blocks. The white beam dissolves into the sample beneath a compact, pulsing white flare.
 
 ## Ritual setup
 
@@ -79,9 +81,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.3.25.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.3.26.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.25`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.25`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.26`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.26`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

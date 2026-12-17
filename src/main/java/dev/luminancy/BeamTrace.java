@@ -11,8 +11,10 @@ import net.minecraft.world.phys.*;
 
 public final class BeamTrace {
   public static final double CORE_RADIUS = .128;
+  public static final double PURE_SPECTRA_RADIUS = CORE_RADIUS - 1.0 / 32;
   public record Segment(Vec3 from,Vec3 to,Map<Optics.Color,Integer> mix,boolean reflected){
     public Segment(Vec3 from,Vec3 to,Map<Optics.Color,Integer> mix){this(from,to,mix,false);}
+    public double radius(){return mix.size()==1?PURE_SPECTRA_RADIUS:CORE_RADIUS;}
   }
   private record Reflection(BlockPos mirror,int heading,long x,long z){}
   final List<Segment> segments=new ArrayList<>();

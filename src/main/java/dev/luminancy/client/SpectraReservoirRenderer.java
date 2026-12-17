@@ -33,9 +33,10 @@ public final class SpectraReservoirRenderer implements BlockEntityRenderer<Spect
       band(pose,out,1.96f,1.96f+5.78f*fill,2.38f,2.38f,c.rgb,phase,true,1,1-fill,1);
     }else{
       float top=1+12.8f*fill;
-      reservoirBand(pose,out,1,Math.min(top,11),5.7f,5.7f,c.rgb,phase,top<=11);
-      if(top>11)reservoirBand(pose,out,11,Math.min(13,top),5.7f,5.7f-((Math.min(13,top)-11)*1.02f),c.rgb,phase,top<=13);
-      if(top>13)reservoirBand(pose,out,13,top,3.66f,3.66f,c.rgb,phase,true);
+      // Start the slope below the first glass step so the fluid stays inside both shoulders.
+      reservoirBand(pose,out,1,Math.min(top,10),5.7f,5.7f,c.rgb,phase,top<=10);
+      if(top>10)reservoirBand(pose,out,10,Math.min(12,top),5.7f,5.7f-((Math.min(12,top)-10)*1.02f),c.rgb,phase,top<=12);
+      if(top>12)reservoirBand(pose,out,12,top,3.66f,3.66f,c.rgb,phase,true);
     }
     pose.popPose();
   }

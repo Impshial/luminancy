@@ -135,14 +135,12 @@ public final class ClientLighting {
     if(day!=sunlight){day=sunlight;meshes.addAll(pages.keySet());}
     var active=new HashMap<Object,LightSources.Moving>();
     if(LightingConfig.MOVING.get()){
-      // Resource packs with a custom terrain shader can still use mesh-based lantern light.
-      if(!LanternTerrain.supported)for(var p:world.players())if(!p.isSpectator()&&p.isHolding(Luminancy.LANTERN.get().asItem()))
-        active.put(p.getUUID(),LightSources.Moving.point(p.position().add(0,p.getBbHeight()*.75,0),LightSources.VIOLET,LanternVolume.RANGE,15));
+      HeldLanterns.collect(world,active);
       dev.luminancy.client.OpticalEffects.lights(world,active);
     }
     var it=moving.entrySet().iterator();while(it.hasNext()){var e=it.next();if(!active.containsKey(e.getKey())){index(e.getKey(),e.getValue(),false);it.remove();}}
     active.forEach((id,s)->{var old=moving.get(id);
-      if(old!=null&&old.level()==s.level()&&old.rgb()==s.rgb()&&old.range()==s.range()&&old.start().distanceToSqr(s.start())<.01&&old.end().distanceToSqr(s.end())<.01)return;
+      if(old!=null&&old.level()==s.level()&&old.rgb()==s.rgb()&&old.range()==s.range()&&old.spectral()==s.spectral()&&old.start().distanceToSqr(s.start())<.01&&old.end().distanceToSqr(s.end())<.01)return;
       if(old!=null)index(id,old,false);moving.put(id,s);index(id,s,true);
     });
     for(long k:stale){

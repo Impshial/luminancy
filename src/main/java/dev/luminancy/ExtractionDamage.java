@@ -62,6 +62,7 @@ final class ExtractionDamage {
   static final class Segment {
     private final Vec3 center, direction;
     private final double halfLength;
+    private final double radius;
     private final AABB bounds;
     private final int damage;
 
@@ -70,16 +71,17 @@ final class ExtractionDamage {
       direction = delta.normalize();
       halfLength = delta.length() / 2;
       center = ray.from().lerp(ray.to(), .5);
-      bounds = new AABB(ray.from(), ray.to()).inflate(BeamTrace.CORE_RADIUS);
+      radius = ray.radius();
+      bounds = new AABB(ray.from(), ray.to()).inflate(radius);
       damage = switch (ray.mix().size()) { case 0 -> WHITE_DAMAGE; case 1 -> 2; default -> 4; };
     }
 
     boolean intersects(AABB box) {
       double height = Math.max(0, Math.max(box.minY - center.y, center.y - box.maxY));
-      if (height > BeamTrace.CORE_RADIUS) return false;
+      if (height > radius) return false;
       // The horizontal beam's section nearest the box is a rectangle with flat end caps.
       // Test its two axes and the two world axes, including for diagonal reflections.
-      double width = Math.sqrt(BeamTrace.CORE_RADIUS * BeamTrace.CORE_RADIUS - height * height);
+      double width = Math.sqrt(radius * radius - height * height);
       double hx = box.getXsize() / 2, hz = box.getZsize() / 2;
       double x = box.minX + hx - center.x, z = box.minZ + hz - center.z;
       double dx = direction.x, dz = direction.z, ax = Math.abs(dx), az = Math.abs(dz);

@@ -23,6 +23,9 @@ public final class OpticalChecks {
     check(!straight.intersects(new AABB(.9,.1,.1,1,1,.2)),"round core excludes corners");
     check(!straight.intersects(new AABB(2.01,0,0,2.1,.1,.1)),"beam ends at its flat cap");
     check(!straight.intersects(new AABB(.9,.14,0,1,1,.1)),"visual halo outside damage radius");
+    var pure=new ExtractionDamage.Segment(new BeamTrace.Segment(Vec3.ZERO,new Vec3(2,0,0),Map.of(CYAN,1)));
+    check(pure.intersects(new AABB(.9,.09,0,1,1,.01))&&!pure.intersects(new AABB(.9,.10,0,1,1,.01)),
+        "Pure Spectra should be one model pixel narrower across than the white source");
     var tied=Map.of(BLUE,2,CYAN,2);
     var auto=BeamRouting.split(tied,null,false);
     check(auto.left().equals(Map.of(CYAN,2))&&auto.right().equals(Map.of(BLUE,2)),"tie order and two-pure split");

@@ -2,7 +2,7 @@ package dev.luminancy.client.light;
 
 import com.mojang.blaze3d.shaders.Program;
 import java.io.*;
-import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -12,12 +12,11 @@ import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.opengl.GL12.*;
 import static org.lwjgl.opengl.GL13.*;
 import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.GL_R8;
 
 /** Draw-time terrain light. Each texture stores voxel centers plus a halo for smooth section edges. */
 public final class LanternTerrain {
   private static final int SIDE=20,UNIT=7;
-  private static final ByteBuffer pixels=BufferUtils.createByteBuffer(SIDE*SIDE*SIDE);
+  private static final IntBuffer pixels=BufferUtils.createIntBuffer(SIDE*SIDE*SIDE);
   private static final Set<String> terrain=Set.of("rendertype_solid","rendertype_cutout","rendertype_cutout_mipped","rendertype_translucent","rendertype_tripwire");
   private static final Set<String> incompatible=new HashSet<>();
   private static final Map<ShaderInstance,Uniforms> programs=new WeakHashMap<>();
@@ -28,9 +27,9 @@ public final class LanternTerrain {
   private static int rowLength,skipRows,skipPixels,alignment;
   static boolean supported=true;
 
-  private record Uniforms(int on,int sampler,int lighting,int color){
+  private record Uniforms(int on,int sampler,int lighting){
     Uniforms(int program){this(glGetUniformLocation(program,"LuminaHeldOn"),glGetUniformLocation(program,"LuminaHeldPage"),
-        glGetUniformLocation(program,"LuminaHeldStyle"),glGetUniformLocation(program,"LuminaHeldColor"));}
+        glGetUniformLocation(program,"LuminaHeldStyle"));}
   }
   private static final class Page {
     final int texture=glGenTextures();
@@ -60,8 +59,6 @@ public final class LanternTerrain {
     if(!HeldLanterns.active()){current=null;return;}
     glUniform1i(current.sampler,UNIT);
     glUniform2f(current.lighting,ClientLighting.strength,ClientLighting.day);
-    int rgb=LightSources.VIOLET;
-    glUniform3f(current.color,(rgb>>16)/255f,(rgb>>8&255)/255f,(rgb&255)/255f);
   }
   public static void section(BlockPos origin){
     if(current==null)return;
@@ -83,8 +80,8 @@ public final class LanternTerrain {
       if(page.revision<0){
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
-        glTexImage2D(GL_TEXTURE_2D,0,GL_R8,SIDE,SIDE*SIDE,0,GL_RED,GL_UNSIGNED_BYTE,pixels);
-      }else glTexSubImage2D(GL_TEXTURE_2D,0,0,0,SIDE,SIDE*SIDE,GL_RED,GL_UNSIGNED_BYTE,pixels);
+        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,SIDE,SIDE*SIDE,0,GL_BGRA,GL_UNSIGNED_INT_8_8_8_8_REV,pixels);
+      }else glTexSubImage2D(GL_TEXTURE_2D,0,0,0,SIDE,SIDE*SIDE,GL_BGRA,GL_UNSIGNED_INT_8_8_8_8_REV,pixels);
       page.revision=HeldLanterns.revision;
     }
     if(!enabled){glUniform1i(current.on,1);enabled=true;}
@@ -104,8 +101,8 @@ public final class LanternTerrain {
       for(int y=Math.max(0,cy-r);y<=Math.min(SIDE-1,cy+r);y++)
         for(int z=Math.max(0,cz-r);z<=Math.min(SIDE-1,cz+r);z++)
           for(int x=Math.max(0,cx-r);x<=Math.min(SIDE-1,cx+r);x++){
-            int i=(y*SIDE+z)*SIDE+x,value=v.sample(ox+x,oy+y,oz+z);
-            if(value>(pixels.get(i)&255))pixels.put(i,(byte)value);
+            int i=(y*SIDE+z)*SIDE+x;
+            pixels.put(i,v.blend(pixels.get(i),ox+x,oy+y,oz+z));
           }
     }
   }

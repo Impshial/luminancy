@@ -17,7 +17,7 @@ final class LightField {
   private final Map<Integer,IntArrayList> staticSeeds=new HashMap<>();
   private final int[] levels=new int[SIZE];
   private final IntArrayFIFOQueue queue=new IntArrayFIFOQueue();
-  private final int[][] sums=new int[4][4096];
+  private final int[][] sums=new int[5][4096];
   private final int[] dynamic=new int[4096];
 
   LightField(long key,LightSection[] sections) {
@@ -36,6 +36,10 @@ final class LightField {
   static int visualLight(int incoming,int moving){
     int block=Math.max(incoming&0xffff,Mth.clamp(moving,0,240));
     return (incoming&0xffff0000)|block;
+  }
+  static float tintFactor(float strength,int block,float sky,float spectralShare){
+    float ambient=block/Math.max(1f,sky+block);
+    return Math.min(1f,strength*(ambient+1.45f*spectralShare/255f))/255f;
   }
   static int index(int x,int y,int z){return (y*SIDE+z)*SIDE+x;}
   void seed(int at,int strength){if(strength>levels[at]){levels[at]=strength;queue.enqueue(at);}}
@@ -59,10 +63,12 @@ final class LightField {
         double dist=source.distance(ox+16.5+x,oy+16.5+y,oz+16.5+z);
         double f=Math.min(1-dist/source.range(),value/(double)reach);
         if(f<=0)continue;
+        if(source.spectral())f*=2-f;
         value=Mth.clamp((int)Math.round(16*source.level()*f),1,240);
         dynamic[cell]=Math.max(dynamic[cell],value);
       }else value*=16;
       int weight=Math.max(1,value*value/240);
+      if(source!=null&&source.spectral())sums[4][cell]+=weight;
       sums[0][cell]+=weight;
       sums[1][cell]+=weight*(rgb>>16&255);sums[2][cell]+=weight*(rgb>>8&255);sums[3][cell]+=weight*(rgb&255);
     }
@@ -90,7 +96,9 @@ final class LightField {
       int r=sums[1][i]/weight,g=sums[2][i]/weight,b=sums[3][i]/weight;
       // Encode departure from neutral. Weak illumination contributes proportionally less tint.
       int a=Math.min(255,(int)Math.sqrt(weight*240));
-      tint[i]=((255-r)*a/255)<<16 | ((255-g)*a/255)<<8 | ((255-b)*a/255);
+      // The high byte records how much of this cell's light comes from colored beams.
+      int spectralShare=Math.round(255f*sums[4][i]/weight);
+      tint[i]=spectralShare<<24 | ((255-r)*a/255)<<16 | ((255-g)*a/255)<<8 | ((255-b)*a/255);
       active|=tint[i]!=0||dynamic[i]!=0;
     }
     return active? new Page(tint,dynamic):null;

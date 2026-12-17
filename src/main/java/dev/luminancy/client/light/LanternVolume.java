@@ -18,6 +18,14 @@ final class LanternVolume {
   BlockPos cell;
   Vec3 position;
   boolean obstructorsChanged;
+  private int level=15, rgb=LightSources.VIOLET;
+
+  boolean style(ItemEmission emission){
+    boolean changed=level!=emission.level()||rgb!=emission.rgb();
+    if(level!=emission.level())position=null;
+    level=emission.level();rgb=emission.rgb();
+    return changed;
+  }
 
   boolean move(Vec3 next){
     if(!obstructorsChanged&&next.equals(position))return false;
@@ -61,11 +69,20 @@ final class LanternVolume {
       int value=reach[(y+REACH)*PLANE+(z+REACH)*WIDTH+x+REACH];
       double distance=next.distanceToSqr(cell.getX()+x+.5,cell.getY()+y+.5,cell.getZ()+z+.5);
       double f=value==0||distance>=RANGE*RANGE?0:Math.min(1-Math.sqrt(distance)/RANGE,value/(double)REACH);
-      light[out++]=(byte)Math.round(240*f);
+      light[out++]=(byte)Math.round(16*level*f);
     }
   }
   int sample(int x,int y,int z){
     x+=RADIUS-cell.getX();y+=RADIUS-cell.getY();z+=RADIUS-cell.getZ();
     return x<0||x>=SIDE||y<0||y>=SIDE||z<0||z>=SIDE?0:light[(y*SIDE+z)*SIDE+x]&255;
+  }
+  // Alpha stores brightness. RGB stores tint premultiplied by that brightness for interpolation.
+  int blend(int prior,int x,int y,int z){
+    int value=sample(x,y,z);
+    if(value==0)return prior;
+    int r=Math.max(prior>>16&255,(rgb>>16)*value/255);
+    int g=Math.max(prior>>8&255,(rgb>>8&255)*value/255);
+    int b=Math.max(prior&255,(rgb&255)*value/255);
+    return Math.max(prior>>>24,value)<<24 | r<<16 | g<<8 | b;
   }
 }

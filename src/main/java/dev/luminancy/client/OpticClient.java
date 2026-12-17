@@ -85,6 +85,7 @@ public final class OpticClient {
     }
     @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e){e.registerBlockEntityRenderer(Optics.ENTITY.get(),OpticRenderer::new);e.registerBlockEntityRenderer(SpectraEquipment.SAMPLE.get(),PlatformSampleRenderer::new);e.registerBlockEntityRenderer(SpectraEquipment.STORAGE.get(),SpectraReservoirRenderer::new);}
     @SubscribeEvent public static void models(ModelEvent.RegisterAdditional e) {
+      e.register(Luminancy.id("block/reservoir"));
       for(var k:Optics.Kind.values()) e.register(Luminancy.id("block/"+k.id()));
       for(String variant:new String[]{"empty","empty_filled","lens","lens_filled"}) e.register(Luminancy.id("block/resonator_"+variant));
       for(var c:Optics.Color.values()) if(c!=Optics.Color.WHITE) for(String base:new String[]{"splitter"})

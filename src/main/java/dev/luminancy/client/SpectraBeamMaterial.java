@@ -10,6 +10,13 @@ import net.minecraftforge.client.event.RegisterShadersEvent;
 
 abstract class SpectraBeamMaterial extends RenderType {
   private static ShaderInstance shader;
+  static final RenderType SAMPLE_GLOW = create("luminancy_sample_glow", DefaultVertexFormat.POSITION_COLOR,
+      VertexFormat.Mode.QUADS, 8192, false, false, CompositeState.builder()
+          .setShaderState(POSITION_COLOR_SHADER)
+          .setTransparencyState(LIGHTNING_TRANSPARENCY)
+          .setWriteMaskState(COLOR_WRITE)
+          .setCullState(NO_CULL)
+          .createCompositeState(false));
   static final RenderType TYPE = create("luminancy_spectra_beam", DefaultVertexFormat.NEW_ENTITY,
       VertexFormat.Mode.QUADS, 131072, false, true, CompositeState.builder()
           .setShaderState(new ShaderStateShard(() -> shader))

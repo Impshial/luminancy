@@ -1,6 +1,6 @@
 package dev.luminancy;
 
-import dev.luminancy.client.CollectorItemRenderer;
+import dev.luminancy.client.SpectraContainerItemRenderer;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.network.chat.Component;
@@ -26,10 +26,6 @@ public final class SpectraCollectorItem extends OpticMountItem {
   }
 
   @Override public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-    consumer.accept(new IClientItemExtensions() {
-      @Override public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
-        return CollectorItemRenderer.INSTANCE;
-      }
-    });
+    consumer.accept(new SpectraContainerItemRenderer.Extension());
   }
 }

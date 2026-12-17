@@ -6,7 +6,6 @@ import java.util.UUID;
 import java.util.SplittableRandom;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -21,21 +20,27 @@ final class SampleFlare {
     float scale = (float)remaining;
     pose.scale(scale, scale, scale);
     var matrix = pose.last().pose();
-    var out = buffers.getBuffer(RenderType.debugQuads());
+    var out = buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW);
     long seed = id.getMostSignificantBits() ^ Long.rotateLeft(id.getLeastSignificantBits(), 27);
 
-    glow(matrix, out, .27 + .023 * Math.sin(age * .36 + (seed & 255)), (int)(155 * remaining));
+    double pulse = Math.sin(age * .36 + (seed & 255));
+    // Place the compact halo on the near side of the sample. Keep terrain depth testing.
+    pose.pushPose();
+    pose.translate(0, 0, .22);
+    glow(pose.last().pose(), out, .37 + .025 * pulse, (int)(190 * remaining));
+    glow(pose.last().pose(), out, .13 + .015 * pulse, (int)(255 * remaining));
+    pose.popPose();
     // Reconstruct only the live spikes, including when a player first sees a cycle in progress.
     int newest = (int)Math.floor(age / BIRTH_INTERVAL);
     for (int birth = newest; birth * BIRTH_INTERVAL > age - MAX_LIFE; birth--) {
       var random = new SplittableRandom(seed + birth * 0x9e3779b97f4a7c15L);
       double phase = (age - birth * BIRTH_INTERVAL) / random.nextDouble(8, MAX_LIFE);
-      if (phase < 1) spike(matrix, out, random, phase, remaining);
+      if (phase < 1) spike(matrix, out, random, phase);
     }
     pose.popPose();
   }
 
-  private static void spike(Matrix4f matrix, VertexConsumer out, SplittableRandom random, double phase, double remaining) {
+  private static void spike(Matrix4f matrix, VertexConsumer out, SplittableRandom random, double phase) {
     double pulse = Math.sin(Math.PI * Math.pow(phase, .72));
     double angle = random.nextDouble(2 * Math.PI) + random.nextDouble(-.18, .18) * phase;
     double reach = .13 + random.nextDouble(.29, .62) * pulse;
@@ -47,7 +52,8 @@ final class SampleFlare {
     double rootX = .08 * dx, rootY = .08 * dy;
     double midX = shoulder * dx, midY = shoulder * dy;
     double tipX = reach * dx - bend * dy, tipY = reach * dy + bend * dx;
-    int alpha = (int)(255 * pulse * remaining);
+    // Each spike keeps its own 65–100% ridge opacity while its length and width pulse.
+    int alpha = random.nextInt(166, 256);
 
     // Two feathered faces meet at a bright ridge and taper to one bent tip.
     point(out, matrix, midX - left * dy, midY + left * dx, 0);

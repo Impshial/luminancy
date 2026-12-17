@@ -40,6 +40,16 @@ public final class LightingChecks {
     }
     var dark=new LightField(0,wall).solve(List.of(s));
     require(dark.moving()[CENTER+1]==0&&dark.moving()[CENTER-1]>0,"Sealed wall transmitted light");
+    var orange=LightSources.Moving.beam(new Vec3(7.5,8.5,5.5),new Vec3(7.5,8.5,11.5),0xff912d,5.5);
+    var lit=new LightField(0,room()).solve(List.of(orange));
+    int cast=lit.tint()[CENTER],share=cast>>>24;
+    require(share==255&&(cast>>16&255)==0&&(cast&255)>(cast>>8&255),"Orange beam cast lost its hue");
+    for(int sky:List.of(0,240)){
+      float f=LightField.tintFactor(.62f,lit.moving()[CENTER],sky,share);
+      require(1-(cast&255)*f<.25 && 1-(cast>>8&255)*f>.30,"Weak orange surface tint in sky light "+sky);
+    }
+    require(LightField.tintFactor(0,240,0,share)==0&&lit.moving()[CENTER+6]==0,"Tint control or beam range");
+    require(new LightField(0,wall).solve(List.of(orange)).tint()[CENTER+1]==0,"Spectra tint crossed a solid wall");
     var next=room();next[12]=new LightSection(null,List.of(seed(15,0x8855ff)));
     var boundary=new LightField(SectionPos.asLong(1,0,0),next).solve(List.of());
     require(boundary.tint()[CENTER-8]!=0,"Neighboring section lost the boundary emitter");

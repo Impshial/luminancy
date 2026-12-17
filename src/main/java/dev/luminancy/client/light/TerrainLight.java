@@ -9,7 +9,7 @@ public final class TerrainLight extends LitVertices {
   private final Long2ObjectOpenHashMap<LightField.Page> pages;
   private final int ox,oy,oz;
   private final float strength,day;
-  private float red,green,blue;
+  private float red,green,blue,spectralShare;
   private int brightness;
   private TerrainLight(VertexConsumer out,BlockPos p,Long2ObjectOpenHashMap<LightField.Page> pages){
     super(out);this.pages=pages;ox=p.getX()&~15;oy=p.getY()&~15;oz=p.getZ()&~15;
@@ -25,13 +25,14 @@ public final class TerrainLight extends LitVertices {
   private void sample(double x,double y,double z){
     x+=ox-.5;y+=oy-.5;z+=oz-.5;int ix=Mth.floor(x),iy=Mth.floor(y),iz=Mth.floor(z);
     float wx=(float)(x-ix),wy=(float)(y-iy),wz=(float)(z-iz);
-    red=green=blue=0;float light=0;
+    red=green=blue=spectralShare=0;float light=0;
     for(int dy=0;dy<2;dy++)for(int dz=0;dz<2;dz++)for(int dx=0;dx<2;dx++){
       int bx=ix+dx,by=iy+dy,bz=iz+dz;
       var page=pages.get(SectionPos.asLong(bx>>4,by>>4,bz>>4));if(page==null)continue;
       float weight=(dx==0?1-wx:wx)*(dy==0?1-wy:wy)*(dz==0?1-wz:wz);
       int i=((by&15)<<8)|((bz&15)<<4)|(bx&15),t=page.tint()[i];
-      red+=weight*(t>>16);green+=weight*(t>>8&255);blue+=weight*(t&255);light+=weight*page.moving()[i];
+      red+=weight*(t>>16&255);green+=weight*(t>>8&255);blue+=weight*(t&255);light+=weight*page.moving()[i];
+      spectralShare+=weight*(t>>>24);
     }
     brightness=Math.round(light);
   }
@@ -39,7 +40,7 @@ public final class TerrainLight extends LitVertices {
       int overlay,int light,float nx,float ny,float nz){
     sample(x+.49*nx,y+.49*ny,z+.49*nz);
     int visual=LightField.visualLight(light,brightness),block=visual&255;float sky=(light>>>16&255)*day;
-    float f=strength/255f*block/Math.max(1,sky+block);
+    float f=LightField.tintFactor(strength,block,sky,spectralShare);
     parent.vertex(x,y,z,r*(1-red*f),g*(1-green*f),b*(1-blue*f),alpha,u,v,overlay,visual,nx,ny,nz);
   }
   @Override public VertexConsumer vertex(double x,double y,double z){
@@ -47,7 +48,7 @@ public final class TerrainLight extends LitVertices {
   }
   @Override int movingLight(){return brightness;}
   @Override void applyColor(int r,int g,int b,int a,int block,int sky){
-    float f=strength/255f*block/Math.max(1,block+sky*day);
+    float f=LightField.tintFactor(strength,block,sky*day,spectralShare);
     parent.color(Math.round(r*(1-red*f)),Math.round(g*(1-green*f)),Math.round(b*(1-blue*f)),a);
   }
 }

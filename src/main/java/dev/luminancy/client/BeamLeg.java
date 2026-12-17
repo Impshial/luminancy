@@ -1,6 +1,8 @@
 package dev.luminancy.client;
 
 import dev.luminancy.BeamState;
+import dev.luminancy.Optics.Color;
+import java.util.ArrayDeque;
 import java.util.Map;
 import dev.luminancy.BeamTrace.Segment;
 import java.util.ArrayList;
@@ -9,39 +11,53 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-/** A reflected run shares its twist phase and a cross-section cut on each mirror plane. */
+/** Connected legs share texture phase and a cross-section at each optical device. */
 record BeamLeg(Segment ray, Vec3 axis, Vec3 side, double length, long seed, double offset,
-               boolean reversed, Vec3 entry, Vec3 exit, boolean absorbing) {
+               boolean reversed, Vec3 entry, Vec3 exit, End end, List<Color> colors, BeamLeg splitFrom) {
+  enum End { OPEN, SAMPLE, COLLECTOR }
+
   static List<BeamLeg> path(BeamState state) {
-    return path(state.segments(), state.gains());
+    return path(state.segments(), state.sampleAt(), state.gains());
   }
 
-  static List<BeamLeg> path(List<Segment> rays, Map<BlockPos, BeamState.Gain> gains) {
+  static List<BeamLeg> path(List<Segment> rays, BlockPos platform, Map<BlockPos, BeamState.Gain> gains) {
     var legs = new ArrayList<BeamLeg>(rays.size());
-    Vec3 entry = null;
-    double offset = 0;
-    boolean reversed = false;
-    long seed = 0;
+    BlockPos sampleCell = platform.above();
+    // BeamTrace emits each splitter subtree in depth-first order.
+    var ancestors = new ArrayDeque<BeamLeg>();
     for (int i = 0; i < rays.size(); i++) {
       var ray = rays.get(i);
+      while (!ancestors.isEmpty() && !ancestors.peek().ray.to().equals(ray.from())) ancestors.pop();
+      var parent = ancestors.peek();
+      if (parent != null && (parent.exit == null || !parent.ray.mix().keySet().containsAll(ray.mix().keySet()))) parent = null;
+      Vec3 entry = parent == null ? null : parent.exit;
+      boolean reversed = parent != null && (parent.reversed ^ parent.ray.reflected());
+      double offset = parent == null ? 0 : parent.offset + parent.length;
+      long seed = parent == null ? 31L * ray.from().hashCode() + ray.to().hashCode() : parent.seed;
       Vec3 delta = ray.to().subtract(ray.from()), axis = delta.normalize();
       Vec3 side = transverse(axis, reversed), exit = null;
-      if (entry == null) seed = 31L * ray.from().hashCode() + ray.to().hashCode();
-      if (ray.reflected() && i + 1 < rays.size()) {
+      if (i + 1 < rays.size()) {
         var next = rays.get(i + 1);
-        Vec3 outgoing = next.to().subtract(next.from()).normalize();
-        if (ray.to().equals(next.from()) && ray.mix().equals(next.mix())) {
-          Vec3 reflected = transverse(outgoing, !reversed);
-          exit = side.add(reflected).scale(1 / (1 + side.dot(reflected)));
+        if (ray.to().equals(next.from())) {
+          if (ray.reflected() && ray.mix().equals(next.mix())) {
+            Vec3 reflected = transverse(next.to().subtract(next.from()).normalize(), !reversed);
+            exit = side.add(reflected).scale(1 / (1 + side.dot(reflected)));
+          } else if (!ray.mix().isEmpty() && ray.mix().keySet().containsAll(next.mix().keySet())) {
+            exit = side;
+          }
         }
       }
-      var gain = gains.get(BlockPos.containing(ray.to()));
-      boolean absorbing = gain != null && ray.mix().size() == 1 && ray.mix().containsKey(gain.color());
+      var target = BlockPos.containing(ray.to());
+      var gain = gains.get(target);
+      End end = End.OPEN;
+      if (ray.mix().isEmpty() && target.equals(sampleCell)) end = End.SAMPLE;
+      else if (gain != null && ray.mix().size() == 1 && ray.mix().containsKey(gain.color())) end = End.COLLECTOR;
       double length = delta.length();
-      legs.add(new BeamLeg(ray, axis, side, length, seed, offset, reversed, entry, exit, absorbing));
-      entry = exit;
-      offset = exit == null ? 0 : offset + length;
-      reversed = exit != null && !reversed;
+      var colors = ray.mix().isEmpty() ? List.of(Color.WHITE) : ray.mix().keySet().stream().sorted().toList();
+      var leg = new BeamLeg(ray, axis, side, length, seed, offset, reversed, entry, exit, end, colors,
+          parent != null && !parent.ray.reflected() ? parent : null);
+      legs.add(leg);
+      ancestors.push(leg);
     }
     return List.copyOf(legs);
   }
@@ -64,6 +80,8 @@ record BeamLeg(Segment ray, Vec3 axis, Vec3 side, double length, long seed, doub
   }
 
   double absorption(double distance) {
-    return absorbing ? Mth.clamp(1 - (length - distance) / .32, 0, 1) : 0;
+    if (end == End.OPEN) return 0;
+    double span = end == End.SAMPLE ? Math.min(.65, length) : .32;
+    return Mth.clamp(1 - (length - distance) / span, 0, 1);
   }
 }

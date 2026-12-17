@@ -20,7 +20,7 @@ public final class PlatformSampleRenderer implements BlockEntityRenderer<Platfor
     pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees((float)(time*2%360)));
     float scale=stack.getItem() instanceof net.minecraft.world.item.BlockItem ? .62f : .72f;
     pose.scale(scale,scale,scale);
-    if(cycle!=null) light=LightTexture.pack(15,LightTexture.sky(light));
+    if(cycle!=null) light=LightTexture.FULL_BRIGHT;
     if(erosion>0 && SampleImpact.render(stack,erosion,pose,buffers,light)){pose.popPose();return;}
     if(erosion>0){float remaining=(float)(1-erosion);pose.scale(remaining,remaining,remaining);}
     Minecraft.getInstance().getItemRenderer().renderStatic(stack,ItemDisplayContext.FIXED,cycle==null?LevelRenderer.getLightColor(s.getLevel(),s.getBlockPos().above()):light,overlay,pose,buffers,s.getLevel(),0);

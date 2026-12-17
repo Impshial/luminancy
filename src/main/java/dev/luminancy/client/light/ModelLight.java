@@ -11,20 +11,19 @@ import net.minecraftforge.client.model.pipeline.VertexConsumerWrapper;
 /** World-model light sampled once per draw. GUI model renders occur outside this scope. */
 public final class ModelLight {
   public static boolean worldPass;
-  private record Sample(int red,int green,int blue,int moving){
-    float weight(int block,int sky){return ClientLighting.strength/255f*block/Math.max(1,block+sky*ClientLighting.day);}
+  private record Sample(int red,int green,int blue,int moving,int spectralShare){
+    float weight(int block,int sky){return LightField.tintFactor(ClientLighting.strength,block,sky*ClientLighting.day,spectralShare);}
   }
   private static Sample sample(BlockPos p){
     if(!worldPass)return null;
     var page=ClientLighting.pages.get(net.minecraft.core.SectionPos.asLong(p));
     int i=(p.getY()&15)<<8|(p.getZ()&15)<<4|(p.getX()&15);
-    int t=page==null?0:page.tint()[i],b=page==null?0:page.moving()[i],held=HeldLanterns.sample(p);
-    if(held==0)return t==0&&b==0?null:new Sample(t>>16,t>>8&255,t&255,b);
-    int rgb=LightSources.VIOLET;
-    return new Sample(combine(t>>16,rgb>>16,held),combine(t>>8&255,rgb>>8&255,held),
-        combine(t&255,rgb&255,held),Math.max(b,held));
+    int t=page==null?0:page.tint()[i],b=page==null?0:page.moving()[i],color=HeldLanterns.lightAt(p),held=color>>>24;
+    if(held==0)return t==0&&b==0?null:new Sample(t>>16&255,t>>8&255,t&255,b,t>>>24);
+    return new Sample(combine(t>>16&255,color>>16&255,held),combine(t>>8&255,color>>8&255,held),
+        combine(t&255,color&255,held),Math.max(b,held),t>>>24);
   }
-  private static int combine(int tint,int channel,int held){return tint+(255-tint)*(255-channel)*held/(255*255);}
+  private static int combine(int tint,int channel,int held){return tint+(255-tint)*(held-channel)/255;}
   private record Buffers(MultiBufferSource base,Sample sample) implements MultiBufferSource {
     public VertexConsumer getBuffer(RenderType type){
       var out=base.getBuffer(type);
