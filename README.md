@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.4.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.2 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.4.1 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.2 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -60,7 +60,7 @@ Equip the Hat and press **I** to lower the lens from above. Press **I** again to
 
 ## Oculus and Librum
 
-With the Oculus in your main hand, hold Use to raise the lens and release to lower it. A block within reach takes priority over the item in your offhand. Aim into open air to examine the offhand item. With no subject, the lens stays clear and no scan starts. The name of the subject appears above the center of the glass during the scan and remains visible with the result. Keep the same subject in focus for two seconds. The matching circles on the rim brighten and show the names of the Spectra you discovered. Later scans of the same material show the result immediately, including when switching between a placed block and its item form. Discoveries belong to the player and survive rejoining. Scanning leaves the material intact and costs no Lumina.
+With the Oculus in your main hand, hold Use to raise the lens. It follows your aim continuously until you release Use. Moving to a new target starts its scan automatically. A block within reach takes priority over the item in your offhand. Aim into open air to examine the offhand item. With no subject, the lens stays clear and no scan starts. The name of the subject appears above the center of the glass during the scan and remains visible with the result. Keep the same subject in focus for two seconds. The matching circles on the rim brighten and show the names of the Spectra you discovered. Later scans of the same material show the result immediately, including when switching between a placed block and its item form. Discoveries belong to the player and survive rejoining. Scanning leaves the material intact and costs no Lumina.
 
 Craft a Librum with four Leather in the corners, Infused Lumite Shards at the top and bottom center, a Book and Quill on each side, and a Lumina Core in the center. Right-click any copy to view your own discoveries. After you craft one, press K (Open Librum) to open it without a book. Select a gem to filter by Spectra. A colored question mark indicates presence. Research shows interactive examples only.
 
@@ -134,9 +134,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.4.0.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.4.1.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.4.0`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.4.0`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.4.1`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.4.1`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

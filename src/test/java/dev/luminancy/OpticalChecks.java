@@ -44,36 +44,53 @@ public final class OpticalChecks {
   }
 
   private static void checkOculusArt() {
-    for (String path : List.of("gui/oculus", "item/oculus", "item/oculus_lens")) {
-      var frame=sprite(path);
-      var glass=sprite(path+"_glass");
-      int tint=0;
-      for(int y=0;y<glass.getHeight();y++) for(int x=0;x<glass.getWidth();x++) {
-        int pixel=glass.getRGB(x,y);
-        if ((pixel>>>24)==0) continue;
-        if (tint==0) tint=pixel;
-        check(pixel==tint && (frame.getRGB(x,y)>>>24)==0,"flat unobstructed glass in "+path);
-      }
-      check((tint>>>24)>0 && (tint>>>24)<128,"translucent glass in "+path);
+    var frame = sprite("gui/oculus");
+    var glass = sprite("gui/oculus_glass");
+    check(frame.getWidth()==1024 && frame.getHeight()==1024,"high-resolution Oculus frame");
+    int tint = glass.getRGB(512,512);
+    check((tint>>>24)>0 && (tint>>>24)<128,"translucent overlay glass");
+    for(int y=0;y<glass.getHeight();y++) for(int x=0;x<glass.getWidth();x++) {
+      int pixel=glass.getRGB(x,y);
+      if ((pixel>>>24)!=0)
+        check(pixel==tint && (frame.getRGB(x,y)>>>24)==0,"flat unobstructed overlay glass");
     }
     var strip = sprite("misc/bound_spectra");
     check(strip.getHeight()==64*strip.getWidth(),"collector animation strip");
-    var frame = sprite("gui/oculus");
-    check(frame.getWidth()==1024 && frame.getHeight()==1024,"high-resolution Oculus frame");
-    var lens = sprite("item/oculus_lens");
     for (int i=0;i<LibrumCatalog.COLORS.size();i++) {
       double angle = i*2*Math.PI/7;
       int x = (int)Math.round(66*Math.sin(angle)), y = -(int)Math.round(66*Math.cos(angle));
       int socket = frame.getRGB(512+(int)(x*6.4),512+(int)(y*6.4));
       check((socket>>>24)==255, "backing for Spectra circle "+i);
-      int tint = lens.getRGB((int)(32+x*.392),(int)(32+y*.392));
-      var color = LibrumCatalog.COLORS.get(i);
-      int peak = Math.max((tint>>16)&255,Math.max((tint>>8)&255,tint&255));
-      check(peak>0,"visible Spectra texture in lens");
-      for (int shift : new int[]{0,8,16}) {
-        int expected = ((color.rgb>>shift)&255)*peak/Math.max(color.rgb>>16,Math.max(color.rgb>>8&255,color.rgb&255));
-        check(Math.abs(((tint>>shift)&255)-expected)<=2, "circle matches "+color.id());
-      }
+    }
+
+    var lens = sprite("item/oculus_lens");
+    var tool = sprite("item/oculus");
+    for (var icon : List.of(lens,tool))
+      check(icon.getWidth()==16 && icon.getHeight()==16,"16px Oculus item sprite");
+    int center = lens.getRGB(8,8);
+    check((center>>>24)>0 && (center>>>24)<128 && (center&255)>(center>>8&255),"light purple item glass");
+    for (int y=0;y<12;y++) for (int x=0;x<12;x++) {
+      int pixel=lens.getRGB(x+2,y+2);
+      if ((pixel>>>24)!=0) check(pixel==tool.getRGB(x+4,y),"matching Oculus lens artwork");
+    }
+    check((lens.getRGB(1,14)>>>24)==0 && (tool.getRGB(1,14)>>>24)==255,"only the Oculus has a handle");
+
+    // The generated item parent would extrude the rim and glass into separate walls.
+    for (String id : List.of("oculus_lens","oculus")) {
+      try (var stream=OpticalChecks.class.getResourceAsStream("/assets/luminancy/models/item/"+id+".json");
+           var reader=new java.io.InputStreamReader(java.util.Objects.requireNonNull(stream),java.nio.charset.StandardCharsets.UTF_8)) {
+        var model=com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+        check(model.getAsJsonObject("textures").get("layer0").getAsString().equals("luminancy:item/"+id),"item texture "+id);
+        if (id.equals("oculus")) {
+          check(!model.has("elements") && model.get("parent").getAsString().equals("luminancy:item/oculus_lens"),"shared flat sprite");
+        } else {
+          var planes=model.getAsJsonArray("elements");
+          check(planes.size()==1,"one lens plane");
+          var plane=planes.get(0).getAsJsonObject();
+          check(plane.getAsJsonArray("from").get(2).equals(plane.getAsJsonArray("to").get(2))
+              && plane.getAsJsonObject("faces").keySet().equals(Set.of("north","south")),"no extruded edges");
+        }
+      } catch (java.io.IOException ex) { throw new AssertionError(id,ex); }
     }
   }
 

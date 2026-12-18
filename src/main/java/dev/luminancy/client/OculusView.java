@@ -31,8 +31,8 @@ import org.lwjgl.glfw.GLFW;
 public final class OculusView {
   private static final ResourceLocation FRAME = Luminancy.id("textures/gui/oculus.png");
   private static final ResourceLocation GLASS = Luminancy.id("textures/gui/oculus_glass.png");
-  // In lens coordinates the glass is 112 units across, two thirds of the view height.
-  private static final float VIEW_HEIGHT = 168;
+  // The rim spans 155 units and the progress ring spans 162. Leave room for the HUD.
+  private static final float VIEW_HEIGHT = 192;
   private static final int RAISE_TICKS = 5;
   private static final int SEGMENTS = 64;
   private static final float[] CIRCLE_X = new float[SEGMENTS], CIRCLE_Y = new float[SEGMENTS];

@@ -1,10 +1,25 @@
 {
-  "parent": "minecraft:item/generated",
-  "loader": "forge:item_layers",
-  "render_types": { "minecraft:translucent": [1] },
-  "render_types_fast": { "minecraft:translucent": [1] },
+  "gui_light": "front",
+  "render_type": "minecraft:translucent",
   "textures": {
-    "layer0": "luminancy:item/oculus_lens",
-    "layer1": "luminancy:item/oculus_lens_glass"
+    "particle": "#layer0",
+    "layer0": "luminancy:item/oculus_lens"
+  },
+  "elements": [
+    {
+      "from": [0,0,8], "to": [16,16,8],
+      "faces": {
+        "north": {"uv": [16,0,0,16], "texture": "#layer0"},
+        "south": {"uv": [0,0,16,16], "texture": "#layer0"}
+      }
+    }
+  ],
+  "display": {
+    "firstperson_righthand": {"rotation": [0,-18,0], "translation": [-1.0,3.55,0], "scale": [0.46,0.46,0.46]},
+    "firstperson_lefthand": {"rotation": [0,-18,0], "translation": [-1.0,3.55,0], "scale": [0.46,0.46,0.46]},
+    "thirdperson_righthand": {"rotation": [0,0,0], "translation": [0,3,1], "scale": [0.55,0.55,0.55]},
+    "thirdperson_lefthand": {"rotation": [0,0,0], "translation": [0,3,1], "scale": [0.55,0.55,0.55]},
+    "ground": {"translation": [0,2,0], "scale": [0.5,0.5,0.5]},
+    "fixed": {"rotation": [0,180,0]}
   }
 }

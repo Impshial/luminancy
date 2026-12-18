@@ -101,16 +101,17 @@ public final class OculusScan {
     if (hat != null) {
       if (!player.isAlive() || player.isSpectator() || player.getItemBySlot(EquipmentSlot.HEAD) != hat
           || !VestmentItem.hasLens(hat)) { stow(player); return; }
-      var hit = OculusItem.focusedBlock(player);
-      if (scan == null || !scan.focused(player, hit)) { focus(player, hit); return; }
-    } else {
-      if (scan == null) return;
-      if (!player.isAlive() || !player.isUsingItem() || player.getUsedItemHand() != InteractionHand.MAIN_HAND
-          || player.getUseItem() != scan.instrument || player.getMainHandItem() != scan.instrument
-          || !scan.focused(player, scan.pos == null ? null : OculusItem.focusedBlock(player))) {
-        clear(player);
-        return;
-      }
+    } else if (!player.isUsingItem() || player.getUsedItemHand() != InteractionHand.MAIN_HAND
+        || !player.getUseItem().is(Luminancy.OCULUS.get()) || player.getUseItem() != player.getMainHandItem()
+        || !player.isAlive() || player.isSpectator()) {
+      if (scan != null) clear(player);
+      return;
+    }
+    // A raised lens can be looking at empty space. Keep checking for a target in either mode.
+    var hit = OculusItem.focusedBlock(player);
+    if (scan == null || (hat == null && scan.instrument != player.getUseItem()) || !scan.focused(player, hit)) {
+      focus(player, hit);
+      return;
     }
     if (scan.mask < 0 && scan.level.getGameTime() - scan.started >= DURATION) {
       var profile = scan.block == null ? SpectraProfiles.lookup(scan.sample) : SpectraProfiles.lookup(scan.block);
