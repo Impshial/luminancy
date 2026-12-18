@@ -1,6 +1,7 @@
 package dev.luminancy.client;
 
 import dev.luminancy.*;
+import static dev.luminancy.client.ConduitMesh.at;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
@@ -19,6 +20,7 @@ final class IndustryRenderer {
   private final int worldLight;
   private static final ResourceLocation METAL=Luminancy.id("block/tempered_metal");
   private static final ResourceLocation GLASS=Luminancy.id("block/clear_panel");
+  private static final RenderType CONDUIT=RenderType.entityCutoutNoCull(Luminancy.id("textures/block/spectra_conduit.png"));
   private static final RenderType SPECTRA=RenderType.entityTranslucent(SpectraReservoirRenderer.TEXTURE);
   private static final RenderType SOLID=RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS);
   private static final RenderType CLEAR=RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS);
@@ -65,9 +67,6 @@ final class IndustryRenderer {
   private void quad(Vec3 a,Vec3 b,Vec3 c,Vec3 d){
     vertex(a,u0,v1);vertex(b,u1,v1);vertex(c,u1,v0);vertex(d,u0,v0);
   }
-  private static Vec3 at(int axis,double depth,double a,double b){
-    return switch(axis){case 0->new Vec3(depth,a,b);case 1->new Vec3(b,depth,a);default->new Vec3(a,b,depth);};
-  }
   private void plane(int axis,double depth,double x,double y,double width,double height){
     quad(at(axis,depth,x,y),at(axis,depth,x+width,y),at(axis,depth,x+width,y+height),at(axis,depth,x,y+height));
   }
@@ -77,13 +76,6 @@ final class IndustryRenderer {
     plane(2,z,x,y,w,h);plane(2,z+d,x,y,w,h);
   }
   private static final int DARK_GRAY=0x444444;
-  private static int frameColor(Line line){
-    if(!line.spectra || line.color()==null)return DARK_GRAY;
-    // One part Spectra to seven parts dark gray, including the Pull rims.
-    int rgb=line.color().rgb;
-    int base=7*(DARK_GRAY&255);
-    return ((base+(rgb>>16&255))/8)<<16 | ((base+(rgb>>8&255))/8)<<8 | (base+(rgb&255))/8;
-  }
   private static TankCell neighbor(TankCell c,Direction d){
     if(c==null||!c.connected(d))return null;
     var w=c.getLevel();var pos=c.getBlockPos().relative(d);
@@ -170,11 +162,42 @@ final class IndustryRenderer {
   }
   private void surface(Vec3 p){vertex(p,u0+(u1-u0)*(float)p.x/16,v0+(v1-v0)*(float)p.z/16);}
 
+  private void conduit(Line line) {
+    var mesh=ConduitMesh.get(line.faces(),line.caps());
+    var color=line.color();
+    out=buffers.getBuffer(CONDUIT);
+    alpha=255;light=worldLight;
+    u0=v0=0;u1=v1=1f/32;
+    for(var q:mesh.frame){
+      rgb=q.tint(color);
+      draw(q);
+    }
+    if(line.moving() && color!=null){
+      spectral(color.rgb,line.getLevel().getGameTime());
+      for(var q:mesh.contents)draw(q);
+    }
+    if(!mesh.glass.isEmpty()){
+      material(glass,0xffffff,254,worldLight);
+      for(var q:mesh.glass)draw(q);
+    }
+  }
+  private void draw(ConduitMesh.Quad q){
+    emit(q.a(),q.normal());emit(q.b(),q.normal());emit(q.c(),q.normal());emit(q.d(),q.normal());
+  }
+  private void emit(ConduitMesh.Vertex v,Direction normal){
+    Vec3 p=v.point();
+    out.vertex(pose.pose(),(float)p.x/16,(float)p.y/16,(float)p.z/16)
+        .color(rgb>>16&255,rgb>>8&255,rgb&255,alpha).uv(u0+(u1-u0)*v.u(),v0+(v1-v0)*v.v())
+        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
+        .normal(pose.normal(),normal.getStepX(),normal.getStepY(),normal.getStepZ()).endVertex();
+  }
+
   static void line(Line line,float partial,PoseStack pose,MultiBufferSource source,int light,int overlay){
     var r=new IndustryRenderer(pose,source,light);
-    int mask=line.faces(),rad=line.spectra?3:4;
-    int tint=frameColor(line);
-    int contents=line.color()==null?Luminall.COLOR:line.color().rgb;
+    if(line.spectra){r.conduit(line);return;}
+    int mask=line.faces(),rad=4;
+    int tint=DARK_GRAY;
+    int contents=Luminall.COLOR;
     long time=line.getLevel().getGameTime();
     int axis=-1;
     for(int i=0;i<3;i++)if(mask!=0&&(mask&~(3<<direction(i,0).ordinal()))==0)axis=i;
@@ -182,25 +205,25 @@ final class IndustryRenderer {
       boolean low=(mask&(1<<direction(axis,0).ordinal()))!=0;
       boolean high=(mask&(1<<direction(axis,1).ordinal()))!=0;
       double lo=low?0:8-rad,hi=high?16:8+rad;
-      if(line.moving())r.core(axis,lo,hi,rad,contents,line.spectra,time);
-      r.run(axis,lo,hi,rad,tint,line.spectra,false);
+      if(line.moving())r.core(axis,lo,hi,rad,contents,time);
+      r.run(axis,lo,hi,rad,tint,false);
       if(!low||!high){r.material(r.glass,0xffffff,230,light);r.plane(axis,low?hi:lo,8-rad,8-rad,2*rad,2*rad);}
     }else{
       r.joint(mask,rad,tint,line.moving(),contents,time);
       for(var d:Direction.values())if((mask&1<<d.ordinal())!=0){
         int i=d.getAxis().ordinal();boolean pos=d.getAxisDirection()==Direction.AxisDirection.POSITIVE;
-        if(line.moving())r.core(i,pos?8+rad-1:0,pos?16:8-rad+1,rad,contents,line.spectra,time);
-        r.run(i,pos?8+rad:0,pos?16:8-rad,rad,tint,line.spectra,false);
+        if(line.moving())r.core(i,pos?8+rad-1:0,pos?16:8-rad+1,rad,contents,time);
+        r.run(i,pos?8+rad:0,pos?16:8-rad,rad,tint,false);
       }
     }
     for(var d:Direction.values())if((line.caps()&1<<d.ordinal())!=0){
       int i=d.getAxis().ordinal();double low=d.getAxisDirection()==Direction.AxisDirection.POSITIVE?13:0;
-      r.run(i,low,low+1,rad+2,tint,line.spectra,true);
-      r.run(i,low+2,low+3,rad+2,tint,line.spectra,true);
-      if(line.moving())r.core(i,low+1,low+2,rad+2,contents,line.spectra,time);
-      r.window(i,low+1,low+2,rad+2,line.spectra);
+      r.run(i,low,low+1,rad+2,tint,true);
+      r.run(i,low+2,low+3,rad+2,tint,true);
+      if(line.moving())r.core(i,low+1,low+2,rad+2,contents,time);
+      r.window(i,low+1,low+2,rad+2);
       r.material(r.metal,tint,255,light);
-      for(double depth:new double[]{low+.01,low+.99,low+2.01,low+2.99})r.ring(i,depth,rad+2,rad-.01,line.spectra);
+      for(double depth:new double[]{low+.01,low+.99,low+2.01,low+2.99})r.ring(i,depth,rad+2,rad-.01);
     }
   }
   private void joint(int mask,int r,int tint,boolean moving,int contents,long time){
@@ -218,8 +241,8 @@ final class IndustryRenderer {
       }
     }
   }
-  private static Vec3 point(int i,double depth,double radius,int index,boolean square){
-    int side=index/2;double a=(index%2==0?-1:1)*(radius-(square?0:1));
+  private static Vec3 point(int i,double depth,double radius,int index){
+    int side=index/2;double a=(index%2==0?-1:1)*(radius-1);
     return switch(side){
       case 0->at(i,depth,8+a,8-radius);
       case 1->at(i,depth,8+radius,8+a);
@@ -227,48 +250,38 @@ final class IndustryRenderer {
       default->at(i,depth,8-radius,8-a);
     };
   }
-  private void ring(int i,double depth,double r,double inner,boolean square){
-    for(int k=0;k<8;k+=square?2:1){
+  private void ring(int i,double depth,double r,double inner){
+    for(int k=0;k<8;k++){
       int n=(k+1)%8;
-      quad(point(i,depth,r,k,square),point(i,depth,r,n,square),point(i,depth,inner,n,square),point(i,depth,inner,k,square));
+      quad(point(i,depth,r,k),point(i,depth,r,n),point(i,depth,inner,n),point(i,depth,inner,k));
     }
   }
-  private void shell(int i,double a,double b,double radius,boolean square){
-    for(int k=0;k<8;k+=square?2:1){
+  private void shell(int i,double a,double b,double radius){
+    for(int k=0;k<8;k++){
       int n=(k+1)%8;
-      quad(point(i,a,radius,k,square),point(i,a,radius,n,square),point(i,b,radius,n,square),point(i,b,radius,k,square));
+      quad(point(i,a,radius,k),point(i,a,radius,n),point(i,b,radius,n),point(i,b,radius,k));
     }
   }
-  private void window(int i,double a,double b,int r,boolean square){
-    material(glass,0xffffff,254,worldLight);shell(i,a,b,r-.035,square);
+  private void window(int i,double a,double b,int r){
+    material(glass,0xffffff,254,worldLight);shell(i,a,b,r-.035);
   }
-  private void core(int i,double a,double b,int r,int tint,boolean square,long time){
-    spectral(tint,time);shell(i,a,b,r-.91,square);
+  private void core(int i,double a,double b,int r,int tint,long time){
+    spectral(tint,time);shell(i,a,b,r-.91);
   }
-  private void run(int i,double a,double b,int r,int tint,boolean square,boolean rim){
-    if(!rim)window(i,a,b,r,square);
+  private void run(int i,double a,double b,int r,int tint,boolean rim){
+    if(!rim)window(i,a,b,r);
     material(metal,tint,255,worldLight);
-    if(rim){shell(i,a,b,r,square);return;}
+    if(rim){shell(i,a,b,r);return;}
     for(int k=0;k<4;k++){
       int start=2*k+1,next=(start+1)%8;
-      if(!square){
-        var p=point(i,a,r,start,false);var q=point(i,a,r,next,false);
-        var u=point(i,b,r,start,false);var v=point(i,b,r,next,false);
-        quad(p,q,v,u);
-        // Leave a narrow dark rail visible even when viewed square-on.
-        var pre=point(i,a,r,start-1,false);var post=point(i,a,r,next+1,false);
-        var endPre=point(i,b,r,start-1,false);var endPost=point(i,b,r,next+1,false);
-        quad(p.lerp(pre,.1),p,u,u.lerp(endPre,.1));
-        quad(q,q.lerp(post,.1),v.lerp(endPost,.1),v);
-      }else{
-        double u=8+(k==0||k==1?r-1:-r),v=8+(k==0||k==3?-r:r-1);
-        // Longitudinal faces only. Closing each rail at a block boundary
-        // would put two coplanar end faces inside every straight run.
-        for(int j=0;j<2;j++){
-          quad(at(i,a,u+j,v),at(i,a,u+j,v+1),at(i,b,u+j,v+1),at(i,b,u+j,v));
-          quad(at(i,a,u,v+j),at(i,a,u+1,v+j),at(i,b,u+1,v+j),at(i,b,u,v+j));
-        }
-      }
+      var p=point(i,a,r,start);var q=point(i,a,r,next);
+      var u=point(i,b,r,start);var v=point(i,b,r,next);
+      quad(p,q,v,u);
+      // Leave a narrow dark rail visible even when viewed square-on.
+      var pre=point(i,a,r,start-1);var post=point(i,a,r,next+1);
+      var endPre=point(i,b,r,start-1);var endPost=point(i,b,r,next+1);
+      quad(p.lerp(pre,.1),p,u,u.lerp(endPre,.1));
+      quad(q,q.lerp(post,.1),v.lerp(endPost,.1),v);
     }
   }
   static void hearth(Athanor a,float partial,PoseStack stack,MultiBufferSource source,int light,int overlay){

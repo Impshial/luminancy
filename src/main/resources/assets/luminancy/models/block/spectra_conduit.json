@@ -1,170 +1,21 @@
 {
   "parent": "minecraft:block/block",
-  "render_type": "minecraft:translucent",
+  "render_type": "minecraft:cutout",
   "textures": {
-    "rim": "luminancy:block/dark_frame",
-    "glass": "luminancy:block/clear_panel",
-    "particle": "luminancy:block/tempered_metal"
+    "body": "luminancy:block/spectra_conduit",
+    "particle": "#body"
   },
   "elements": [
     {
-      "from": [
-        0,
-        5,
-        5
-      ],
-      "to": [
-        16,
-        6,
-        6
-      ],
+      "from": [5, 5, 0],
+      "to": [11, 11, 16],
       "faces": {
-        "north": {
-          "texture": "#rim"
-        },
-        "south": {
-          "texture": "#rim"
-        },
-        "east": {
-          "texture": "#rim"
-        },
-        "west": {
-          "texture": "#rim"
-        },
-        "up": {
-          "texture": "#rim"
-        },
-        "down": {
-          "texture": "#rim"
-        }
-      }
-    },
-    {
-      "from": [
-        0,
-        5,
-        10
-      ],
-      "to": [
-        16,
-        6,
-        11
-      ],
-      "faces": {
-        "north": {
-          "texture": "#rim"
-        },
-        "south": {
-          "texture": "#rim"
-        },
-        "east": {
-          "texture": "#rim"
-        },
-        "west": {
-          "texture": "#rim"
-        },
-        "up": {
-          "texture": "#rim"
-        },
-        "down": {
-          "texture": "#rim"
-        }
-      }
-    },
-    {
-      "from": [
-        0,
-        10,
-        5
-      ],
-      "to": [
-        16,
-        11,
-        6
-      ],
-      "faces": {
-        "north": {
-          "texture": "#rim"
-        },
-        "south": {
-          "texture": "#rim"
-        },
-        "east": {
-          "texture": "#rim"
-        },
-        "west": {
-          "texture": "#rim"
-        },
-        "up": {
-          "texture": "#rim"
-        },
-        "down": {
-          "texture": "#rim"
-        }
-      }
-    },
-    {
-      "from": [
-        0,
-        10,
-        10
-      ],
-      "to": [
-        16,
-        11,
-        11
-      ],
-      "faces": {
-        "north": {
-          "texture": "#rim"
-        },
-        "south": {
-          "texture": "#rim"
-        },
-        "east": {
-          "texture": "#rim"
-        },
-        "west": {
-          "texture": "#rim"
-        },
-        "up": {
-          "texture": "#rim"
-        },
-        "down": {
-          "texture": "#rim"
-        }
-      }
-    },
-    {
-      "from": [
-        0,
-        5.05,
-        5.05
-      ],
-      "to": [
-        16,
-        10.95,
-        10.95
-      ],
-      "faces": {
-        "north": {
-          "texture": "#glass"
-        },
-        "south": {
-          "texture": "#glass"
-        },
-        "east": {
-          "texture": "#glass"
-        },
-        "west": {
-          "texture": "#glass"
-        },
-        "up": {
-          "texture": "#glass"
-        },
-        "down": {
-          "texture": "#glass"
-        }
+        "east":  { "texture": "#body", "uv": [0, 0, 3, 8], "rotation": 90 },
+        "west":  { "texture": "#body", "uv": [3, 0, 6, 8], "rotation": 270 },
+        "up":    { "texture": "#body", "uv": [6, 0, 9, 8] },
+        "down":  { "texture": "#body", "uv": [3, 16, 0, 8] },
+        "north": { "texture": "#body", "uv": [6, 11, 3, 8] },
+        "south": { "texture": "#body", "uv": [6, 8, 9, 11] }
       }
     }
   ]
