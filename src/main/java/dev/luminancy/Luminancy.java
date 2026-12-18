@@ -128,7 +128,7 @@ public final class Luminancy {
     ITEMS.register("lumina_lantern", () -> new BlockItem(LANTERN.get(), new Item.Properties()));
     TABS.register("luminancy", () -> CreativeModeTab.builder()
         .title(Component.translatable("itemGroup.luminancy"))
-        .icon(() -> new ItemStack(LUMINA_CORE.get()))
+        .icon(() -> new ItemStack(LUMINANCE_WAND.get()))
         .displayItems((parameters, output) -> ITEMS.getEntries().forEach(item -> output.accept(item.get())))
         .build());
     net.minecraftforge.common.ForgeMod.enableMilkFluid();
