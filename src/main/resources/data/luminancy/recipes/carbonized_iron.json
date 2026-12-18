@@ -1,0 +1,25 @@
+{
+  "type": "luminancy:athanor",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:iron_ingot"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:coal"
+      },
+      "count": 4
+    }
+  ],
+  "luminall": 250,
+  "spectra": "orange",
+  "units": 25,
+  "ticks": 300,
+  "result": {
+    "item": "luminancy:carbonized_iron",
+    "count": 1
+  }
+}

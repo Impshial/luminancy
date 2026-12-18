@@ -32,6 +32,10 @@ public final class SpectraContainerItemRenderer extends BlockEntityWithoutLevelR
     var mc = Minecraft.getInstance();
     boolean collector = stack.getItem() instanceof SpectraCollectorItem;
     var contents = collector ? SpectraCollectorItem.contents(stack) : SpectraContents.of(stack);
+    if (stack.getItem() instanceof dev.luminancy.SpectraTankItem) {
+      IndustryRenderer.tankItem(contents,pose,buffers,light);
+      return;
+    }
     if (contents.units() > 0) {
       int capacity = collector ? SpectraEquipment.collectorCapacity() : SpectraContents.capacity(stack);
       float fill = Math.min(1, contents.units() / (float)capacity);

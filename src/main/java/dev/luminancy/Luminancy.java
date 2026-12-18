@@ -55,6 +55,8 @@ public final class Luminancy {
   public static final RegistryObject<BlockEntityType<Infuser>> INFUSER_BE =
       BES.register(
           "infuser", () -> BlockEntityType.Builder.of(Infuser::new, INFUSER.get()).build(null));
+  public static final RegistryObject<Item> COAL_PIECE = ITEMS.register("coal_piece", () -> new FuelPieceItem(Items.COAL));
+  public static final RegistryObject<Item> CHARCOAL_PIECE = ITEMS.register("charcoal_piece", () -> new FuelPieceItem(Items.CHARCOAL));
   public static final RegistryObject<Item> OCULUS_LENS = ITEMS.register("oculus_lens", () -> new Item(new Item.Properties()));
   public static final RegistryObject<OculusItem> OCULUS = ITEMS.register("oculus", OculusItem::new);
   public static final RegistryObject<LibrumItem> LIBRUM = ITEMS.register("librum", LibrumItem::new);
@@ -118,6 +120,7 @@ public final class Luminancy {
         () -> new BlockItem(DEEPSLATE_LUMITE_ORE.get(), new Item.Properties()));
     ITEMS.register("infusing_pedestal", () -> new BlockItem(INFUSER.get(), new Item.Properties()));
     SpectraEquipment.register(bus);
+    Industry.register(bus);
     ITEMS.register("infused_glowstone", () -> new BlockItem(INFUSED_GLOWSTONE.get(), new Item.Properties()));
     ITEMS.register("polished_crying_obsidian",
         () -> new BlockItem(POLISHED_CRYING_OBSIDIAN.get(), new Item.Properties()));

@@ -74,9 +74,13 @@ final class LibrumScreen extends Screen {
     initSearch();
   }
 
+  private float searchScale() {
+    float pixels=layout.scale()*(float)minecraft.getWindow().getGuiScale();
+    return Math.max(1,Math.round(SEARCH_SCALE*pixels))/pixels;
+  }
   private void initSearch() {
     Rect field = layout.search(research);
-    search = new EditBox(font, 0, 0, (int)((field.w()-37)/SEARCH_SCALE), 12, label("search"));
+    search = new EditBox(font, 0, 0, (int)((field.w()-37)/searchScale()), 12, label("search"));
     search.setBordered(false);
     search.setMaxLength(100);
     search.setTextColor(0xffffff);
@@ -161,8 +165,8 @@ final class LibrumScreen extends Screen {
     for (int dx : new int[]{-5,4}) for (int dy : new int[]{-5,4}) g.fill(x+dx,y+dy,x+dx+1,y+dy+1,c);
     for (int i=4;i<10;i++) g.fill(x+i,y+i,x+i+2,y+i+2,c);
     g.pose().pushPose();
-    g.pose().translate(field.x()+31, field.cy()-7, 0);
-    g.pose().scale(SEARCH_SCALE,SEARCH_SCALE,1);
+    g.pose().translate(art.snap(field.x()+31), art.snap(field.cy()-4*searchScale()), 0);
+    g.pose().scale(searchScale(),searchScale(),1);
     search.render(g,0,0,tick);
     g.pose().popPose();
     Rect filter = layout.filter(research);
@@ -212,7 +216,7 @@ final class LibrumScreen extends Screen {
     if (row.contains(mx,my) || data.key().equals(selectedKey)) art.fill(row,GOLD);
     int space = layout.gem(page,0).x()-row.x()-39;
     String name = entry.name();
-    int maxWidth = (int)(space/1.6f);
+    int maxWidth = (int)(space/art.textScale(1.6f));
     boolean shortened = font.width(name)>maxWidth;
     if (shortened) name = font.plainSubstrByWidth(name,maxWidth-font.width("..."))+"...";
     if (row.contains(mx,my)) {
@@ -227,7 +231,7 @@ final class LibrumScreen extends Screen {
       Rect col = layout.gem(page,i);
       int rgb = channel.rgb;
       int ink = net.minecraft.util.FastColor.ARGB32.multiply(0xff000000 | rgb, 0xffaa84a8);
-      art.text(Component.literal(data.cell(channel)).withStyle(ChatFormatting.BOLD),col.cx(),row.cy(),col.w()-3,1.65f,ink,true);
+      art.text(Component.literal(data.cell(channel)),col.cx(),row.cy(),col.w()-3,1.65f,ink,true);
     }
   }
 
@@ -243,9 +247,9 @@ final class LibrumScreen extends Screen {
         var entry = examples.get(index);
         if (entry == selectedItem || (!dropdown && r.contains(mx,my))) art.fill(r,GOLD);
         art.item(entry.icon().getDefaultInstance(),r.x()+30,r.cy(),Math.min(24,r.h()-2));
-        art.text(entry.label().copy().withStyle(ChatFormatting.BOLD),r.x()+59,r.cy(),r.w()-65,1.65f,INK,false);
+        art.text(entry.label(),r.x()+59,r.cy(),r.w()-65,1.65f,INK,false);
       } else {
-        art.text(Component.literal("??????????").withStyle(ChatFormatting.BOLD),r.x()+15,r.cy(),r.w()-20,1.78f,0x070707,false);
+        art.text(Component.literal("??????????"),r.x()+15,r.cy(),r.w()-20,1.78f,0x070707,false);
       }
       g.fill(r.x(),r.bottom()-1,r.right(),r.bottom(),RULE);
     }
@@ -288,38 +292,47 @@ final class LibrumScreen extends Screen {
     }
   }
 
+  private void press() {
+    minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+        net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK,1.0f));
+  }
+
   @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
     double x = mouseX/layout.scale(), y = mouseY/layout.scale();
-    if (dropdown) {
+    if (dropdown && button==0) {
       dropdown = false;
       for (var option : ResearchPreview.Category.values()) {
         if (layout.option(option.ordinal()).contains(x,y)) {
+          press();
           category = option;
           updateResearch();
           return true;
         }
       }
-      if (layout.filter(true).contains(x,y)) return true;
+      if (layout.filter(true).contains(x,y)) { press(); return true; }
     }
     Rect field = layout.search(research);
     search.setFocused(field.contains(x,y));
     if (search.isFocused()) {
       if (button == 1) search.setValue("");
-      else search.mouseClicked(Math.max(0,(x-field.x()-31)/SEARCH_SCALE),4,button);
+      else search.mouseClicked(Math.max(0,(x-field.x()-31)/searchScale()),4,button);
       return true;
     }
     if (button != 0) return false;
     if (lecternOpening != null && layout.takeBook().contains(x,y)) {
+      press();
       takeBook = true;
       onClose();
       return true;
     }
     if (layout.tab(!research).contains(x,y)) {
+      press();
       research = !research;
       initSearch();
       return true;
     }
     if (layout.filter(research).contains(x,y)) {
+      press();
       if (research) dropdown = true;
       else {
         descending = !descending;
@@ -330,6 +343,7 @@ final class LibrumScreen extends Screen {
     for (int i=0;i<2;i++) {
       boolean next = i==1;
       if (layout.arrow(research,next).contains(x,y) && canTurn(next)) {
+        press();
         if (research) researchPage += next ? 1 : -1;
         else spread += next ? 1 : -1;
         return true;
@@ -339,6 +353,7 @@ final class LibrumScreen extends Screen {
       for (int i=0;i<layout.rows();i++) {
         int index = researchPage*layout.rows()+i;
         if (index<examples.size() && layout.row(true,0,i).contains(x,y)) {
+          press();
           selectedItem = examples.get(index);
           return true;
         }
@@ -347,6 +362,7 @@ final class LibrumScreen extends Screen {
       for (int page=0;page<2;page++) {
         for (int i=0;i<LibrumCatalog.COLORS.size();i++) {
           if (layout.gem(page,i).contains(x,y)) {
+            press();
             var channel = LibrumCatalog.COLORS.get(i);
             color = color == channel ? null : channel;
             updateCatalog();
@@ -356,6 +372,7 @@ final class LibrumScreen extends Screen {
         for (int i=0;i<layout.rows();i++) {
           int index = (2*spread+page)*layout.rows()+i;
           if (index<materials.size() && layout.row(false,page,i).contains(x,y)) {
+            press();
             selectedKey = materials.get(index).discovery().key();
             return true;
           }

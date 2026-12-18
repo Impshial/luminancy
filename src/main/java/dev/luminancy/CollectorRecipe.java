@@ -3,11 +3,9 @@ package dev.luminancy;
 import com.google.gson.JsonObject;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.crafting.*;
-import net.minecraft.world.level.Level;
 
-/** Preserve stored fluid: empty the Tank before using it as a crafting ingredient. */
+/** Use the shaped ingredient, including its custom empty-Reservoir network codec. */
 public final class CollectorRecipe extends ShapedRecipe {
   public CollectorRecipe(ShapedRecipe recipe) {
     super(
@@ -19,16 +17,6 @@ public final class CollectorRecipe extends ShapedRecipe {
         recipe.getIngredients(),
         recipe.getResultItem(net.minecraft.core.RegistryAccess.EMPTY),
         recipe.showNotification());
-  }
-
-  @Override
-  public boolean matches(CraftingContainer input, Level level) {
-    if (!super.matches(input, level)) return false;
-    for (int i = 0; i < input.getContainerSize(); i++) {
-      var stack = input.getItem(i);
-      if (stack.is(Luminall.TANK_ITEM.get()) && !EmptyTankIngredient.empty(stack)) return false;
-    }
-    return true;
   }
 
   @Override

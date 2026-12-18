@@ -34,10 +34,15 @@ public final class LuminanceWandItem extends Item {
   @Override
   public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
     var player = context.getPlayer();
-    if (player == null || !player.isShiftKeyDown() || !player.getItemInHand(context.getHand()).is(this))
+    if (player == null || !player.getItemInHand(context.getHand()).is(this))
       return InteractionResult.PASS;
     var level = context.getLevel();
     var pos = context.getClickedPos();
+    if (!player.isShiftKeyDown()) {
+      if (level.getBlockEntity(pos) instanceof Line line && (modes==null || modes.isWrench(stack)))
+        return line.configure(player,context.getClickLocation());
+      return InteractionResult.PASS;
+    }
     if (context.getClickedFace() == net.minecraft.core.Direction.UP && level.getBlockState(pos).is(Ritual.PLATFORM.get()))
       return player instanceof ServerPlayer server ? RitualAreas.get(server.serverLevel()).designate(server,pos)
           : InteractionResult.SUCCESS;

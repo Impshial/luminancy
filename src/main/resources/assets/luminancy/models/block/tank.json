@@ -2,8 +2,8 @@
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "textures": {
-    "frame": "minecraft:block/purple_concrete",
-    "particle": "minecraft:block/purple_concrete"
+    "frame": "luminancy:block/dark_frame",
+    "particle": "luminancy:block/dark_frame"
   },
   "elements": [
     {

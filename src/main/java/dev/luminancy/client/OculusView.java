@@ -249,7 +249,7 @@ public final class OculusView {
     for (var window:WINDOWS) {
       int frame = SpectraReservoirRenderer.frame(time, window.color.ordinal()*23L);
       int rgb = window.color.rgb;
-      if (!window.lit(mask)) rgb = (rgb & 0xfefefe) >> 1;
+      if (!window.lit(mask)) rgb = (rgb & 0xfcfcfc) >> 2;
       for (int i=0;i<SEGMENTS;i++) {
         int next = (i+1)%SEGMENTS;
         sample(vertices,matrix,side*window.x,window.y,0,0,rgb,frame);
@@ -258,6 +258,26 @@ public final class OculusView {
       }
     }
     BufferUploader.drawWithShader(vertices.end());
+    if (mask==0) return;
+    // Add a stable floor in the window color. Keep the moving texture visible through it.
+    RenderSystem.enableBlend();
+    RenderSystem.defaultBlendFunc();
+    RenderSystem.setShader(GameRenderer::getPositionColorShader);
+    vertices.begin(VertexFormat.Mode.TRIANGLES,DefaultVertexFormat.POSITION_COLOR);
+    for (var window:WINDOWS) if (window.lit(mask)) {
+      int rgb=window.color.rgb;
+      for (int i=0;i<SEGMENTS;i++) {
+        int next=(i+1)%SEGMENTS;
+        glow(vertices,matrix,side*window.x,window.y,rgb);
+        glow(vertices,matrix,side*window.x+8*CIRCLE_X[i],window.y+8*CIRCLE_Y[i],rgb);
+        glow(vertices,matrix,side*window.x+8*CIRCLE_X[next],window.y+8*CIRCLE_Y[next],rgb);
+      }
+    }
+    BufferUploader.drawWithShader(vertices.end());
+  }
+
+  private static void glow(VertexConsumer v, org.joml.Matrix4f m,float x,float y,int rgb) {
+    v.vertex(m,x,y,.01f).color(rgb>>16,(rgb>>8)&255,rgb&255,145).endVertex();
   }
 
   private static void sample(VertexConsumer out, org.joml.Matrix4f matrix, int x, int y,

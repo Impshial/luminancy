@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "luminancy:charcoal_piece"
+    },
+    {
+      "item": "luminancy:charcoal_piece"
+    },
+    {
+      "item": "luminancy:charcoal_piece"
+    },
+    {
+      "item": "luminancy:charcoal_piece"
+    },
+    {
+      "item": "luminancy:charcoal_piece"
+    },
+    {
+      "item": "luminancy:charcoal_piece"
+    },
+    {
+      "item": "luminancy:charcoal_piece"
+    },
+    {
+      "item": "luminancy:charcoal_piece"
+    }
+  ],
+  "result": {
+    "item": "minecraft:charcoal",
+    "count": 1
+  }
+}

@@ -142,5 +142,20 @@
   "luminancy.spectra.violet": "Essentia",
   "luminancy.optics.trigger": "Apply a strength-15 pulse to the Resonator or Platform.",
   "death.attack.luminancy.extraction_beam": "%1$s was struck by an extraction beam",
-  "death.attack.luminancy.extraction_beam.player": "%1$s was struck by an extraction beam while escaping %2$s"
+  "death.attack.luminancy.extraction_beam.player": "%1$s was struck by an extraction beam while escaping %2$s",
+  "block.luminancy.spectra_tank": "Spectra Tank",
+  "block.luminancy.spectra_conduit": "Spectra Conduit",
+  "block.luminancy.luminall_pipe": "Luminall Pipe",
+  "block.luminancy.athanor": "Athanor",
+  "item.luminancy.carbonized_iron": "Carbonized Iron",
+  "item.luminancy.steel_ingot": "Steel Ingot",
+  "item.luminancy.infused_steel_ingot": "Infused Steel Ingot",
+  "item.luminancy.coal_piece": "Piece of Coal",
+  "item.luminancy.charcoal_piece": "Piece of Charcoal",
+  "luminancy.network.unassigned": "Unassigned",
+  "luminancy.network.flow": "Flow",
+  "luminancy.network.pull": "Pull",
+  "luminancy.network.unloaded": "Load the entire conduit before changing its type.",
+  "luminancy.storage.fluid": "%s · %s / %s mB",
+  "config.jade.plugin_luminancy.storage": "Tank contents"
 }

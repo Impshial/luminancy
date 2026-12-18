@@ -1,0 +1,57 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "luminancy:athanor",
+          "functions": [
+            {
+              "function": "minecraft:copy_nbt",
+              "source": "block_entity",
+              "ops": [
+                {
+                  "source": "Items",
+                  "target": "BlockEntityTag.Items",
+                  "op": "replace"
+                },
+                {
+                  "source": "Tank",
+                  "target": "BlockEntityTag.Tank",
+                  "op": "replace"
+                },
+                {
+                  "source": "Units",
+                  "target": "BlockEntityTag.Units",
+                  "op": "replace"
+                },
+                {
+                  "source": "Spectra",
+                  "target": "BlockEntityTag.Spectra",
+                  "op": "replace"
+                },
+                {
+                  "source": "Progress",
+                  "target": "BlockEntityTag.Progress",
+                  "op": "replace"
+                },
+                {
+                  "source": "Recipe",
+                  "target": "BlockEntityTag.Recipe",
+                  "op": "replace"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

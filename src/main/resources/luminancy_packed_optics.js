@@ -10,6 +10,11 @@ function initializeCoreMod() {
             target: {type: 'METHOD', class: 'net.minecraft.world.item.ItemStack',
                      methodName: '<init>', methodDesc: '(Lnet/minecraft/nbt/CompoundTag;)V'},
             transformer: function (method) {
+                var migration = new InsnList();
+                migration.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                migration.add(new MethodInsnNode(Opcodes.INVOKESTATIC, 'dev/luminancy/FuelPieceItem',
+                    'migrate', '(Lnet/minecraft/nbt/CompoundTag;)V', false));
+                method.instructions.insert(migration);
                 var instructions = method.instructions.toArray();
                 for (var i = 0; i < instructions.length; i++) {
                     if (instructions[i].getOpcode() !== Opcodes.RETURN) continue;

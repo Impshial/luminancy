@@ -128,7 +128,42 @@ public final class OpticalChecks {
     } finally { buffer.release(); }
   }
 
+  private static void storage() {
+    for (int[] row : new int[][]{{12000,0,0,0},{6000,0,0,0},{1,0,0},{20001,0},{9,11,10,10,10}}) {
+      int[] before=row.clone();
+      Distribution.level(row,16000);
+      check(java.util.Arrays.stream(row).sum()==java.util.Arrays.stream(before).sum(),"settling conserves units");
+      if(before.length==4) for(int n:row)check(n==before[0]/4,"one neighborhood average");
+      if(before[0]==1)check(java.util.Arrays.equals(row,before),"one unit stays put");
+    }
+    boolean[][] matches={{true,true,false,false,false,false},{false,false,true,true,true,true}};
+    int[] cost={1,4};
+    int[] stacks={64,64,64,64,64,64};
+    check(java.util.Arrays.equals(Distribution.allocate(stacks,matches,cost),new int[]{1,0,4,0,0,0}),"one payment per batch");
+    check(stacks[0]==64&&stacks[2]==64,"planning does not consume");
+    check(java.util.Arrays.equals(Distribution.allocate(new int[]{0,1,1,1,1,1},matches,cost),
+        new int[]{0,1,1,1,1,1}),"split coal across four slots");
+    check(Distribution.allocate(new int[]{2,0,1,1,1,0},matches,cost)==null,"three coal insufficient");
+    matches[1][0]=true;
+    check(Distribution.allocate(new int[]{4,0,0,0,0,0},matches,cost)==null,"overlapping ingredients cannot double spend");
+    check(java.util.Arrays.equals(Distribution.allocate(new int[]{4,1,0,0,0,0},matches,cost),
+        new int[]{4,1,0,0,0,0}),"reserve narrow match");
+    var random=new java.util.Random(400);
+    for(int pass=0;pass<5000;pass++){
+      int[] values=random.ints(2+random.nextInt(4),0,20000).toArray();
+      int[] before=values.clone();
+      Distribution.level(values,16000);
+      check(java.util.Arrays.stream(values).sum()==java.util.Arrays.stream(before).sum(),"no overflow loss");
+      for(int i=0;i<values.length;i++)check(values[i]>=0&&values[i]<=Math.max(before[i],16000),"bounded transfer");
+    }
+    check(java.util.Arrays.equals(Distribution.divide(10,new int[]{10,10,10},0),new int[]{4,3,3}),"equal shares");
+    check(java.util.Arrays.equals(Distribution.divide(10,new int[]{10,10,10},1),new int[]{3,4,3}),"rotating remainder");
+    check(java.util.Arrays.equals(Distribution.divide(10,new int[]{1,10,10},0),new int[]{1,5,4}),"redistribute partial share");
+    check(java.util.Arrays.equals(Distribution.divide(1,new int[]{0,5,5},2),new int[]{0,0,1}),"trickle");
+  }
+
   public static void run(){
+    storage();
     interference();
     var librum = new net.minecraft.nbt.CompoundTag();
     String material = "item/minecraft:diamond";

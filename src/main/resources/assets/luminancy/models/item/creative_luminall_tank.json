@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:block/block",
   "loader": "forge:composite",
-  "textures": { "particle": "minecraft:block/amethyst_block" },
+  "textures": { "particle": "luminancy:block/dark_frame" },
   "children": {
     "frame": { "parent": "luminancy:block/creative_luminall_tank" },
     "luminall": {

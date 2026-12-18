@@ -1,0 +1,43 @@
+package dev.luminancy;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraftforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.*;
+
+public final class Industry {
+  static final TagKey<Item> STEEL_TAG = TagKey.create(Registries.ITEM, new net.minecraft.resources.ResourceLocation("forge","ingots/steel"));
+  public static final RegistryObject<Item> STEEL = material("steel_ingot");
+  public static final RegistryObject<Item> INFUSED_STEEL = material("infused_steel_ingot");
+  public static final RegistryObject<Item> CARBON = material("carbonized_iron");
+  public static final RegistryObject<SpectraTankBlock> TANK = Luminancy.BLOCKS.register("spectra_tank", SpectraTankBlock::new);
+  public static final RegistryObject<LineBlock> CONDUIT = Luminancy.BLOCKS.register("spectra_conduit", () -> new LineBlock(true));
+  public static final RegistryObject<LineBlock> PIPE = Luminancy.BLOCKS.register("luminall_pipe", () -> new LineBlock(false));
+  public static final RegistryObject<AthanorBlock> ATHANOR = Luminancy.BLOCKS.register("athanor", AthanorBlock::new);
+  public static final RegistryObject<BlockEntityType<SpectraTank>> STORAGE = Luminancy.BES.register("spectra_tank",
+      () -> BlockEntityType.Builder.of(SpectraTank::new,TANK.get()).build(null));
+  public static final RegistryObject<BlockEntityType<Line>> LINE = Luminancy.BES.register("transport",
+      () -> BlockEntityType.Builder.of(Line::new,PIPE.get(),CONDUIT.get()).build(null));
+  public static final RegistryObject<BlockEntityType<Athanor>> FURNACE = Luminancy.BES.register("athanor",
+      () -> BlockEntityType.Builder.of(Athanor::new,ATHANOR.get()).build(null));
+  static final DeferredRegister<RecipeType<?>> TYPES = DeferredRegister.create(Registries.RECIPE_TYPE,Luminancy.MOD_ID);
+  public static final RegistryObject<RecipeType<AthanorRecipe>> TYPE = TYPES.register("athanor", () -> RecipeType.simple(Luminancy.id("athanor")));
+  static final RegistryObject<AthanorRecipe.Serializer> SERIALIZER = Luminancy.SERIALIZERS.register("athanor",AthanorRecipe.Serializer::new);
+  static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU,Luminancy.MOD_ID);
+  public static final RegistryObject<MenuType<AthanorMenu>> MENU = MENUS.register("athanor", () -> IForgeMenuType.create(AthanorMenu::new));
+
+  private static RegistryObject<Item> material(String id) { return Luminancy.ITEMS.register(id, () -> new Item(new Item.Properties())); }
+  static void register(IEventBus bus) {
+    Luminancy.ITEMS.register("spectra_tank",SpectraTankItem::new);
+    for (var block : java.util.List.of(CONDUIT,PIPE,ATHANOR))
+      Luminancy.ITEMS.register(block.getId().getPath(), () -> new BlockItem(block.get(),new Item.Properties()));
+    MENUS.register(bus);
+    TYPES.register(bus);
+  }
+}

@@ -13,7 +13,8 @@ import net.minecraftforge.event.level.BlockEvent;
 
 final class EquipmentPickup {
   static boolean supports(BlockState state) {
-    return state.getBlock() instanceof OpticBlock || state.getBlock() instanceof RitualBlock || state.is(Optics.PLATFORM.get())
+    return state.getBlock() instanceof LineBlock || state.getBlock() instanceof AthanorBlock || state.getBlock() instanceof SpectraTankBlock
+        || state.getBlock() instanceof OpticBlock || state.getBlock() instanceof RitualBlock || state.is(Optics.PLATFORM.get())
         || state.is(SpectraEquipment.RESERVOIR.get()) || state.is(Luminancy.INFUSER.get())
         || state.is(Luminall.COLLECTOR.get()) || state.is(Luminall.TANK.get())
         || state.is(Luminall.CREATIVE_TANK.get()) || state.is(Luminall.DRAIN.get())
@@ -42,15 +43,15 @@ final class EquipmentPickup {
     var entity = level.getBlockEntity(pos);
     var packed = new ItemStack(state.getBlock());
     // A removed altar drops its deposit through the normal block removal callback.
-    if (state.hasBlockEntity() && !(entity instanceof RitualEntity) && !(entity instanceof PlatformSample)) {
+    if (state.hasBlockEntity() && !(entity instanceof Line) && !(entity instanceof RitualEntity) && !(entity instanceof PlatformSample)) {
       if (state.is(Luminancy.INFUSER.get())) {
         if (!(entity instanceof Infuser infuser)) return fail(player, "contents");
         for (int i = 0; i < infuser.shards.length; i++) {
           if (!infuser.shards[i].isEmpty() && !player.hasPermissions(2)
               && !InfuserBlock.ownsDonor(player, infuser.authority(i))) return fail(player, "donor");
         }
-      } else if (!(entity instanceof LuminallTankBlockEntity) && !(entity instanceof OpticDevice) && !(entity instanceof SpectraReservoirBlockEntity)) return fail(player, "contents");
-      if (!(entity instanceof Infuser)) BlockItem.setBlockEntityData(packed, entity.getType(), entity.saveWithoutMetadata());
+      } else if (!(entity instanceof TankCell) && !(entity instanceof Athanor) && !(entity instanceof OpticDevice) && !(entity instanceof SpectraReservoirBlockEntity)) return fail(player, "contents");
+      if (!(entity instanceof Infuser) && !(entity instanceof SpectraTank t && t.amount()==0)) BlockItem.setBlockEntityData(packed, entity.getType(), entity.saveWithoutMetadata());
       if (entity instanceof OpticDevice) OpticMountItem.normalizePackedStack(packed);
     }
 

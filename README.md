@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.3.38 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.4.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.2 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -18,6 +18,7 @@ Luminancy 0.3.38 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge
 | Glowstone | Infused Glowstone | 40 |
 | Obsidian | Crying Obsidian | 400 |
 | Lumite Shard | Infused Lumite Shard | 50 |
+| Steel Ingot (forge:ingots/steel) | Infused Steel Ingot | 50 |
 
 Right-click a corner with an empty hand to retrieve its item. Removing an unfinished item resets its charge. Wrench pickup returns an empty Infuser and drops its corner contents. Hoppers and pipes can insert unfinished inputs and extract completed products on any face. Automated inputs draw from authorized nearby Luminall supplies. A finished item can also be collected into a matching stack with room. Finished items consume no power. On the pedestal, Glowstone and Glowstone Dust fill with the infused texture from bottom to top as they charge.
 
@@ -89,13 +90,40 @@ Craft a Luminance Wand Head using an Infused Lumite Shard, a Lumina Core, two go
 
 Sneak and right-click a Platform, Reservoir, Infusing Pedestal, Tank, Collector, Drain or Lantern to pack it. A click confirms pickup. The item goes into your inventory or drops at the block if your inventory is full. Fluid, bottles and infusion progress travel with the equipment. The Creative Luminall Tank requires Creative mode. The wand is reusable and consumes no Lumina.
 
-Wrench is the standalone wand's only mode. Sneak-scroll moves through the hotbar. With Automatons 0.23.1 installed, sneak-scroll selects Assign, Protect, Revoke or Wrench.
+Wrench is the standalone wand's only mode. Sneak-scroll moves through the hotbar. With Automatons 0.23.2 installed, sneak-scroll selects Assign, Protect, Revoke or Wrench.
 
 ## Collecting and storing Luminall
 
 One mB of Luminall equals one Lumina. Place a Lumina Drain over a Tank and stand on it to deposit your balance. An ordinary Tank holds 8,000 mB. Sneak and right-click it with both hands empty to pack it for transport. Breaking a Tank spills its contents.
 
-Craft a Lumina Collector with four stone, two infused shards and an empty Tank. Sneak with both hands empty while looking at it to see its range. Collectors share nearby sources. Finite plants and crops eventually die. A Collector holds 4,000 mB. Place a Tank on top or use a glass bottle on the Collector to fill a 250 mB serving.
+Craft a Lumina Collector with four stone, two infused shards and an empty Reservoir. Sneak with both hands empty while looking at it to see its range. Collectors share nearby sources. Finite plants and crops eventually die. A Collector holds 4,000 mB. Place a Tank on top or use a glass bottle on the Collector to fill a 250 mB serving.
+
+## First steel and the Athanor
+
+Use empty Reservoirs in the Lumina Collector, Resonator, Spectra Collector and both Reservoir positions of the Athanor. Even 1 SU prevents crafting. A Luminall Tank is unnecessary for the first batch. Fill glass bottles at the Lumina Collector and use them on the Resonator and Athanor. Extract Ignis with a Resonator and Spectra Collector. Use a Transference Vial to move Ignis from storage into the Athanor. Use an empty vial to retrieve unused Spectra.
+
+The Athanor holds 4,000 mB of Luminall and 1,000 SU of a single type. Put one iron ingot and four coal in any of its six input slots. After 300 ticks it consumes the ingredients, 250 mB and 25 SU of Ignis, and outputs one Carbonized Iron. Smelt or blast it for a Steel Ingot. Four batches use one bucket of Luminall, 100 SU, four iron and sixteen coal. The machine repeats while supplied and stops when the output is blocked. Hoppers and handlers can supply ingredients and extract finished products. Every face accepts Luminall and none dispenses it.
+
+Craft each coal or charcoal into eight matching pieces. Recombine eight of one kind to recover the parent. Each piece burns for one eighth of the parent fuel time. The Athanor recipe requires full coal.
+
+## Connected tanks and transport
+
+All tanks and Luminall Pipes use dark gray frames. Assigned Spectra Conduits have a slight tint in the selected color.
+
+Each Spectra Tank holds 16,000 SU. Each ordinary Tank holds 8,000 mB by default. Touching compatible tanks connect across faces. Contents fall first, then spread sideways. A port fills its own tank before the tanks above it. A wet port draws from the highest continuous filled tank above it first. An empty upper port cannot drain a lower tank. Packing recovers only that block’s contents. Mining a Spectra Tank with a pickaxe keeps its contents. Breaking an ordinary Tank can spill its local fluid.
+
+Use the Luminance Wand in Wrench mode. Right-click a Spectra Conduit body to cycle the connected run through the seven types and back to unassigned. Adjacent runs connect only when their assignments match. Right-click a contact on either system to switch that face between Flow (receive) and Pull (supply). Set the source to Pull and leave receivers on Flow. Sneak and right-click to recover one neutral segment. Endpoint settings on other segments stay in place.
+
+| Network | Shared limit per 5 ticks | At 20 ticks/s |
+| --- | ---: | ---: |
+| Spectra Conduit | 10 SU | 40 SU/s |
+| Luminall Pipe | 25 mB | 100 mB/s |
+
+Accepting destinations split the available amount, with any extra unit rotating between them. Multiple contacts to one merged tank count once. Spectra Collectors are output only. Luminall Pipes use Forge fluid handlers and carry only Luminall.
+
+## Upgrading from 0.3
+
+Back up the world first. If using Automatons, upgrade both mods together on the server and all clients. Automatons 0.23.2 requires Luminancy in the range [0.4.0, 0.5.0). Luminancy still runs on its own. Existing ordinary tanks keep their local saved fluid and begin settling after load. Coal and charcoal pieces move from the automatons namespace to luminancy. Update external recipe and filter IDs to `luminancy:coal_piece` and `luminancy:charcoal_piece`.
 
 ## Build and run
 
@@ -106,9 +134,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.3.38.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.4.0.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.38`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.38`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.4.0`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.4.0`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 
@@ -122,4 +150,4 @@ On Windows, the installer requires Python 3.11 or newer to read Forge's TOML met
 
 It targets the existing CurseForge instance `%USERPROFILE%\curseforge\minecraft\Instances\Rackworks Tester`. Use `-InstanceDirectory 'C:\path\to\instance'` for another instance with the same Minecraft and Forge versions. The installer waits for the game to exit. It identifies older copies by mod ID, moves them to `.luminancy-backups` inside the instance, and verifies the installed JAR's SHA-256 against the build.
 
-If the instance includes Automatons, replace older standalone versions with 0.23.1 before launching.
+If the instance includes Automatons, replace older standalone versions with 0.23.2 before launching.

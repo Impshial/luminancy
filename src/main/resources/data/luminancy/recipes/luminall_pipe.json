@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MPM"
+  ],
+  "key": {
+    "M": {
+      "tag": "forge:ingots/steel"
+    },
+    "P": {
+      "item": "minecraft:glass_pane"
+    }
+  },
+  "result": {
+    "item": "luminancy:luminall_pipe",
+    "count": 8
+  }
+}

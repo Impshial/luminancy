@@ -1,20 +1,23 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "GGG",
-    "GEG",
-    "GGG"
+    "MPM",
+    "PCP",
+    "MPM"
   ],
   "key": {
-    "G": {
-      "item": "minecraft:glass"
+    "M": {
+      "tag": "forge:ingots/steel"
     },
-    "E": {
+    "P": {
+      "item": "minecraft:glass_pane"
+    },
+    "C": {
       "item": "luminancy:empty_core"
     }
   },
   "result": {
     "item": "luminancy:tank",
-    "count": 1
+    "count": 2
   }
 }

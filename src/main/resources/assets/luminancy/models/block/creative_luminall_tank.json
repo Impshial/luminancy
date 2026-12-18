@@ -1,7 +1,7 @@
 {
   "parent": "luminancy:block/tank",
   "textures": {
-    "frame": "minecraft:block/amethyst_block",
-    "particle": "minecraft:block/amethyst_block"
+    "frame": "luminancy:block/dark_frame",
+    "particle": "luminancy:block/dark_frame"
   }
 }

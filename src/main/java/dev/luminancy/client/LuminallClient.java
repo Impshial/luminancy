@@ -38,6 +38,7 @@ public final class LuminallClient {
   public static void setup(FMLClientSetupEvent event) {
     event.enqueueWork(
         () -> {
+          net.minecraft.client.gui.screens.MenuScreens.register(Industry.MENU.get(),AthanorScreen::new);
           ItemBlockRenderTypes.setRenderLayer(Luminancy.LANTERN.get(), RenderType.cutout());
           ItemBlockRenderTypes.setRenderLayer(Luminall.SOURCE.get(), RenderType.translucent());
           ItemBlockRenderTypes.setRenderLayer(Luminall.FLOWING.get(), RenderType.translucent());
@@ -46,6 +47,9 @@ public final class LuminallClient {
 
   @SubscribeEvent
   public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+    event.registerBlockEntityRenderer(Industry.STORAGE.get(),c->IndustryRenderer::tank);
+    event.registerBlockEntityRenderer(Industry.LINE.get(),c->IndustryRenderer::line);
+    event.registerBlockEntityRenderer(Industry.FURNACE.get(),c->IndustryRenderer::hearth);
     event.registerEntityRenderer(Luminancy.LUMINA_ORB.get(), LuminaOrbRenderer::new);
     event.registerBlockEntityRenderer(Luminancy.INFUSER_BE.get(), InfuserRenderer::new);
     event.registerBlockEntityRenderer(Luminall.TANK_BE.get(), LuminallTankRenderer::new);

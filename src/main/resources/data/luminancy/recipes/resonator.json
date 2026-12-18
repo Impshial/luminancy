@@ -19,7 +19,7 @@
       "item": "minecraft:glass_pane"
     },
     "T": {
-      "type": "luminancy:empty_tank"
+      "type": "luminancy:empty_spectra_reservoir"
     }
   },
   "result": {

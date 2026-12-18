@@ -13,7 +13,7 @@
       "item": "luminancy:infused_lumite_shard"
     },
     "T": {
-      "item": "luminancy:tank"
+      "type": "luminancy:empty_spectra_reservoir"
     }
   },
   "result": {

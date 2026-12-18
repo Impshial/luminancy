@@ -14,15 +14,15 @@ public record SpectraContents(Optics.Color color,int units) {
     if(units==0){n.remove("Spectra");n.remove("Units");}
     else{n.putString("Spectra",color.name());n.putInt("Units",units);}
   }
-  private static CompoundTag data(ItemStack s){return s.getItem() instanceof SpectraReservoirItem?BlockItem.getBlockEntityData(s):s.getTag();}
+  private static CompoundTag data(ItemStack s){return (s.getItem() instanceof SpectraReservoirItem || s.getItem() instanceof SpectraTankItem)?BlockItem.getBlockEntityData(s):s.getTag();}
   public static int rawUnits(ItemStack s){var n=data(s);return n==null?0:n.getInt("Units");}
   public static SpectraContents of(ItemStack stack){return read(data(stack));}
   public boolean accepts(Optics.Color incoming){return incoming!=null&&incoming!=Optics.Color.WHITE&&(units==0||color==incoming);}
-  public static int capacity(ItemStack stack){return stack.is(SpectraEquipment.VIAL.get())?LuminaConfig.VIAL_SU.get():LuminaConfig.RESERVOIR_SU.get();}
+  public static int capacity(ItemStack stack){return stack.getItem() instanceof SpectraTankItem?SpectraTank.CAPACITY:stack.is(SpectraEquipment.VIAL.get())?LuminaConfig.VIAL_SU.get():LuminaConfig.RESERVOIR_SU.get();}
   public void set(ItemStack stack){
-    if(stack.getItem() instanceof SpectraReservoirItem){
+    if(stack.getItem() instanceof SpectraReservoirItem || stack.getItem() instanceof SpectraTankItem){
       var old=BlockItem.getBlockEntityData(stack);var n=old==null?new CompoundTag():old.copy();n.remove("id");write(n);
-      BlockItem.setBlockEntityData(stack,SpectraEquipment.STORAGE.get(),n);
+      BlockItem.setBlockEntityData(stack,stack.getItem() instanceof SpectraTankItem ? Industry.STORAGE.get() : SpectraEquipment.STORAGE.get(),n);
     }else{write(stack.getOrCreateTag());if(stack.getTag().isEmpty())stack.setTag(null);}
   }
   public Component label(int cap){return label(color,units,cap);}

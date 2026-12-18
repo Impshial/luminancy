@@ -12,6 +12,7 @@ public enum PedestalInfusion {
   DUST(s -> s.is(Items.GLOWSTONE_DUST), Luminancy.INFUSED_DUST, 10),
   GLOWSTONE(s -> s.is(Items.GLOWSTONE), () -> Luminancy.INFUSED_GLOWSTONE.get().asItem(), 40),
   OBSIDIAN(s -> s.is(Items.OBSIDIAN), () -> Items.CRYING_OBSIDIAN, 400),
+  STEEL(s -> s.is(Industry.STEEL_TAG), Industry.INFUSED_STEEL, 50),
   FABRIC(s -> s.is(ItemTags.WOOL), Luminancy.INFUSED_FABRIC, 10);
 
   private static final PedestalInfusion[] RECIPES = values();

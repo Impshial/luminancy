@@ -20,10 +20,16 @@ final class LibrumArt {
   private static final ResourceLocation SYMBOLS = texture("librum_symbols");
   private final Font font;
   private final GuiGraphics g;
+  private final float pixels;
+  // The framebuffer scale includes both the GUI scale and the book pose. Snap once,
+  // including the centered origin, so each font texel covers a whole number of pixels.
+  float textScale(float size) { return Math.max(1,Math.round(size*pixels))/pixels; }
+  float snap(float value) { return Math.round(value*pixels)/pixels; }
 
   LibrumArt(Font font, GuiGraphics graphics) {
     this.font = font;
     g = graphics;
+    pixels=(float)net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale()*g.pose().last().pose().m00();
   }
 
   private static ResourceLocation texture(String name) { return Luminancy.id("textures/gui/" + name + ".png"); }
@@ -56,10 +62,18 @@ final class LibrumArt {
   }
 
   void text(Component value, int x, int cy, int maxWidth, float size, int color, boolean centered) {
-    float scale = Math.min(size, (float) maxWidth / Math.max(1, font.width(value)));
+    int width=Math.max(1,font.width(value));
+    float scale=Math.min(textScale(size),Math.max(1,(int)(maxWidth*pixels/width))/pixels);
+    if(width*scale>maxWidth) {
+      var shortText=font.substrByWidth(value,Math.max(1,(int)(maxWidth/scale)-font.width("...")));
+      var clipped=Component.empty();
+      shortText.visit((style,part)->{clipped.append(Component.literal(part).setStyle(style));return java.util.Optional.empty();},
+          net.minecraft.network.chat.Style.EMPTY);
+      value=clipped.append("...");
+    }
     float left = centered ? x - font.width(value)*scale/2 : x;
     g.pose().pushPose();
-    g.pose().translate(left, cy - scale*4, 0);
+    g.pose().translate(snap(left), snap(cy - scale*4), 0);
     g.pose().scale(scale, scale, 1);
     g.drawString(font, value, 0, 0, color, false);
     g.pose().popPose();

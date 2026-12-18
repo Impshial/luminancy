@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MPM"
+  ],
+  "key": {
+    "M": {
+      "item": "luminancy:infused_steel_ingot"
+    },
+    "P": {
+      "item": "luminancy:binding_glass_pane"
+    }
+  },
+  "result": {
+    "item": "luminancy:spectra_conduit",
+    "count": 8
+  }
+}

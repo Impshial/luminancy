@@ -9,6 +9,12 @@ public final class SpectraMappings {
   @SubscribeEvent public static void remap(MissingMappingsEvent e){
     for(var m:e.getMappings(ForgeRegistries.Keys.BLOCKS,Luminancy.MOD_ID))
       if(m.getKey().getPath().equals("pedestal"))m.remap(Optics.PLATFORM.get());
+    for (var m : e.getMappings(ForgeRegistries.Keys.ITEMS,"automatons")) {
+      switch (m.getKey().getPath()) {
+        case "coal_piece" -> m.remap(Luminancy.COAL_PIECE.get());
+        case "charcoal_piece" -> m.remap(Luminancy.CHARCOAL_PIECE.get());
+      }
+    }
     for(var m:e.getMappings(ForgeRegistries.Keys.ITEMS,Luminancy.MOD_ID)){
       if(m.getKey().getPath().equals("pedestal"))m.remap(Optics.PLATFORM.get().asItem());
       if(m.getKey().getPath().equals("indigo_focal_lens"))m.remap(Optics.LENSES.get(Optics.Color.CYAN).get());

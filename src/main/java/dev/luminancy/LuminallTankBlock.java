@@ -29,7 +29,7 @@ public final class LuminallTankBlock extends BaseEntityBlock {
 
   @Override
   public RenderShape getRenderShape(BlockState state) {
-    return RenderShape.MODEL;
+    return collector ? RenderShape.MODEL : RenderShape.ENTITYBLOCK_ANIMATED;
   }
 
   @Override
@@ -99,13 +99,17 @@ public final class LuminallTankBlock extends BaseEntityBlock {
     if (level instanceof net.minecraft.server.level.ServerLevel server
         && !LuminaHooks.get().canProcess(server, pos, player.getUUID()))
       return InteractionResult.FAIL;
+    if (machine.ordinary() && held.isEmpty()) {
+      if (!level.isClientSide) player.displayClientMessage(machine.inspection(), true);
+      return InteractionResult.sidedSuccess(level.isClientSide);
+    }
     if (!collector && held.is(Items.GLASS_BOTTLE)) {
       if (level.isClientSide) return InteractionResult.SUCCESS;
       int volume = LuminaConfig.BOTTLE_VOLUME.get();
       var fluid = machine.tank.getFluid();
       boolean luminall = fluid.getFluid().isSame(Luminall.SOURCE.get());
       boolean water = fluid.getFluid().isSame(Fluids.WATER);
-      if (fluid.getAmount() < volume || (!luminall && !water)) return InteractionResult.CONSUME;
+      if ((!luminall && !water) || machine.tank.drain(volume, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE).getAmount()<volume) return InteractionResult.CONSUME;
       ItemStack filled = luminall ? LuminallBottle.create(volume)
           : net.minecraft.world.item.alchemy.PotionUtils.setPotion(
               new ItemStack(Items.POTION), net.minecraft.world.item.alchemy.Potions.WATER);

@@ -23,47 +23,36 @@ public final class LuminallTankRenderer implements BlockEntityRenderer<LuminallT
       MultiBufferSource buffers,
       int light,
       int overlay) {
+    if (!machine.collector) {
+      IndustryRenderer.tank(machine, partial, pose, buffers, light, overlay);
+      return;
+    }
     if (!machine.tank.isEmpty()) {
       var fluid = machine.tank.getFluid();
       var properties = IClientFluidTypeExtensions.of(fluid.getFluid());
       float fraction = Math.min(1, (float) fluid.getAmount() / machine.capacity());
-      if (machine.collector) {
-        // Four nonoverlapping sections leave the raised stone bottle stand dry.
-        float[][] sections = {
-          {2.05f, 2.05f, 13.95f, 6f},
-          {2.05f, 10f, 13.95f, 13.95f},
-          {2.05f, 6f, 6f, 10f},
-          {10f, 6f, 13.95f, 10f}
-        };
-        for (float[] section : sections)
-          cuboid(
-              pose,
-              buffers,
-              sprite(properties.getStillTexture(fluid)),
-              section[0] / 16,
-              12.05f / 16,
-              section[1] / 16,
-              section[2] / 16,
-              (12.05f + 3.5f * fraction) / 16,
-              section[3] / 16,
-              properties.getTintColor(fluid),
-              light);
-      } else
+      // Four nonoverlapping sections leave the raised stone bottle stand dry.
+      float[][] sections = {
+        {2.05f, 2.05f, 13.95f, 6f},
+        {2.05f, 10f, 13.95f, 13.95f},
+        {2.05f, 6f, 6f, 10f},
+        {10f, 6f, 13.95f, 10f}
+      };
+      for (float[] section : sections)
         cuboid(
             pose,
             buffers,
             sprite(properties.getStillTexture(fluid)),
-            1f / 16,
-            1f / 16,
-            1f / 16,
-            15f / 16,
-            (1f + 14f * fraction) / 16,
-            15f / 16,
+            section[0] / 16,
+            12.05f / 16,
+            section[1] / 16,
+            section[2] / 16,
+            (12.05f + 3.5f * fraction) / 16,
+            section[3] / 16,
             properties.getTintColor(fluid),
             light);
     }
-    if (!machine.collector) renderTankFrame(machine, partial, pose, buffers);
-    if (machine.collector && !machine.bottle.isEmpty()) {
+    if (!machine.bottle.isEmpty()) {
       double time = machine.getLevel() == null ? 0 : machine.getLevel().getGameTime() + partial;
       pose.pushPose();
       pose.translate(.5, 1.35 + Math.sin(time / 24) * .025, .5);
@@ -74,8 +63,7 @@ public final class LuminallTankRenderer implements BlockEntityRenderer<LuminallT
           machine.getLevel(), 0);
       pose.popPose();
     }
-    if (machine.collector
-        && machine.getLevel() != null
+    if (machine.getLevel() != null
         && machine.lastProducer != null
         && machine.space() > 0) {
       double age = machine.getLevel().getGameTime() + partial - machine.lastCollection;
@@ -104,25 +92,6 @@ public final class LuminallTankRenderer implements BlockEntityRenderer<LuminallT
         }
       }
     }
-  }
-
-  private static final float[][] RAILS = {
-    {0,0,0,1,16,1}, {15,0,0,16,16,1}, {0,0,15,1,16,16}, {15,0,15,16,16,16},
-    {1,0,0,15,1,1}, {1,0,15,15,1,16}, {0,0,1,1,1,15}, {15,0,1,16,1,15},
-    {1,15,0,15,16,1}, {1,15,15,15,16,16}, {0,15,1,1,16,15}, {15,15,1,16,16,15}
-  };
-
-  private static void renderTankFrame(LuminallTankBlockEntity machine, float partial, PoseStack pose,
-      MultiBufferSource buffers) {
-    double time = machine.getLevel() == null ? 0 : machine.getLevel().getGameTime() + partial;
-    double phase = (1 - Math.cos(time * Math.PI / 40)) * .5;
-    int color = 0xff000000 | ((int)(132 + 86 * phase) << 16)
-        | ((int)(42 + 100 * phase) << 8) | (int)(205 + 50 * phase);
-    var surface = sprite(new ResourceLocation("luminancy:block/white_stone"));
-    // Solid opaque rails retain their shape; only color changes. Offset avoids z-fighting.
-    for (float[] r : RAILS) cuboid(pose, buffers, surface,
-        r[0]/16-.0005f, r[1]/16-.0005f, r[2]/16-.0005f,
-        r[3]/16+.0005f, r[4]/16+.0005f, r[5]/16+.0005f, color, LightTexture.FULL_BRIGHT);
   }
 
   private static TextureAtlasSprite sprite(ResourceLocation location) {

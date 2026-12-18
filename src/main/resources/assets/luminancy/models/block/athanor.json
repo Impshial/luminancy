@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "luminancy:block/athanor_side",
+    "north": "luminancy:block/athanor_front",
+    "east": "luminancy:block/athanor_side",
+    "west": "luminancy:block/athanor_side",
+    "south": "luminancy:block/athanor_back",
+    "up": "luminancy:block/athanor_top",
+    "down": "luminancy:block/athanor_back"
+  }
+}

@@ -15,7 +15,7 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
-public final class LuminallTankBlockEntity extends BlockEntity {
+public final class LuminallTankBlockEntity extends TankCell {
   boolean beingPacked;
   public final boolean collector, creative;
   public ItemStack bottle = ItemStack.EMPTY;
@@ -48,8 +48,29 @@ public final class LuminallTankBlockEntity extends BlockEntity {
               public int fill(FluidStack resource, FluidAction action) {
                 // Retain saved contents if a server lowers capacity; accept nothing until below the
                 // limit.
+                if (ordinary() && level != null && !level.isClientSide && !resource.isEmpty())
+                  return insert(new FluidStack(resource,1),resource.getAmount(),action.execute());
                 setCapacity(capacity());
                 return getSpace() <= 0 ? 0 : super.fill(resource, action);
+              }
+              @Override public FluidStack drain(int max, FluidAction action) {
+                if (!ordinary() || level==null || level.isClientSide) return super.drain(max,action);
+                FluidStack sample=getFluid().copy();
+                int n=withdraw(kind(),max,action.execute());
+                return n==0?FluidStack.EMPTY:new FluidStack(sample,n);
+              }
+              @Override public FluidStack drain(FluidStack fluid,FluidAction action) {
+                return fluid.isFluidEqual(getFluid()) ? drain(fluid.getAmount(),action) : FluidStack.EMPTY;
+              }
+              @Override public FluidStack getFluidInTank(int index) {
+                if (!ordinary() || level==null || level.isClientSide) return super.getFluidInTank(index);
+                return index==0 && sharedType() instanceof FluidStack f ? new FluidStack(f,bounded(total())) : FluidStack.EMPTY;
+              }
+              @Override public int getTankCapacity(int index) {
+                return ordinary() && level!=null && !level.isClientSide ? bounded(limit()) : super.getTankCapacity(index);
+              }
+              @Override public boolean isFluidValid(int index,FluidStack fluid) {
+                return index==0 && super.isFluidValid(index,fluid) && (!ordinary() || accepts(fluid));
               }
 
               @Override
@@ -60,11 +81,21 @@ public final class LuminallTankBlockEntity extends BlockEntity {
     capability = LazyOptional.of(() -> collector ? extraction : tank);
   }
 
+  private static int bounded(long n){return (int)Math.min(Integer.MAX_VALUE,n);}
+  @Override public boolean ordinary(){return !collector && !creative;}
+  @Override public int amount(){return tank.getFluidAmount();}
+  @Override Object kind(){return tank.isEmpty()?null:new FluidStack(tank.getFluid(),1);}
+  @Override void store(Object type,int units){
+    tank.setFluid(units==0?FluidStack.EMPTY:new FluidStack((FluidStack)type,units));
+  }
+
   public int capacity() {
     return (collector ? LuminaConfig.COLLECTOR_CAPACITY : LuminaConfig.TANK_CAPACITY).get();
   }
 
   public int space() {
+    if(ordinary() && level!=null && !level.isClientSide)
+      return insert(new FluidStack(Luminall.SOURCE.get(),1),Integer.MAX_VALUE,false);
     return Math.max(0, capacity() - tank.getFluidAmount());
   }
 
@@ -80,7 +111,7 @@ public final class LuminallTankBlockEntity extends BlockEntity {
 
   public void changed() {
     setChanged();
-    dirtyVisuals = true;
+    if (!ordinary()) dirtyVisuals = true;
   }
 
   public void synchronize() {
@@ -205,8 +236,10 @@ public final class LuminallTankBlockEntity extends BlockEntity {
   @Override
   public void load(CompoundTag n) {
     super.load(n);
+    readFaces(n);
     tank.readFromNBT(
         n.getCompound("Tank")); // Do not clamp away paid contents after config changes.
+    refreshed();
     bottle = ItemStack.of(n.getCompound("Bottle"));
     halfCollectedMb = collector && n.getBoolean("HalfCollectedMb");
     machineFuelThirds = Math.max(0, n.getInt("MachineFuelThirds"));
@@ -220,6 +253,7 @@ public final class LuminallTankBlockEntity extends BlockEntity {
   @Override
   public CompoundTag getUpdateTag() {
     var n = saveWithoutMetadata();
+    writeFaces(n);
     n.putLong("LastCollection", lastCollection);
     if (lastProducer != null) n.putLong("LastProducer", lastProducer.asLong());
     return n;

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MPM",
+    "PCP",
+    "MPM"
+  ],
+  "key": {
+    "M": {
+      "item": "luminancy:infused_steel_ingot"
+    },
+    "P": {
+      "item": "luminancy:binding_glass_pane"
+    },
+    "C": {
+      "type": "luminancy:empty_spectra_reservoir"
+    }
+  },
+  "result": {
+    "item": "luminancy:spectra_tank",
+    "count": 2
+  }
+}

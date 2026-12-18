@@ -18,6 +18,10 @@
     "luminancy:imbuement_altar",
     "luminancy:ring_foundation",
     "luminancy:pylon",
-    "luminancy:reservoir"
+    "luminancy:reservoir",
+    "luminancy:spectra_tank",
+    "luminancy:luminall_pipe",
+    "luminancy:spectra_conduit",
+    "luminancy:athanor"
   ]
 }

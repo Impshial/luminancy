@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "luminancy:block/athanor",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "luminancy:block/athanor",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "luminancy:block/athanor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "luminancy:block/athanor",
+      "y": 270
+    }
+  }
+}

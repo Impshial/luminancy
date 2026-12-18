@@ -19,8 +19,19 @@ import snownee.jade.api.config.IPluginConfig;
 @WailaPlugin
 public final class LuminancyJade implements IWailaPlugin {
   @Override public void registerClient(IWailaClientRegistration registration) {
+    registration.registerBlockComponent(Storage.INSTANCE,dev.luminancy.SpectraTankBlock.class);
+    registration.registerBlockComponent(Storage.INSTANCE,dev.luminancy.LuminallTankBlock.class);
     registration.registerBlockComponent(CollectorContents.INSTANCE, OpticBlock.class);
     registration.registerBlockComponent(ReservoirContents.INSTANCE, SpectraReservoirBlock.class);
+  }
+
+  private enum Storage implements IBlockComponentProvider {
+    INSTANCE;
+    @Override public ResourceLocation getUid() { return Luminancy.id("storage"); }
+    @Override public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+      if (accessor.getBlockEntity() instanceof dev.luminancy.TankCell tank && tank.ordinary())
+        tooltip.add(tank.inspection());
+    }
   }
 
   private enum CollectorContents implements IBlockComponentProvider {

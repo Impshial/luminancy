@@ -6,9 +6,7 @@
       "conditions": {
         "items": [
           {
-            "items": [
-              "luminancy:empty_core"
-            ]
+            "tag": "forge:ingots/steel"
           }
         ]
       }
