@@ -35,7 +35,12 @@ public final class Industry {
   private static RegistryObject<Item> material(String id) { return Luminancy.ITEMS.register(id, () -> new Item(new Item.Properties())); }
   static void register(IEventBus bus) {
     Luminancy.ITEMS.register("spectra_tank",SpectraTankItem::new);
-    for (var block : java.util.List.of(CONDUIT,PIPE,ATHANOR))
+    Luminancy.ITEMS.register("luminall_pipe", () -> new BlockItem(PIPE.get(), new Item.Properties()) {
+      @Override public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> out) {
+        out.accept(new dev.luminancy.client.SpectraContainerItemRenderer.Extension());
+      }
+    });
+    for (var block : java.util.List.of(CONDUIT,ATHANOR))
       Luminancy.ITEMS.register(block.getId().getPath(), () -> new BlockItem(block.get(),new Item.Properties()));
     MENUS.register(bus);
     TYPES.register(bus);

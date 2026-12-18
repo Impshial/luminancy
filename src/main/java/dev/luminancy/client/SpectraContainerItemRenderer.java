@@ -29,6 +29,10 @@ public final class SpectraContainerItemRenderer extends BlockEntityWithoutLevelR
 
   @Override public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose,
                                      MultiBufferSource buffers, int light, int overlay) {
+    if (stack.is(dev.luminancy.Industry.PIPE.get().asItem())) {
+      IndustryRenderer.pipeItem(pose, buffers, light);
+      return;
+    }
     var mc = Minecraft.getInstance();
     boolean collector = stack.getItem() instanceof SpectraCollectorItem;
     var contents = collector ? SpectraCollectorItem.contents(stack) : SpectraContents.of(stack);

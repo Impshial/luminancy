@@ -1,16 +1,15 @@
 package dev.luminancy.client;
 
-import dev.luminancy.Optics;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 
 /** Blockbench model pixels and native 32x32 UVs. Only topology is cached. */
-final class ConduitMesh {
+class ConduitMesh {
   record Vertex(Vec3 point, float u, float v) {}
-  record Quad(Direction normal, boolean stripe, Vertex a, Vertex b, Vertex c, Vertex d) {
-    int tint(Optics.Color color) { return stripe && color != null ? color.rgb : 0xffffff; }
+  record Quad(Vec3 normal, boolean stripe, Vertex a, Vertex b, Vertex c, Vertex d) {
+    int tint(int rgb) { return stripe ? rgb : 0xffffff; }
   }
 
   private static final ConduitMesh[] CACHE = new ConduitMesh[64 * 64];
@@ -22,12 +21,14 @@ final class ConduitMesh {
     return CACHE[key];
   }
 
-  private static Direction side(int axis, boolean positive) {
+  static Direction side(int axis, boolean positive) {
     return Direction.fromAxisAndDirection(Direction.Axis.values()[axis],
         positive ? Direction.AxisDirection.POSITIVE : Direction.AxisDirection.NEGATIVE);
   }
 
-  private static boolean has(int bits, Direction d) { return (bits & 1 << d.ordinal()) != 0; }
+  static boolean has(int bits, Direction d) { return (bits & 1 << d.ordinal()) != 0; }
+
+  ConduitMesh() {}
 
   private ConduitMesh(int faces, int pulls) {
     // A single axis (including a stub) uses one continuous slice of the master.
@@ -55,11 +56,19 @@ final class ConduitMesh {
           else body(axis, inset, 5);
         }
         if (pull) fitting(axis, high ? 13 : 0);
-        tube(contents, axis, high ? 10 : 0, high ? 16 : 6, 2);
       } else {
         if (branch) junction(faces, d, high ? 11 : 5);
-        rect(contents, d, high ? 10 : 6, 6, 6, 10, 10, 0, 0, 1, 1, false, false);
       }
+    }
+    interior(faces, 2);
+  }
+
+  final void interior(int faces, int radius) {
+    int lo = 8-radius, hi = 8+radius;
+    for (Direction d : Direction.values()) {
+      boolean high = d.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+      if (has(faces, d)) tube(contents, d.getAxis().ordinal(), high ? hi : 0, high ? 16 : lo, radius);
+      else rect(contents, d, high ? hi : lo, lo, lo, hi, hi, 0, 0, 1, 1, false, false);
     }
   }
 
@@ -133,7 +142,7 @@ final class ConduitMesh {
   }
 
   // Derived parts use the centers of solid black/white texels on the master.
-  private void patch(Direction n, int depth, int x, int y, int x1, int y1, boolean stripe) {
+  final void patch(Direction n, int depth, int x, int y, int x1, int y1, boolean stripe) {
     float uv = stripe ? 1.5f : .5f;
     rect(frame, n, depth, x, y, x1, y1, uv, uv, uv, uv, false, stripe);
   }
@@ -150,14 +159,15 @@ final class ConduitMesh {
     return switch(axis){case 0->new Vec3(depth,a,b);case 1->new Vec3(b,depth,a);default->new Vec3(a,b,depth);};
   }
 
-  private static void rect(List<Quad> out, Direction n, int depth, int x, int y, int x1, int y1,
+  static void rect(List<Quad> out, Direction n, int depth, int x, int y, int x1, int y1,
                            float u, float v, float u1, float v1, boolean swap, boolean stripe) {
     int axis = n.getAxis().ordinal();
     Vertex a = new Vertex(at(axis, depth, x, y), u, v);
     Vertex b = new Vertex(at(axis, depth, x1, y), swap ? u : u1, swap ? v1 : v);
     Vertex c = new Vertex(at(axis, depth, x1, y1), u1, v1);
     Vertex d = new Vertex(at(axis, depth, x, y1), swap ? u1 : u, swap ? v : v1);
+    Vec3 normal = Vec3.atLowerCornerOf(n.getNormal());
     out.add(n.getAxisDirection() == Direction.AxisDirection.POSITIVE
-        ? new Quad(n, stripe, a, b, c, d) : new Quad(n, stripe, a, d, c, b));
+        ? new Quad(normal, stripe, a, b, c, d) : new Quad(normal, stripe, a, d, c, b));
   }
 }

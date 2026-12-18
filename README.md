@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.4.3 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.3 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.4.4 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.3 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -108,7 +108,7 @@ Craft each coal or charcoal into eight matching pieces. Recombine eight of one k
 
 ## Connected tanks and transport
 
-All tanks and Luminall Pipes use dark gray frames. Spectra Conduits have near-black rails and white stripes. The stripes show the assigned Spectra color even when idle. Moving Spectra are visible through the openings.
+Tanks use dark gray frames. Luminall Pipes and Spectra Conduits have near-black rails and windows that show moving contents. Luminall Pipes have rounded corners and lavender stripes. Spectra Conduit stripes are white when unassigned and show the assigned Spectra color even when idle.
 
 Each Spectra Tank holds 16,000 SU. Each ordinary Tank holds 8,000 mB by default. Touching compatible tanks connect across faces. Contents fall first, then spread sideways. A port fills its own tank before the tanks above it. A wet port draws from the highest continuous filled tank above it first. An empty upper port cannot drain a lower tank. Packing recovers only that block’s contents. Mining a Spectra Tank with a pickaxe keeps its contents. Breaking an ordinary Tank can spill its local fluid.
 
@@ -134,9 +134,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.4.3.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.4.4.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.4.3`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.4.3`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.4.4`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.4.4`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

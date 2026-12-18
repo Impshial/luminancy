@@ -36,9 +36,9 @@ public final class ConduitChecks {
         boolean[] occupied = new boolean[3 * 17 * 16 * 16];
         int[] counts = new int[3];
         for (var q : mesh.frame) {
-          check(q.tint(null) == 0xffffff, "non-neutral base");
+          check(q.tint(0xffffff) == 0xffffff, "non-neutral base");
           for (var color : Optics.Color.values())
-            check(q.tint(color) == (q.stripe() ? color.rgb : 0xffffff), "palette mismatch");
+            check(q.tint(color.rgb) == (q.stripe() ? color.rgb : 0xffffff), "palette mismatch");
           raster(q, occupied, atlas, counts);
         }
         for (var q : mesh.glass) {
@@ -58,12 +58,55 @@ public final class ConduitChecks {
             check(occupied[index(axis, depth, x, y)] == (pull && edge >= 3 && edge < 5), "end obstruction");
           }
         }
+        checkPipe(PipeMesh.get(faces,pulls), faces, pulls);
         cases++;
         if (pulls == 0) break;
       }
     }
     check(cases == 729, "missing connection states");
-    System.out.println("Conduit checks passed: 64 face masks, 729 endpoint layouts, all Spectra assignments.");
+    checkPipe(PipeMesh.ITEM, 0, 0);
+    System.out.println("Conduit and pipe checks passed: 64 face masks, 729 endpoint layouts, all Spectra assignments.");
+  }
+
+  private static void checkPipe(PipeMesh mesh, int faces, int pulls) {
+    var centers = new java.util.HashSet<Vec3>();
+    int stripes = 0, curved = 0;
+    for (var group : java.util.List.of(mesh.frame, mesh.glass, mesh.contents)) for (var q : group) {
+      Vec3 a = q.a().point(), b = q.b().point(), c = q.c().point(), d = q.d().point();
+      check(b.subtract(a).cross(d.subtract(a)).dot(q.normal()) > 0, "pipe winding");
+      check(Math.abs(q.normal().length()-1) < 1e-6, "invalid pipe normal");
+      check(centers.add(a.add(b).add(c).add(d).scale(.25)), "duplicate pipe surface");
+      if (q.stripe()) stripes++;
+      if (Math.max(Math.max(Math.abs(q.normal().x), Math.abs(q.normal().y)), Math.abs(q.normal().z)) < .999) curved++;
+      for (var v : java.util.List.of(a,b,c,d)) {
+        check(v.x >= 0 && v.x <= 16 && v.y >= 0 && v.y <= 16 && v.z >= 0 && v.z <= 16, "pipe bounds");
+        if (pulls == 0 && group == mesh.frame) {
+          // A rounded square lies inside the two-pixel radius around its central four-pixel square.
+          int axis = faces == 3 ? 1 : faces == 12 || mesh == PipeMesh.ITEM ? 2 : faces == 48 ? 0 : -1;
+          if (axis >= 0) {
+            double x = Math.max(0, Math.abs(v.get(Direction.Axis.values()[(axis+1)%3])-8)-2);
+            double y = Math.max(0, Math.abs(v.get(Direction.Axis.values()[(axis+2)%3])-8)-2);
+            check(x*x+y*y <= 4.00001, "square pipe corner");
+          }
+        }
+      }
+    }
+    check(stripes > 0 && curved >= 16, "missing pipe stripes or rounds");
+    check(mesh.glass.size() == 20*Integer.bitCount(pulls), "broken Pull glass band");
+    for (Direction d : Direction.values()) {
+      int contacts = 0;
+      int depth = d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 16 : 0;
+      for (var q : mesh.frame) {
+        if (q.a().point().get(d.getAxis()) == depth && q.b().point().get(d.getAxis()) == depth
+            && q.c().point().get(d.getAxis()) == depth && q.d().point().get(d.getAxis()) == depth) {
+          check(!q.stripe(), "tinted pipe end ring");
+          contacts++;
+        }
+      }
+      boolean fitting = (pulls & 1 << d.ordinal()) != 0;
+      boolean itemEnd = mesh == PipeMesh.ITEM && d.getAxis() == Direction.Axis.Z;
+      check(contacts == (fitting || itemEnd ? 20 : 0), "hidden pipe end or missing rim");
+    }
   }
 
   private static int index(int axis, int depth, int x, int y) {
@@ -75,8 +118,8 @@ public final class ConduitChecks {
     var a = q.a();
     var ab = q.b().point().subtract(a.point());
     var ad = q.d().point().subtract(a.point());
-    check(ab.cross(ad).dot(Vec3.atLowerCornerOf(q.normal().getNormal())) > 0, "wrong winding");
-    int axis = q.normal().getAxis().ordinal();
+    check(ab.cross(ad).dot(q.normal()) > 0, "wrong winding");
+    int axis = Direction.getNearest(q.normal().x, q.normal().y, q.normal().z).getAxis().ordinal();
     int width = (int)ab.length(), height = (int)ad.length();
     for (int j = 0; j < height; j++) for (int i = 0; i < width; i++) {
       double f = (i+.5)/width, g = (j+.5)/height;
@@ -89,7 +132,7 @@ public final class ConduitChecks {
       int u = (int)(a.u()+f*(q.b().u()-a.u())+g*(q.d().u()-a.u()));
       int v = (int)(a.v()+f*(q.b().v()-a.v())+g*(q.d().v()-a.v()));
       int pixel = atlas.getRGB(u, v);
-      if (q.normal().getAxis().choose(p.x,p.y,p.z) == 5 || q.normal().getAxis().choose(p.x,p.y,p.z) == 11) {
+      if (p.get(Direction.Axis.values()[axis]) == 5 || p.get(Direction.Axis.values()[axis]) == 11) {
         double x = p.get(Direction.Axis.values()[(axis+1)%3]), y = p.get(Direction.Axis.values()[(axis+2)%3]);
         if (x >= 7 && x < 9 && y >= 7 && y < 9) check((pixel >>> 24) == 0, "central window blocked");
       }
