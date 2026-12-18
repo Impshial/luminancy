@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.3.37 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.3.38 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Use it in new worlds. Automatons 0.23.1 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -63,6 +63,8 @@ With the Oculus in your main hand, hold Use to raise the lens and release to low
 
 Craft a Librum with four Leather in the corners, Infused Lumite Shards at the top and bottom center, a Book and Quill on each side, and a Lumina Core in the center. Right-click any copy to view your own discoveries. After you craft one, press K (Open Librum) to open it without a book. Select a gem to filter by Spectra. A colored question mark indicates presence. Research shows interactive examples only.
 
+Right-click an empty lectern with a Librum to place it. Right-click again to read your own discoveries, even with an empty hand. Closing the screen leaves the book in place. Select Take Book to retrieve it. Reading a shared copy does not unlock the K shortcut.
+
 The Resonator uses the Spectra Catalog bundled in the mod. One Oak Planks sample yields 2 Vita SU. One Diamond yields 40 Impetus, 50 Nexus and 10 Essentia SU. Route each Spectra color to its own Spectra Collector.
 
 To update the built-in yields, download the data pack from the Spectra Catalog, replace `src/main/catalog/luminancy-spectra.zip`, and run `.\gradlew.bat clean build`. Gradle expands the profiles into the JAR. Worlds can add or override individual profiles under `data/luminancy/spectra/items/<namespace>/<path>.json` or `data/luminancy/spectra/blocks/<namespace>/<path>.json` in a data pack. Each object maps lowercase color names to positive whole SU. An item definition takes precedence over its block definition. The seven Spectra in tie order are Impetus (red), Ignis (orange), Lux (yellow), Vita (green), Nexus (cyan), Spatium (blue) and Essentia (violet). White is the source beam.
@@ -104,9 +106,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.3.37.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.3.38.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.37`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.37`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.3.38`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.3.38`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

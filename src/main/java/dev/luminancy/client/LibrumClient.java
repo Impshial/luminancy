@@ -52,7 +52,7 @@ public final class LibrumClient {
     if (!packet.opening().equals(opening) || packet.offset() != pending.size()) return;
     pending.addAll(packet.rows());
     if (packet.last()) {
-      var screen = new LibrumScreen(List.copyOf(pending));
+      var screen = new LibrumScreen(List.copyOf(pending), packet.canTake() ? packet.opening() : null);
       clear();
       mc.setScreen(screen);
     }

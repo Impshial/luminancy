@@ -1,8 +1,10 @@
 package dev.luminancy;
 
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.*;
@@ -10,7 +12,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      Luminancy.id("main"), () -> "7", "7"::equals, "7"::equals);
+      Luminancy.id("main"), () -> "8", "8"::equals, "8"::equals);
 
   private record BalanceUpdate(int points, int thirds) {}
   private record Pickup(int orb, int player) {}
@@ -24,6 +26,7 @@ public final class LuminaNetwork {
   }
 
   private record OpenLibrum() {}
+  private record CloseLectern(UUID opening, boolean take) {}
   private record ToggleLens() {}
   private record HatPose(int entity, boolean down) {}
 
@@ -37,12 +40,28 @@ public final class LuminaNetwork {
 
   public static void requestLibrum() { CHANNEL.sendToServer(new OpenLibrum()); }
 
-  static void openLibrum(ServerPlayer player) {
+  public static void closeLectern(UUID opening, boolean take) {
+    CHANNEL.sendToServer(new CloseLectern(opening, take));
+  }
+
+  static void openLibrum(ServerPlayer player) { openLibrum(player, null); }
+
+  static void openLibrum(ServerPlayer player, LecternBlockEntity lectern) {
+    UUID id = UUID.randomUUID();
+    boolean canTake = LibrumLectern.begin(player, id, lectern);
     var target = PacketDistributor.PLAYER.with(() -> player);
-    LibrumSnapshot.send(Librum.catalog(player), packet -> CHANNEL.send(target, packet));
+    LibrumSnapshot.send(id, canTake, Librum.catalog(player), packet -> CHANNEL.send(target, packet));
   }
 
   static void init() {
+    CHANNEL.registerMessage(11, CloseLectern.class,
+        (request,b) -> b.writeUUID(request.opening).writeBoolean(request.take),
+        b -> new CloseLectern(b.readUUID(), b.readBoolean()), (request,context) -> {
+          var ctx = context.get();
+          var player = ctx.getSender();
+          if (player != null) ctx.enqueueWork(() -> LibrumLectern.finish(player, request.opening, request.take));
+          ctx.setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
     CHANNEL.registerMessage(9, ToggleLens.class, (request, buffer) -> {}, buffer -> new ToggleLens(), (request, context) -> {
       var ctx = context.get();
       var player = ctx.getSender();

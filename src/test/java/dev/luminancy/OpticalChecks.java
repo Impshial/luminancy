@@ -106,16 +106,25 @@ public final class OpticalChecks {
     var filtered = LibrumCatalog.browse(rows, LibrumCatalog.Discovery::key, row -> row, "ENTRY_29", RED, true);
     check(filtered.size()==5 && filtered.get(0).key().endsWith("298"), "filter and sort across spreads");
     var chunks = new java.util.ArrayList<LibrumSnapshot>();
-    LibrumSnapshot.send(rows, chunks::add);
+    var opening = java.util.UUID.randomUUID();
+    LibrumSnapshot.send(opening, true, rows, chunks::add);
+    check(chunks.stream().allMatch(batch -> batch.canTake() && batch.opening().equals(opening)),
+        "all lectern chunks belong to the same opening");
     check(chunks.size()==3 && chunks.get(2).last() && chunks.get(2).offset()==256, "bounded journal batches");
     check(chunks.stream().flatMap(batch -> batch.rows().stream()).toList().equals(rows), "complete journal");
     var buffer = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
     try {
-      LibrumSnapshot.send(List.of(diamond), packet -> packet.write(buffer));
+      LibrumSnapshot.send(java.util.UUID.randomUUID(), false, List.of(diamond), packet -> packet.write(buffer));
       buffer.readUUID();
-      check(buffer.readVarInt()==0 && buffer.readBoolean() && buffer.readVarInt()==1, "snapshot header");
+      check(buffer.readVarInt()==0 && buffer.readBoolean() && !buffer.readBoolean() && buffer.readVarInt()==1,
+          "handheld journal has no Take Book action");
       check(buffer.readUtf().equals(diamond.key()) && buffer.readUnsignedByte()==diamond.mask() && !buffer.isReadable(),
           "journal wire format contains only key and presence mask");
+      buffer.clear();
+      LibrumSnapshot.send(opening,true,List.of(),packet -> packet.write(buffer));
+      var empty = LibrumSnapshot.read(buffer);
+      check(empty.opening().equals(opening) && empty.last() && empty.rows().isEmpty() && empty.canTake(),
+          "a new reader can take a lectern book without any discoveries");
     } finally { buffer.release(); }
   }
 

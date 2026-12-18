@@ -1,10 +1,12 @@
 package dev.luminancy.client;
 
 import dev.luminancy.LibrumCatalog;
+import dev.luminancy.LuminaNetwork;
 import dev.luminancy.Luminancy;
 import dev.luminancy.Optics;
 import dev.luminancy.client.LibrumLayout.Rect;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -22,6 +24,8 @@ final class LibrumScreen extends Screen {
   private static final int NEUTRAL = 0xff9b9899;
   private final ItemStack book = Luminancy.LIBRUM.get().getDefaultInstance();
   private final List<Material> catalog;
+  private final UUID lecternOpening;
+  private boolean takeBook;
   private List<Material> materials;
   private List<ResearchPreview.Entry> examples = ResearchPreview.ITEMS;
   private ResearchPreview.Entry selectedItem = examples.get(0);
@@ -52,8 +56,9 @@ final class LibrumScreen extends Screen {
     }
   }
 
-  LibrumScreen(List<LibrumCatalog.Discovery> discoveries) {
+  LibrumScreen(List<LibrumCatalog.Discovery> discoveries, UUID lecternOpening) {
     super(Component.translatable("item.luminancy.librum"));
+    this.lecternOpening = lecternOpening;
     catalog = discoveries.stream().map(Material::resolve).toList();
     updateCatalog();
   }
@@ -108,6 +113,12 @@ final class LibrumScreen extends Screen {
   }
 
   @Override public boolean isPauseScreen() { return false; }
+  @Override public void removed() {
+    if (lecternOpening != null && minecraft.getConnection() != null
+        && minecraft.getConnection().getConnection().isConnected())
+      LuminaNetwork.closeLectern(lecternOpening, takeBook);
+    super.removed();
+  }
   @Override public void tick() { search.tick(); }
 
   @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
@@ -264,11 +275,17 @@ final class LibrumScreen extends Screen {
         int x = arrow.cx()+(next ? -24 : 24);
         art.text(Component.literal(Integer.toString(spread*2+1+i)),x,layout.footerY(),26,1.75f,INK,true);
         int center = layout.pageX(i)+layout.pageWidth()/2+(next ? -20 : 20);
-        art.text(label("legend"),center,layout.footerY(),layout.pageWidth()-86,1.21f,INK,true);
+        if (!next || lecternOpening == null)
+          art.text(label("legend"),center,layout.footerY(),layout.pageWidth()-86,1.21f,INK,true);
       }
     }
     if (research) art.text(Component.literal(Integer.toString(researchPage+1)),layout.pageX(0)+layout.pageWidth()/2,
         layout.footerY(),38,1.85f,INK,true);
+    if (lecternOpening != null) {
+      Rect take = layout.takeBook();
+      art.button(take,NEUTRAL,take.contains(mx,my));
+      art.text(Component.translatable("lectern.take_book"),take.cx(),take.cy(),take.w()-14,1.5f,INK,true);
+    }
   }
 
   @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
@@ -292,6 +309,11 @@ final class LibrumScreen extends Screen {
       return true;
     }
     if (button != 0) return false;
+    if (lecternOpening != null && layout.takeBook().contains(x,y)) {
+      takeBook = true;
+      onClose();
+      return true;
+    }
     if (layout.tab(!research).contains(x,y)) {
       research = !research;
       initSearch();

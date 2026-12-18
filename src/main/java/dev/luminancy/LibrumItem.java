@@ -9,6 +9,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LecternBlock;
+import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -30,7 +33,26 @@ public final class LibrumItem extends Item {
 
   @Override public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
     var player = context.getPlayer();
-    if (player == null) return InteractionResult.PASS;
+    if (player == null || context.getLevel().getBlockState(context.getClickedPos()).is(Blocks.LECTERN))
+      return InteractionResult.PASS;
     return use(context.getLevel(), player, context.getHand()).getResult();
+  }
+
+  @Override public InteractionResult useOn(UseOnContext context) {
+    var level = context.getLevel();
+    var pos = context.getClickedPos();
+    var state = level.getBlockState(pos);
+    if (!state.is(Blocks.LECTERN)) return InteractionResult.PASS;
+    // Follow vanilla UseOn so Forge handles creative stacks, both hands and item permissions.
+    if (state.getValue(LecternBlock.HAS_BOOK)) return InteractionResult.CONSUME;
+    var player = context.getPlayer();
+    if (player == null || player.isSpectator() || !player.mayBuild()) return InteractionResult.FAIL;
+    if (!level.isClientSide && (!(player instanceof ServerPlayer server) || !player.isAlive()
+        || !player.canReach(pos,0) || !level.mayInteract(player,pos)
+        || !LuminaHooks.get().canProcess(server.serverLevel(),pos,server.getUUID())
+        || !(level.getBlockEntity(pos) instanceof LecternBlockEntity lectern) || !lectern.getBook().isEmpty()))
+      return InteractionResult.FAIL;
+    return LecternBlock.tryPlaceBook(player, level, pos, state, context.getItemInHand())
+        ? InteractionResult.sidedSuccess(level.isClientSide) : InteractionResult.FAIL;
   }
 }

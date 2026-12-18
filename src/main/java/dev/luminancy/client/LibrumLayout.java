@@ -21,6 +21,7 @@ record LibrumLayout(int width, int height, float scale, int rows) {
   int pageX(int page) { return page == 0 ? 35 : center() + 12; }
   int columnWidth() { return Math.min(32, pageWidth() * 53 / 700); }
   int footerY() { return height - 36; }
+  Rect takeBook() { return new Rect(pageX(1) + pageWidth()/2 - 74, footerY()-12, 108, 24); }
   int bodyTop(boolean research) { return research ? 101 : 95; }
   Rect tab(boolean research) {
     int w = Math.min(99, (pageWidth() - 120) / 2 - 6);
