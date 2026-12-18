@@ -17,21 +17,14 @@ public final class OculusSprites {
     return out;
   }
 
-  // An octagonal brilliant cut, with a table, alternating crown facets and a reflected lower edge.
-  private static int jewel(double x, double y, int hue, boolean lit) {
-    double u = Math.abs(x), v = Math.abs(y);
-    double r = Math.max(Math.max(u,v), (u+v)/1.38);
-    if (r > 8) return -1;
-    int rgb;
-    if (r > 7.3) rgb = blend(INK,hue,.28);
-    else if (x > -5 && x < -1 && y > -6 && y < -2 && Math.abs(x+y+7) < 1.9)
-      rgb = blend(hue,0xffffff,.94);
-    else if (r <= 4.1) rgb = blend(hue,0xffffff, y < -1 ? .35 : x+y < 1 ? .17 : .03);
-    else if (v > u*1.65) rgb = y < 0 ? blend(hue,0xffffff,.63) : blend(hue,0xffffff,r>6 ? .46 : .05);
-    else if (u > v*1.65) rgb = x < 0 ? hue : blend(INK,hue,.54);
-    else if (x*y > 0) rgb = y < 0 ? blend(hue,0xffffff,.38) : blend(INK,hue,.32);
-    else rgb = blend(INK,hue, y < 0 ? .78 : .55);
-    return lit ? rgb : blend(0x120921,rgb,.54);
+  // The inventory icon is a still of the same material and phase offsets used on the HUD.
+  private static int spectra(BufferedImage strip, double x, double y, int index) {
+    int size = strip.getWidth();
+    int frame = ((index+1)*23/3) % (strip.getHeight()/size);
+    int u = Math.min(size-1,(int)((x+8)*size/16));
+    int v = Math.min(size-1,(int)((y+8)*size/16));
+    int intensity = strip.getRGB(u,v+frame*size) & 255;
+    return blend(0,SPECTRA[index],intensity/255.0);
   }
 
   private static int gold(double edge, double light) {
@@ -77,7 +70,8 @@ public final class OculusSprites {
   private static void instrument(String path, int size, int cx, int cy, double scale, boolean handle) throws IOException {
     var frame = new BufferedImage(size,size,BufferedImage.TYPE_INT_ARGB);
     var glass = new BufferedImage(size,size,BufferedImage.TYPE_INT_ARGB);
-    boolean gui = size == 256;
+    boolean gui = path.startsWith("gui/");
+    var strip = ImageIO.read(new File("src/main/resources/assets/luminancy/textures/misc/bound_spectra.png"));
     for (int j=0;j<size;j++) for (int i=0;i<size;i++) {
       double x=(i+.5-cx)/scale, y=(j+.5-cy)/scale, r=Math.hypot(x,y);
       if (r < 56) {
@@ -87,13 +81,10 @@ public final class OculusSprites {
       int rgb = r < 77 ? rim(x,y,r) : handle ? grip(x,y) : -1;
       for (int k=0;k<SPECTRA.length;k++) {
         double dx=x-Math.round(66*Math.sin(k*STEP)), dy=y+Math.round(66*Math.cos(k*STEP));
-        double bezel=Math.max(Math.max(Math.abs(dx),Math.abs(dy)),(Math.abs(dx)+Math.abs(dy))/1.38);
+        double bezel=Math.hypot(dx,dy);
         if (bezel>11.5) continue;
         rgb = bezel < 8.7 ? INK : gold(11.5-bezel,(dx-dy)/13);
-        if (!gui) {
-          int stone=jewel(dx,dy,SPECTRA[k],true);
-          if (stone>=0) rgb=stone;
-        }
+        if (!gui && bezel <= 8) rgb = spectra(strip,dx,dy,k);
       }
       if (rgb>=0) frame.setRGB(i,j,0xff000000|rgb);
     }
@@ -102,16 +93,8 @@ public final class OculusSprites {
   }
 
   public static void main(String[] args) throws IOException {
-    instrument("gui/oculus",256,160,88,1,true);
-    instrument("item/oculus",64,42,22,.272,true);
+    instrument("gui/oculus",1024,512,512,6.4,false);
+    instrument("item/oculus",256,168,88,1.055,true);
     instrument("item/oculus_lens",64,32,32,.392,false);
-    // Row zero is the resting cut. Row one is the same stone illuminated by a discovery.
-    var stones = new BufferedImage(128,32,BufferedImage.TYPE_INT_ARGB);
-    for (int k=0;k<SPECTRA.length;k++) for (int state=0;state<2;state++)
-      for (int y=0;y<16;y++) for (int x=0;x<16;x++) {
-        int rgb=jewel(x-7.5,y-7.5,SPECTRA[k],state==1);
-        if (rgb>=0) stones.setRGB(k*16+x,state*16+y,0xff000000|rgb);
-      }
-    save(stones,"gui/oculus_gems");
   }
 }

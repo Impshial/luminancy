@@ -29,16 +29,24 @@ public final class OpticalChecks {
       }
       check((tint>>>24)>0 && (tint>>>24)<128,"translucent glass in "+path);
     }
-    var gems=sprite("gui/oculus_gems");
-    check(gems.getWidth()==128 && gems.getHeight()==32 && LibrumCatalog.COLORS.size()==7,"seven gem slots");
-    for(int i=0;i<7;i++){
-      var color=LibrumCatalog.COLORS.get(i);
-      int x=i*16;
-      check((gems.getRGB(x,0)>>>24)==0 && (gems.getRGB(x,16)>>>24)==0,"cut gem corners");
-      check((gems.getRGB(x+2,24)&0xffffff)==color.rgb,"gem matches "+color.id());
-      int dim=gems.getRGB(x+2,8);
-      for (int shift : new int[]{0,8,16})
-        check(((dim>>shift)&255)<((color.rgb>>shift)&255),"dim inactive gem");
+    var strip = sprite("misc/bound_spectra");
+    check(strip.getHeight()==64*strip.getWidth(),"collector animation strip");
+    var frame = sprite("gui/oculus");
+    check(frame.getWidth()==1024 && frame.getHeight()==1024,"high-resolution Oculus frame");
+    var lens = sprite("item/oculus_lens");
+    for (int i=0;i<LibrumCatalog.COLORS.size();i++) {
+      double angle = i*2*Math.PI/7;
+      int x = (int)Math.round(66*Math.sin(angle)), y = -(int)Math.round(66*Math.cos(angle));
+      int socket = frame.getRGB(512+(int)(x*6.4),512+(int)(y*6.4));
+      check((socket>>>24)==255, "backing for Spectra circle "+i);
+      int tint = lens.getRGB((int)(32+x*.392),(int)(32+y*.392));
+      var color = LibrumCatalog.COLORS.get(i);
+      int peak = Math.max((tint>>16)&255,Math.max((tint>>8)&255,tint&255));
+      check(peak>0,"visible Spectra texture in lens");
+      for (int shift : new int[]{0,8,16}) {
+        int expected = ((color.rgb>>shift)&255)*peak/Math.max(color.rgb>>16,Math.max(color.rgb>>8&255,color.rgb&255));
+        check(Math.abs(((tint>>shift)&255)-expected)<=2, "circle matches "+color.id());
+      }
     }
   }
 

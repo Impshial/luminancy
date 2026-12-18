@@ -33,10 +33,12 @@ public final class OculusItem extends Item {
   }
 
   private InteractionResult raise(Player player, BlockHitResult hit) {
-    if (player.isSpectator() || (hit == null && player.getOffhandItem().isEmpty())) return InteractionResult.FAIL;
+    if (player.isSpectator()) return InteractionResult.FAIL;
     if (player.isUsingItem()) return player.getUseItem().is(this) ? InteractionResult.CONSUME : InteractionResult.FAIL;
     player.startUsingItem(InteractionHand.MAIN_HAND);
-    if (player instanceof ServerPlayer serverPlayer) OculusScan.start(serverPlayer, hit);
+    // Raising the lens without a subject is purely visual.
+    if (player instanceof ServerPlayer serverPlayer && (hit != null || !player.getOffhandItem().isEmpty()))
+      OculusScan.start(serverPlayer, hit);
     return InteractionResult.CONSUME;
   }
 
