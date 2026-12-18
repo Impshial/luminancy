@@ -1,0 +1,21 @@
+{
+  "type": "luminancy:vestment",
+  "category": "equipment",
+  "pattern": [
+    "   ",
+    "L L",
+    "F F"
+  ],
+  "key": {
+    "F": {
+      "item": "luminancy:infused_fabric"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    }
+  },
+  "result": {
+    "item": "luminancy:boots",
+    "count": 1
+  }
+}

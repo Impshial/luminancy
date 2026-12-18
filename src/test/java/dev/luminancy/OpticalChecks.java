@@ -16,6 +16,33 @@ public final class OpticalChecks {
     }
   }
 
+  private static void checkVestments() {
+    var atlas = sprite("models/armor/vestments");
+    check(atlas.getWidth()==256 && atlas.getHeight()==128, "Vestments model UV dimensions");
+    for (var id : List.of("hat","hat_lens","robes","leggings","boots","infused_fabric")) {
+      var icon = sprite("item/"+id);
+      check(icon.getWidth()==16 && icon.getHeight()==16, "Vestments inventory sprite "+id);
+    }
+    var patterns = Map.of("hat","SF FLFFGF", "robes","F FFCFFGF", "leggings","LGLF FF F", "boots","   L LF F");
+    var items = Map.of("F","luminancy:infused_fabric", "S","luminancy:platform_socket", "G","minecraft:gold_ingot",
+        "C","luminancy:lumina_core", "L","minecraft:leather");
+    patterns.forEach((id,expected) -> {
+      try (var stream = OpticalChecks.class.getResourceAsStream("/data/luminancy/recipes/"+id+".json");
+           var reader = new java.io.InputStreamReader(java.util.Objects.requireNonNull(stream),java.nio.charset.StandardCharsets.UTF_8)) {
+        var recipe = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+        check(recipe.get("type").getAsString().equals("luminancy:vestment"), "fixed grid for "+id);
+        var result = recipe.getAsJsonObject("result");
+        check(result.get("count").getAsInt()==1 && result.get("item").getAsString().equals("luminancy:"+id), "one "+id);
+        var rows = recipe.getAsJsonArray("pattern");
+        check(rows.size()==3, "three rows for "+id);
+        for (int i=0;i<3;i++) check(rows.get(i).getAsString().equals(expected.substring(i*3,i*3+3)), "row "+i+" of "+id);
+        var keys = recipe.getAsJsonObject("key");
+        for (String key : items.keySet()) if (expected.contains(key))
+          check(keys.getAsJsonObject(key).get("item").getAsString().equals(items.get(key)), "ingredient "+key+" in "+id);
+      } catch (java.io.IOException ex) { throw new AssertionError(id,ex); }
+    });
+  }
+
   private static void checkOculusArt() {
     for (String path : List.of("gui/oculus", "item/oculus", "item/oculus_lens")) {
       var frame=sprite(path);
@@ -104,6 +131,7 @@ public final class OpticalChecks {
     check(Librum.discover(librum, "item/example:empty", Map.of()) == 0, "empty profile is a discovery");
     checkCatalog(librum);
     checkOculusArt();
+    checkVestments();
     var saved=new net.minecraft.nbt.CompoundTag();
     saved.putString("Spectra","Indigo");saved.putInt("Units",128);
     var contents=SpectraContents.read(saved);

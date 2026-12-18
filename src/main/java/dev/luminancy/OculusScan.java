@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.*;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.BlockHitResult;
@@ -18,6 +19,8 @@ import net.minecraftforge.registries.ForgeRegistries;
 public final class OculusScan {
   public static final int DURATION = 40;
   private static final Map<ServerPlayer, OculusScan> active = new WeakHashMap<>();
+  // Deployment belongs to this wearing session, never to an item in storage.
+  private static final Map<ServerPlayer, ItemStack> deployed = new WeakHashMap<>();
   // A negative mask means scanning. Zero is a completed discovery with no Spectra.
   public record View(boolean raised, BlockPos target, long started, int mask) {
     public void write(FriendlyByteBuf b) {
@@ -51,20 +54,40 @@ public final class OculusScan {
   }
 
   static void start(ServerPlayer player, BlockHitResult hit) {
+    stow(player);
+    focus(player, hit);
+  }
+
+  private static void focus(ServerPlayer player, BlockHitResult hit) {
+    if (hit == null && player.getOffhandItem().isEmpty()) { clear(player); return; }
     var scan = new OculusScan(player, hit);
     active.put(player, scan);
     scan.sync(player);
   }
   private void sync(ServerPlayer player) { LuminaNetwork.oculus(player, new View(true,pos,started,mask)); }
 
-  private boolean focused(ServerPlayer player) {
-    if (!player.isAlive() || player.serverLevel() != level || !player.isUsingItem() ||
-        player.getUsedItemHand() != InteractionHand.MAIN_HAND || player.getUseItem() != instrument ||
-        player.getMainHandItem() != instrument) return false;
-    if (pos == null) return player.getOffhandItem() == original && !original.isEmpty()
+  private boolean focused(ServerPlayer player, BlockHitResult hit) {
+    if (player.serverLevel() != level) return false;
+    if (pos == null) return hit == null && player.getOffhandItem() == original && !original.isEmpty()
         && ItemStack.isSameItemSameTags(original, sample);
-    var hit = OculusItem.focusedBlock(player);
     return hit != null && pos.equals(hit.getBlockPos()) && level.getBlockState(pos).is(block);
+  }
+
+  static void toggle(ServerPlayer player) {
+    if (deployed.containsKey(player)) { stow(player); return; }
+    var hat = player.getItemBySlot(EquipmentSlot.HEAD);
+    if (!player.isAlive() || player.isSpectator() || player.containerMenu != player.inventoryMenu
+        || !VestmentItem.hasLens(hat) || player.getUseItem().is(Luminancy.OCULUS.get())) return;
+    clear(player);
+    deployed.put(player, hat);
+    LuminaNetwork.hatPose(player, true);
+  }
+
+  private static void stow(ServerPlayer player) {
+    if (deployed.remove(player) != null) {
+      clear(player);
+      LuminaNetwork.hatPose(player, false);
+    }
   }
 
   static void clear(ServerPlayer player) {
@@ -74,15 +97,35 @@ public final class OculusScan {
   @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent event) {
     if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
     var scan = active.get(player);
-    if (scan == null) return;
-    if (!scan.focused(player)) { clear(player); return; }
+    var hat = deployed.get(player);
+    if (hat != null) {
+      if (!player.isAlive() || player.isSpectator() || player.getItemBySlot(EquipmentSlot.HEAD) != hat
+          || !VestmentItem.hasLens(hat)) { stow(player); return; }
+      var hit = OculusItem.focusedBlock(player);
+      if (scan == null || !scan.focused(player, hit)) { focus(player, hit); return; }
+    } else {
+      if (scan == null) return;
+      if (!player.isAlive() || !player.isUsingItem() || player.getUsedItemHand() != InteractionHand.MAIN_HAND
+          || player.getUseItem() != scan.instrument || player.getMainHandItem() != scan.instrument
+          || !scan.focused(player, scan.pos == null ? null : OculusItem.focusedBlock(player))) {
+        clear(player);
+        return;
+      }
+    }
     if (scan.mask < 0 && scan.level.getGameTime() - scan.started >= DURATION) {
       var profile = scan.block == null ? SpectraProfiles.lookup(scan.sample) : SpectraProfiles.lookup(scan.block);
       scan.mask = Librum.discover(player, scan.material, profile);
       scan.sync(player);
     }
   }
+  @SubscribeEvent public static void track(PlayerEvent.StartTracking event) {
+    if (event.getEntity() instanceof ServerPlayer viewer && event.getTarget() instanceof ServerPlayer wearer
+        && deployed.containsKey(wearer)) LuminaNetwork.syncHat(viewer, wearer);
+  }
+  @SubscribeEvent public static void travel(PlayerEvent.PlayerChangedDimensionEvent event) {
+    if (event.getEntity() instanceof ServerPlayer player) { stow(player); clear(player); }
+  }
   @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
-    if (event.getEntity() instanceof ServerPlayer player) active.remove(player);
+    if (event.getEntity() instanceof ServerPlayer player) { active.remove(player); deployed.remove(player); }
   }
 }

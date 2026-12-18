@@ -1,8 +1,11 @@
 package dev.luminancy.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.*;
 import dev.luminancy.*;
+import java.util.WeakHashMap;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
@@ -12,13 +15,17 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.*;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.lwjgl.glfw.GLFW;
 
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID, value=Dist.CLIENT)
 public final class OculusView {
@@ -47,10 +54,45 @@ public final class OculusView {
   private static final Window[] WINDOWS = java.util.stream.IntStream.range(0,LibrumCatalog.COLORS.size())
       .mapToObj(Window::at).toArray(Window[]::new);
   private static float previous, lift;
+  private static boolean fromHat, keyHeld;
+  private static final KeyMapping TOGGLE = new KeyMapping("key.luminancy.hat_lens", KeyConflictContext.IN_GAME,
+      InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_I, "key.categories.luminancy");
+  private static final WeakHashMap<LivingEntity, Hinge> hinges = new WeakHashMap<>();
+  private record Hinge(boolean down, float start, float position) {
+    float at(float now) {
+      return Mth.clamp(position + (down ? 1 : -1) * (now - start) / RAISE_TICKS, 0, 1);
+    }
+  }
+
+  public static void hatPose(int id, boolean down) {
+    var mc = Minecraft.getInstance();
+    if (mc.level == null || !(mc.level.getEntity(id) instanceof LivingEntity wearer)) return;
+    float now = wearer.tickCount + mc.getFrameTime();
+    var old = hinges.get(wearer);
+    hinges.put(wearer, new Hinge(down, now, old == null ? 0 : old.at(now)));
+  }
+
+  static float hingeAngle(LivingEntity wearer) {
+    var hinge = hinges.get(wearer);
+    if (hinge == null) return 0;
+    float t = hinge.at(wearer.tickCount + Minecraft.getInstance().getFrameTime());
+    return 3.53f * t*t*(3-2*t);
+  }
+
+  private static boolean deployed(LocalPlayer player) {
+    var hinge = hinges.get(player);
+    return hinge != null && hinge.down && VestmentItem.hasLens(player.getItemBySlot(EquipmentSlot.HEAD));
+  }
+
   private static OculusScan.View view;
 
   @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID, value=Dist.CLIENT, bus=Mod.EventBusSubscriber.Bus.MOD)
   public static final class Overlay {
+    @SubscribeEvent public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
+      event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(Luminancy.HAT.get(),
+          Luminancy.id("oculus_lens"), (stack,level,wearer,seed) -> VestmentItem.hasLens(stack) ? 1 : 0));
+    }
+    @SubscribeEvent public static void keys(RegisterKeyMappingsEvent event) { event.register(TOGGLE); }
     @SubscribeEvent public static void register(RegisterGuiOverlaysEvent event) {
       event.registerBelow(VanillaGuiOverlay.HOTBAR.id(), "oculus", OculusView::render);
     }
@@ -60,10 +102,14 @@ public final class OculusView {
 
   private static void reset() {
     previous = lift = 0;
+    fromHat = false;
     view = null;
   }
 
-  @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { reset(); }
+  @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { hinges.clear(); reset(); }
+  @SubscribeEvent public static void unload(net.minecraftforge.event.level.LevelEvent.Unload event) {
+    if (event.getLevel().isClientSide()) { hinges.clear(); reset(); }
+  }
 
   private static boolean using(LocalPlayer player) {
     return player != null && player.isAlive() && player.isUsingItem()
@@ -74,13 +120,26 @@ public final class OculusView {
     if (event.phase != TickEvent.Phase.END) return;
     var mc = Minecraft.getInstance();
     var player = mc.player;
-    if (player == null || !player.isAlive() || !player.getMainHandItem().is(Luminancy.OCULUS.get())) {
+    while (TOGGLE.consumeClick()) {
+      if (!keyHeld && player != null && mc.screen == null && mc.getOverlay() == null && !using(player)
+          && VestmentItem.hasLens(player.getItemBySlot(EquipmentSlot.HEAD))) LuminaNetwork.toggleLens();
+      keyHeld = true;
+    }
+    if (!TOGGLE.isDown()) keyHeld = false;
+    if (player == null || !player.isAlive()) {
       reset();
       return;
     }
     if (mc.isPaused()) return;
+    boolean handheld = using(player);
+    boolean hat = !handheld && deployed(player);
+    boolean raising = handheld || hat;
+    // Finish the exit on the same edge even after the server clears the scan.
+    if (raising && fromHat != hat) {
+      lift = 0;
+      fromHat = hat;
+    }
     previous = lift;
-    boolean raising = using(player);
     if (!raising) view = null;
     lift = Mth.clamp(lift + (raising ? 1 : -1), 0, RAISE_TICKS);
   }
@@ -106,11 +165,12 @@ public final class OculusView {
     float eased = t*t*(3-2*t);
     float scale = Math.min(height / VIEW_HEIGHT, width / VIEW_HEIGHT);
     int side = mc.player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
-    var scan = using(mc.player) ? view : null;
+    var scan = using(mc.player) || deployed(mc.player) ? view : null;
     var pose = g.pose();
     pose.pushPose();
     try {
-      pose.translate(width*.5f, height*.5f + (1-eased)*(height*.5f + 82*scale), 0);
+      float offset = (1-eased)*(height*.5f + 82*scale);
+      pose.translate(width*.5f, height*.5f + (fromHat ? -offset : offset), 0);
       pose.scale(scale, scale, 1);
       if (scan != null && scan.target() == null && !mc.player.getOffhandItem().isEmpty()) {
         // Draw the real sample behind the glass, without the player's offhand or stack count.
@@ -131,6 +191,7 @@ public final class OculusView {
       spectra(g, side, mask, mc.level.getGameTime());
       for (var window:WINDOWS)
         if (window.lit(mask)) label(g, window.color, side*window.x, window.y, width/(2*scale));
+      if (scan != null) subjectName(g, mc, scan);
       if (scan != null && mask < 0) {
         float progress = (mc.level.getGameTime()-scan.started()+partialTick)/OculusScan.DURATION;
         progress(g, Mth.clamp(progress,0,1));
@@ -142,6 +203,40 @@ public final class OculusView {
       RenderSystem.enableDepthTest();
       RenderSystem.disableBlend();
     }
+  }
+
+  private static void subjectName(GuiGraphics g, Minecraft mc, OculusScan.View scan) {
+    Component name;
+    var pos = scan.target();
+    if (pos == null) {
+      var stack = mc.player.getOffhandItem();
+      if (stack.isEmpty()) return;
+      name = stack.getHoverName();
+    } else {
+      var state = mc.level.getBlockState(pos);
+      if (state.isAir()) return;
+      name = state.hasBlockEntity() && mc.level.getBlockEntity(pos) instanceof net.minecraft.world.Nameable named
+          && named.hasCustomName() ? named.getCustomName() : state.getBlock().getName();
+    }
+    // Leave the uppermost row for the red Spectra or the empty result.
+    int width = mc.font.width(name);
+    if (width <= 150) {
+      text(g, name, 0, -32, Math.min(.7f, 78f / Math.max(1, width)), 0xffffff);
+      return;
+    }
+    // Wrap long anvil names between the top Spectra label and the displayed sample.
+    var lines = mc.font.split(name, 150);
+    if (lines.size() > 2) lines = mc.font.split(name, 190);
+    float size = .5f;
+    for (var line : lines) size = Math.min(size, 76f / Math.max(1, mc.font.width(line)));
+    g.pose().pushPose();
+    g.pose().translate(0, -32, 0);
+    g.pose().scale(size, size, 1);
+    for (int i=0;i<Math.min(2,lines.size());i++) {
+      var line = lines.get(i);
+      g.drawString(mc.font, line, -mc.font.width(line)/2, (i-1)*(mc.font.lineHeight+1), 0xffffff, true);
+    }
+    g.pose().popPose();
   }
 
   // One textured draw for all seven round windows. Use the collector's animation clock and atlas.

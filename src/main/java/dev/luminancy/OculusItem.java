@@ -37,8 +37,7 @@ public final class OculusItem extends Item {
     if (player.isUsingItem()) return player.getUseItem().is(this) ? InteractionResult.CONSUME : InteractionResult.FAIL;
     player.startUsingItem(InteractionHand.MAIN_HAND);
     // Raising the lens without a subject is purely visual.
-    if (player instanceof ServerPlayer serverPlayer && (hit != null || !player.getOffhandItem().isEmpty()))
-      OculusScan.start(serverPlayer, hit);
+    if (player instanceof ServerPlayer serverPlayer) OculusScan.start(serverPlayer, hit);
     return InteractionResult.CONSUME;
   }
 

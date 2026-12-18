@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "luminancy:item/hat",
+    "layer1": "luminancy:item/hat_lens"
+  }
+}

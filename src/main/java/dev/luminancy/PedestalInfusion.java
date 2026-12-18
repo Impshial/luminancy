@@ -2,21 +2,25 @@ package dev.luminancy;
 
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.function.Predicate;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.*;
 
 /** One input, one output. All payments use thirds of a Lumina. */
 public enum PedestalInfusion {
-  SHARD(Luminancy.LUMITE_SHARD, Luminancy.INFUSED_LUMITE, LumiteShardItem.COST),
-  DUST(() -> Items.GLOWSTONE_DUST, Luminancy.INFUSED_DUST, 10),
-  GLOWSTONE(() -> Items.GLOWSTONE, () -> Luminancy.INFUSED_GLOWSTONE.get().asItem(), 40),
-  OBSIDIAN(() -> Items.OBSIDIAN, () -> Items.CRYING_OBSIDIAN, 400);
+  SHARD(s -> s.is(Luminancy.LUMITE_SHARD.get()), Luminancy.INFUSED_LUMITE, LumiteShardItem.COST),
+  DUST(s -> s.is(Items.GLOWSTONE_DUST), Luminancy.INFUSED_DUST, 10),
+  GLOWSTONE(s -> s.is(Items.GLOWSTONE), () -> Luminancy.INFUSED_GLOWSTONE.get().asItem(), 40),
+  OBSIDIAN(s -> s.is(Items.OBSIDIAN), () -> Items.CRYING_OBSIDIAN, 400),
+  FABRIC(s -> s.is(ItemTags.WOOL), Luminancy.INFUSED_FABRIC, 10);
 
   private static final PedestalInfusion[] RECIPES = values();
   private static final String PARTIAL = "LuminancyInfusion";
-  private final Supplier<Item> input, output;
+  private final Predicate<ItemStack> input;
+  private final Supplier<Item> output;
   public final int costThirds;
 
-  PedestalInfusion(Supplier<Item> input, Supplier<Item> output, int lumina) {
+  PedestalInfusion(Predicate<ItemStack> input, Supplier<Item> output, int lumina) {
     this.input = input;
     this.output = output;
     this.costThirds = lumina * 3;
@@ -24,7 +28,7 @@ public enum PedestalInfusion {
 
   public static PedestalInfusion forInput(ItemStack stack) {
     if (stack.isEmpty()) return null;
-    for (var recipe : RECIPES) if (stack.is(recipe.input.get())) return recipe;
+    for (var recipe : RECIPES) if (recipe.input.test(stack)) return recipe;
     return null;
   }
 

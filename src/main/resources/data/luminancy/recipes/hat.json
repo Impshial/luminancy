@@ -1,0 +1,27 @@
+{
+  "type": "luminancy:vestment",
+  "category": "equipment",
+  "pattern": [
+    "SF ",
+    "FLF",
+    "FGF"
+  ],
+  "key": {
+    "F": {
+      "item": "luminancy:infused_fabric"
+    },
+    "S": {
+      "item": "luminancy:platform_socket"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "result": {
+    "item": "luminancy:hat",
+    "count": 1
+  }
+}

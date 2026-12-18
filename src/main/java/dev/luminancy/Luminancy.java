@@ -58,7 +58,13 @@ public final class Luminancy {
   public static final RegistryObject<Item> OCULUS_LENS = ITEMS.register("oculus_lens", () -> new Item(new Item.Properties()));
   public static final RegistryObject<OculusItem> OCULUS = ITEMS.register("oculus", OculusItem::new);
   public static final RegistryObject<LibrumItem> LIBRUM = ITEMS.register("librum", LibrumItem::new);
-  public static final RegistryObject<OculusRecipe.Serializer> OCULUS_RECIPE = SERIALIZERS.register("oculus", OculusRecipe.Serializer::new);
+  public static final RegistryObject<FixedGridRecipe.Serializer> OCULUS_RECIPE = SERIALIZERS.register("oculus", FixedGridRecipe.Serializer::new);
+  public static final RegistryObject<FixedGridRecipe.Serializer> VESTMENT_RECIPE = SERIALIZERS.register("vestment", FixedGridRecipe.Serializer::new);
+  public static final RegistryObject<Item> INFUSED_FABRIC = ITEMS.register("infused_fabric", () -> new Item(new Item.Properties()));
+  public static final RegistryObject<VestmentItem> HAT = ITEMS.register("hat", () -> new VestmentItem(ArmorItem.Type.HELMET));
+  public static final RegistryObject<VestmentItem> ROBES = ITEMS.register("robes", () -> new VestmentItem(ArmorItem.Type.CHESTPLATE));
+  public static final RegistryObject<VestmentItem> LEGGINGS = ITEMS.register("leggings", () -> new VestmentItem(ArmorItem.Type.LEGGINGS));
+  public static final RegistryObject<VestmentItem> BOOTS = ITEMS.register("boots", () -> new VestmentItem(ArmorItem.Type.BOOTS));
   public static final RegistryObject<Item> EMPTY_CORE =
       ITEMS.register("empty_core", () -> new Item(new Item.Properties()));
   public static final RegistryObject<Item> LUMINANCE_WAND_HEAD =

@@ -10,7 +10,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      Luminancy.id("main"), () -> "6", "6"::equals, "6"::equals);
+      Luminancy.id("main"), () -> "7", "7"::equals, "7"::equals);
 
   private record BalanceUpdate(int points, int thirds) {}
   private record Pickup(int orb, int player) {}
@@ -24,6 +24,16 @@ public final class LuminaNetwork {
   }
 
   private record OpenLibrum() {}
+  private record ToggleLens() {}
+  private record HatPose(int entity, boolean down) {}
+
+  public static void toggleLens() { CHANNEL.sendToServer(new ToggleLens()); }
+  static void hatPose(ServerPlayer player, boolean down) {
+    CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), new HatPose(player.getId(), down));
+  }
+  static void syncHat(ServerPlayer viewer, ServerPlayer wearer) {
+    CHANNEL.send(PacketDistributor.PLAYER.with(() -> viewer), new HatPose(wearer.getId(), true));
+  }
 
   public static void requestLibrum() { CHANNEL.sendToServer(new OpenLibrum()); }
 
@@ -33,6 +43,20 @@ public final class LuminaNetwork {
   }
 
   static void init() {
+    CHANNEL.registerMessage(9, ToggleLens.class, (request, buffer) -> {}, buffer -> new ToggleLens(), (request, context) -> {
+      var ctx = context.get();
+      var player = ctx.getSender();
+      if (player != null) ctx.enqueueWork(() -> OculusScan.toggle(player));
+      ctx.setPacketHandled(true);
+    }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    CHANNEL.registerMessage(10, HatPose.class,
+        (pose,b) -> b.writeVarInt(pose.entity).writeBoolean(pose.down),
+        b -> new HatPose(b.readVarInt(),b.readBoolean()), (pose, context) -> {
+          var ctx = context.get();
+          ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+              () -> () -> dev.luminancy.client.OculusView.hatPose(pose.entity, pose.down)));
+          ctx.setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     CHANNEL.registerMessage(7, OpenLibrum.class, (request, buffer) -> {}, buffer -> new OpenLibrum(), (request, context) -> {
       var ctx = context.get();
       var player = ctx.getSender();
