@@ -1,13 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "NNN",
+    "NGN",
     "PRP",
-    "NNN"
+    "NGN"
   ],
   "key": {
     "N": {
       "item": "minecraft:iron_nugget"
+    },
+    "G": {
+      "item": "minecraft:gold_nugget"
     },
     "P": {
       "item": "luminancy:binding_glass_pane"

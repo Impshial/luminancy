@@ -2,12 +2,15 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     " N ",
-    "NPN",
+    "GPG",
     " N "
   ],
   "key": {
     "N": {
       "item": "minecraft:iron_nugget"
+    },
+    "G": {
+      "item": "minecraft:gold_nugget"
     },
     "P": {
       "item": "minecraft:glass_pane"
