@@ -1,13 +1,13 @@
 # Luminancy
 
-Luminancy 0.4.4 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.3 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.4.6 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.3 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
 1. Mine Lumite in the Overworld with a stone pickaxe or better. Stone Lumite is most common at Y 16 and Deepslate Lumite at Y −32. Both drop raw Lumite Shards.
-2. Harvest natural vegetation or mature crops and collect the orbs. The Lumina bar tracks your balance, including thirds of a point.
-3. Craft an Infusing Pedestal. Right-click each corner with one input from the table below. Stay within four blocks to donate Lumina, or supply Luminall from a loaded Tank or Collector within eight blocks. All four corners share the transfer rate.
-4. Surround an uncharged shard with four glass blocks to make an Empty Core. Surround that core with four infused shards to make a Lumina Core. To craft a Lumina Lantern, surround an infused shard with eight iron nuggets.
+2. Craft an Infusing Pedestal and a Lumina Collector. The Collector recipe uses stone in the four corners, an empty Reservoir in the center and one uncharged Lumite Shard each above and below it. Leave the middle left and right slots empty.
+3. Place the Collector near vegetation and the pedestal within eight blocks of the Collector. Let the Collector gather 250 mB of Luminall. Right-click the pedestal corners with five raw shards, in batches of up to four. Each costs 50 mB. No wand is needed.
+4. Surround another uncharged shard with four glass blocks to make an Empty Core. Surround that core with four infused shards to make a Lumina Core. Use the fifth infused shard and the core to make the Wand Head, then assemble the [Luminance Wand](#luminance-wand). It starts empty.
 
 ## Infusing Pedestal recipes
 
@@ -20,9 +20,9 @@ Luminancy 0.4.4 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 
 | Lumite Shard | Infused Lumite Shard | 50 |
 | Steel Ingot (forge:ingots/steel) | Infused Steel Ingot | 50 |
 
-Right-click a corner with an empty hand to retrieve its item. Removing an unfinished item resets its charge. Wrench pickup returns an empty Infuser and drops its corner contents. Hoppers and pipes can insert unfinished inputs and extract completed products on any face. Automated inputs draw from authorized nearby Luminall supplies. A finished item can also be collected into a matching stack with room. Finished items consume no power. On the pedestal, Glowstone and Glowstone Dust fill with the infused texture from bottom to top as they charge.
+All four corners share the transfer rate. Right-click a corner with an empty hand to retrieve its item. Removing an unfinished item resets its charge. Wrench pickup returns an empty Infuser and drops its corner contents. Hoppers and pipes can insert unfinished inputs and extract completed products on any face. Automated inputs draw from authorized nearby Luminall supplies. A finished item can also be collected into a matching stack with room. Finished items consume no power. On the pedestal, Glowstone and Glowstone Dust fill with the infused texture from bottom to top as they charge.
 
-Craft four Infused Glowstone Dust in a 2 × 2 square for one Infused Glowstone. Silk Touch recovers the block. Other tools yield infused dust, with Fortune capped at four. Craft four Crying Obsidian in a 2 × 2 square for four Polished Crying Obsidian, or use a stonecutter for a one-to-one conversion. Mine the polished block with a diamond or netherite pickaxe. Crying Obsidian and Polished Crying Obsidian both emit zero block light.
+To craft a Lumina Lantern, surround an infused shard with eight iron nuggets. Craft four Infused Glowstone Dust in a 2 × 2 square for one Infused Glowstone. Silk Touch recovers the block. Other tools yield infused dust, with Fortune capped at four. Craft four Crying Obsidian in a 2 × 2 square for four Polished Crying Obsidian, or use a stonecutter for a one-to-one conversion. Mine the polished block with a diamond or netherite pickaxe. Crying Obsidian and Polished Crying Obsidian both emit zero block light.
 
 ## Extraction devices
 
@@ -88,15 +88,23 @@ Point a hopper into the side of a Platform or connect a Forge item pipe to its s
 
 Craft a Luminance Wand Head using an Infused Lumite Shard, a Lumina Core, two gold ingots and three gold nuggets. In the crafting table, put the head at the upper right, a stick in the center, leather at the middle right and a gold ingot at the lower left.
 
-Sneak and right-click a Platform, Reservoir, Infusing Pedestal, Tank, Collector, Drain or Lantern to pack it. A click confirms pickup. The item goes into your inventory or drops at the block if your inventory is full. Fluid, bottles and infusion progress travel with the equipment. The Creative Luminall Tank requires Creative mode. The wand is reusable and consumes no Lumina.
+Sneak and right-click a Platform, Reservoir, Infusing Pedestal, Tank, Collector, Drain or Lantern to pack it. A click confirms pickup. The item goes into your inventory or drops at the block if your inventory is full. Fluid, bottles and infusion progress travel with the equipment. The Creative Luminall Tank requires Creative mode. Wrench actions are free even when the wand is empty.
+
+Each wand holds up to 500 Lumina. Charge travels with the item, including through chests and player handoffs. Death follows the normal inventory rules. Old character balances are ignored. Existing wands without charge data start empty.
+
+Harvest natural logs, mature crops or other eligible plants. Orbs seek the nearest eligible player within eight blocks, filling the selected wand first and then other hotbar wands in slot order. You can keep using your axe. Offhand and backpack wands cannot collect. If no player can accept the orb, a nearby Lumina Collector can convert it to Luminall. Authorized automated mature crop breaks within Collector range also release orbs. Unclaimed orbs expire after ten seconds at normal tick speed.
+
+Only the selected wand can supply an Infusing Pedestal within the donor range (four blocks by default). A pedestal can also draw from authorized loaded Tanks or Collectors within eight blocks. Drinking a Luminall bottle charges the first hotbar wand that can fit the entire serving, preferring the selected wand. If none fits, the bottle stays full.
+
+The gauge appears only while a wand is selected. In the client config, under `[wandHud]`, set `position` to `BOTTOM_LEFT` (default) or `BOTTOM_RIGHT`. Set `orientation` independently to `HORIZONTAL` (default) or `VERTICAL`.
 
 Wrench is the standalone wand's only mode. Sneak-scroll moves through the hotbar. With Automatons 0.23.3 installed, sneak-scroll selects Assign, Protect, Revoke or Wrench.
 
 ## Collecting and storing Luminall
 
-One mB of Luminall equals one Lumina. Place a Lumina Drain over a Tank and stand on it to deposit your balance. An ordinary Tank holds 8,000 mB. Sneak and right-click it with both hands empty to pack it for transport. Breaking a Tank spills its contents.
+One mB of Luminall equals one Lumina. Place a Lumina Drain over a Tank and stand on it with a wand selected to deposit up to 10 whole Lumina per second. Fractional charge stays in the wand. An ordinary Tank holds 8,000 mB. Sneak and right-click it with both hands empty to pack it for transport. Breaking a Tank spills its contents.
 
-Craft a Lumina Collector with four stone, two infused shards and an empty Reservoir. Sneak with both hands empty while looking at it to see its range. Collectors share nearby sources. Finite plants and crops eventually die. A Collector holds 4,000 mB. Place a Tank on top or use a glass bottle on the Collector to fill a 250 mB serving.
+Craft a Lumina Collector with four stone, two uncharged shards and an empty Reservoir. Sneak with both hands empty while looking at it to see its range. Collectors share nearby sources. Finite plants and crops eventually die. A Collector holds 4,000 mB. Place a Tank on top or use a glass bottle on the Collector to fill a 250 mB serving.
 
 ## First steel and the Athanor
 
@@ -134,9 +142,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.4.4.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.4.6.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.4.4`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.4.4`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.4.6`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.4.6`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

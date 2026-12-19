@@ -75,7 +75,7 @@
   "tooltip.luminancy.collector": "Sneak with both hands empty to see the collection range.",
   "tooltip.luminancy.tank": "Fill with bottles or buckets. Sneak and right-click with both hands empty to pack it.",
   "tooltip.luminancy.fluid_amount": "%s / %s mB",
-  "tooltip.luminancy.luminall_bottle": "Drink the whole bottle to restore %s Lumina.",
+  "tooltip.luminancy.luminall_bottle": "Charges one hotbar wand with %s Lumina.",
   "tooltip.luminancy.stored_bottle": "Stored bottle: %s",
   "block.luminancy.lumina_drain": "Lumina Drain",
   "block.luminancy.fluid_spill": "Evaporating fluid",

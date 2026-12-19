@@ -67,7 +67,7 @@ public final class LuminaDrain extends Block {
   }
 
   public static int transfer(ServerPlayer player, LuminallTankBlockEntity tank) {
-    if (player.isSpectator() || tank.collector) return 0;
+    if (Lumina.selected(player).isEmpty() || tank.collector || tank.creative) return 0;
     // Integer mB/third quanta conserve energy under configurable conversion rates.
     int volume = 1, energy = 3;
     int a = volume, b = energy;

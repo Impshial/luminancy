@@ -21,10 +21,15 @@ public final class LuminallTankBlockEntity extends TankCell {
   public ItemStack bottle = ItemStack.EMPTY;
   public int machineFuelThirds;
   public double machineFuelFraction;
-  boolean halfCollectedMb;
+  // Plants contribute three sixths per reserve unit, orbs two per third of a Lumina.
+  private int collectedSixths;
+
+  public int pendingSixths() {
+    return collectedSixths;
+  }
 
   public boolean hasHalfMillibucket() {
-    return halfCollectedMb;
+    return collectedSixths >= 3;
   }
   public long lastTick = Long.MIN_VALUE, lastCollection = Long.MIN_VALUE;
   public BlockPos lastProducer;
@@ -51,7 +56,9 @@ public final class LuminallTankBlockEntity extends TankCell {
                 if (ordinary() && level != null && !level.isClientSide && !resource.isEmpty())
                   return insert(new FluidStack(resource,1),resource.getAmount(),action.execute());
                 setCapacity(capacity());
-                return getSpace() <= 0 ? 0 : super.fill(resource, action);
+                int free = getSpace() - (collectedSixths > 0 ? 1 : 0);
+                if (free <= 0) return 0;
+                return super.fill(resource.getAmount() > free ? new FluidStack(resource, free) : resource, action);
               }
               @Override public FluidStack drain(int max, FluidAction action) {
                 if (!ordinary() || level==null || level.isClientSide) return super.drain(max,action);
@@ -99,12 +106,42 @@ public final class LuminallTankBlockEntity extends TankCell {
     return Math.max(0, capacity() - tank.getFluidAmount());
   }
 
-  /** Each plant reserve unit contributes half a mB to this collector. */
+  private int freeSixths() {
+    if (!collector || isRemoved() || (level != null && level.isClientSide)) return 0;
+    if (!tank.isEmpty() && !tank.getFluid().getFluid().isSame(Luminall.SOURCE.get())) return 0;
+    return Math.max(0, space() * 6 - collectedSixths);
+  }
+
+  boolean canCollectPlant() {
+    return freeSixths() >= 3;
+  }
+
+  boolean canCollectOrb() {
+    return freeSixths() >= 2;
+  }
+
+  int collectOrb(long offeredThirds) {
+    int accepted = (int) Math.min(freeSixths() / 2, Math.max(0, offeredThirds));
+    return accepted > 0 && creditSixths(accepted * 2) ? accepted : 0;
+  }
+
   boolean collectPlantUnit() {
-    var action =
-        halfCollectedMb ? IFluidHandler.FluidAction.EXECUTE : IFluidHandler.FluidAction.SIMULATE;
-    if (tank.fill(new FluidStack(Luminall.SOURCE.get(), 1), action) != 1) return false;
-    halfCollectedMb = !halfCollectedMb;
+    return creditSixths(3);
+  }
+
+  private boolean creditSixths(int amount) {
+    if (freeSixths() < amount) return false;
+    int previous = collectedSixths;
+    int whole = (previous + amount) / 6;
+    collectedSixths = (previous + amount) % 6;
+    if (whole > 0) {
+      var fluid = new FluidStack(Luminall.SOURCE.get(), whole);
+      if (tank.fill(fluid, IFluidHandler.FluidAction.SIMULATE) != whole) {
+        collectedSixths = previous;
+        return false;
+      }
+      tank.fill(fluid, IFluidHandler.FluidAction.EXECUTE);
+    }
     setChanged();
     return true;
   }
@@ -228,7 +265,7 @@ public final class LuminallTankBlockEntity extends TankCell {
     super.saveAdditional(n);
     n.put("Tank", tank.writeToNBT(new CompoundTag()));
     n.put("Bottle", bottle.save(new CompoundTag()));
-    if (halfCollectedMb) n.putBoolean("HalfCollectedMb", true);
+    if (collectedSixths > 0) n.putInt("CollectedSixths", collectedSixths);
     n.putInt("MachineFuelThirds", machineFuelThirds);
     n.putDouble("MachineFuelFraction", machineFuelFraction);
   }
@@ -241,7 +278,9 @@ public final class LuminallTankBlockEntity extends TankCell {
         n.getCompound("Tank")); // Do not clamp away paid contents after config changes.
     refreshed();
     bottle = ItemStack.of(n.getCompound("Bottle"));
-    halfCollectedMb = collector && n.getBoolean("HalfCollectedMb");
+    collectedSixths = !collector ? 0 : n.contains("CollectedSixths")
+        ? Math.max(0, Math.min(5, n.getInt("CollectedSixths")))
+        : n.getBoolean("HalfCollectedMb") ? 3 : 0;
     machineFuelThirds = Math.max(0, n.getInt("MachineFuelThirds"));
     double fraction = n.getDouble("MachineFuelFraction");
     machineFuelFraction =

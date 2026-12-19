@@ -32,6 +32,11 @@ public final class LuminanceWandItem extends Item {
   }
 
   @Override
+  public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+    return slotChanged || !oldStack.is(this) || !newStack.is(this);
+  }
+
+  @Override
   public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
     var player = context.getPlayer();
     if (player == null || !player.getItemInHand(context.getHand()).is(this))

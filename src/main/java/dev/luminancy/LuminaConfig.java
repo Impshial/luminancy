@@ -8,7 +8,6 @@ public final class LuminaConfig {
   public static final int RUNE_LIFETIME = 10, RUNE_LIMIT = 2;
   public static final ForgeConfigSpec SPEC;
   public static final ForgeConfigSpec.IntValue PLANT_RESERVE, CROP_RESERVE, INFUSE_INTERVAL, INFUSE_RANGE;
-  public static final ForgeConfigSpec.BooleanValue KEEP_LUMINA;
   public static final ForgeConfigSpec.IntValue RESONATOR_CAPACITY, PREVIEW_RANGE, SPECTRA_CAPACITY, RESERVOIR_SU, VIAL_SU;
   public static final ForgeConfigSpec.IntValue COLLECTOR_HEIGHT,
       COLLECTOR_CAPACITY,
@@ -26,7 +25,6 @@ public final class LuminaConfig {
     var b = new ForgeConfigSpec.Builder();
     INFUSE_INTERVAL = b.defineInRange("infusionTicksPerPoint", 4, 1, 200);
     INFUSE_RANGE = b.defineInRange("infusionRange", 4, 1, 16);
-    KEEP_LUMINA = b.define("retainLuminaOnDeath", true);
     b.push("luminaYields");
     addYield(b, "logs", 6, 14);
     addYield(b, "crops", 4, 8);

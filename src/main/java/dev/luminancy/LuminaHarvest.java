@@ -12,15 +12,27 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.*;
 
 public final class LuminaHarvest {
   private record Pending(
-      ServerLevel level, BlockPos pos, BlockState before, UUID player, String category) {}
+      ServerLevel level, BlockPos pos, BlockState before, BlockEvent.BreakEvent event, String category) {}
 
   private static final Map<String, Pending> pending = new LinkedHashMap<>();
+
+  // Some protection hooks (including Automatons) post a nested Forge break event
+  // to query claims. That probe is not another harvest.
+  private static final Set<String> checkingPermission = new HashSet<>();
+
+  private static boolean authorized(ServerLevel level, BlockPos pos, Player player, String key) {
+    if (!level.mayInteract(player, pos) || !checkingPermission.add(key)) return false;
+    try {
+      return LuminaHooks.get().canProcess(level, pos, player.getUUID());
+    } finally {
+      checkingPermission.remove(key);
+    }
+  }
 
   public static boolean tagged(BlockState s, String category) {
     return s.is(TagKey.create(Registries.BLOCK, Luminancy.id("lumina/" + category)));
@@ -83,18 +95,23 @@ public final class LuminaHarvest {
   @SubscribeEvent(priority = EventPriority.LOWEST)
   public static void broken(BlockEvent.BreakEvent event) {
     if (event.isCanceled()
-        || !(event.getLevel() instanceof ServerLevel l)
-        || event.getPlayer() instanceof FakePlayer) return;
+        || !(event.getLevel() instanceof ServerLevel l)) return;
     BlockPos p = event.getPos().immutable();
     BlockState before = event.getState();
+    if (!l.hasChunkAt(p) || !l.getBlockState(p).equals(before)) return;
+    boolean automated = event.getPlayer() instanceof FakePlayer;
+    if (automated && !tagged(before, "crops")) return;
+    String source = category(l, p, before);
     BlockPos logical =
         before.hasProperty(DoublePlantBlock.HALF)
                 && before.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER
             ? p.below()
             : p;
     String key = l.dimension().location() + ":" + logical.asLong();
-    pending.putIfAbsent(
-        key, new Pending(l, p, before, event.getPlayer().getUUID(), category(l, p, before)));
+    if (automated && (!source.equals("crops")
+        || LuminaCollection.nearest(l, Vec3.atCenterOf(p), false) == null
+        || !authorized(l, p, event.getPlayer(), key))) return;
+    pending.putIfAbsent(key, new Pending(l, p, before, event, source));
   }
 
   @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -155,7 +172,7 @@ public final class LuminaHarvest {
   public static void tick(TickEvent.ServerTickEvent e) {
     if (e.phase != TickEvent.Phase.END) return;
     for (Pending p : pending.values()) {
-      if (!p.level.hasChunkAt(p.pos) || p.level.getBlockState(p.pos).equals(p.before)) continue;
+      if (p.event.isCanceled() || !p.level.hasChunkAt(p.pos) || p.level.getBlockState(p.pos).equals(p.before)) continue;
       // Only a completed removal pays. The event's pre-break state decided eligibility.
       SourceReserves.get(p.level).forget(p.pos);
       award(p.level, Vec3.atCenterOf(p.pos), p.category);
@@ -171,26 +188,6 @@ public final class LuminaHarvest {
   @SubscribeEvent
   public static void reload(net.minecraftforge.event.AddReloadListenerEvent event) {
     event.addListener(new TreeSpecies());
-  }
-
-  @SubscribeEvent
-  public static void login(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
-    if (event.getEntity() instanceof ServerPlayer player) Lumina.sync(player);
-  }
-
-  @SubscribeEvent
-  public static void respawn(net.minecraftforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) {
-    if (event.getEntity() instanceof ServerPlayer player) Lumina.sync(player);
-  }
-
-  @SubscribeEvent
-  public static void dimension(net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) {
-    if (event.getEntity() instanceof ServerPlayer player) Lumina.sync(player);
-  }
-
-  @SubscribeEvent
-  public static void death(LivingDeathEvent e) {
-    if (e.getEntity() instanceof ServerPlayer p && !LuminaConfig.KEEP_LUMINA.get()) Lumina.clear(p);
   }
 
   @SubscribeEvent

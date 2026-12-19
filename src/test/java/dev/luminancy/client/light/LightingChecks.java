@@ -16,6 +16,7 @@ public final class LightingChecks {
   }
   private static LightSection.Seed seed(int x,int rgb){return new LightSection.Seed(x,8,8,15,rgb);}
   public static void main(String[] args){
+    dev.luminancy.WandChecks.run();
     OpticalChecks.run();
     dev.luminancy.client.OpticVisualChecks.run();
     dev.luminancy.client.ConduitChecks.run();

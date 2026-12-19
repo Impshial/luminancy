@@ -2,77 +2,153 @@ package dev.luminancy;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.common.util.FakePlayer;
 
+/** Charge belongs exclusively to a wand. All transfers run on the server thread. */
 public final class Lumina {
+  public static final int CAPACITY = 500;
+  public static final int MAX_THIRDS = 3 * CAPACITY;
+  private static final String CHARGE = "LuminaThirds", FRACTION = "LuminaFraction";
+
+  private Lumina() {}
+
+  private static boolean wand(ItemStack stack) {
+    return stack.getCount() == 1 && stack.is(Luminancy.LUMINANCE_WAND.get());
+  }
+
+  static boolean eligible(Player player) {
+    return player.isAlive() && !player.isSpectator() && !(player instanceof FakePlayer);
+  }
+
+  public static ItemStack selected(Player player) {
+    int slot = player.getInventory().selected;
+    if (slot < 0 || slot >= 9 || !eligible(player)) return ItemStack.EMPTY;
+    ItemStack held = player.getInventory().items.get(slot);
+    return wand(held) ? held : ItemStack.EMPTY;
+  }
+
+  public static int charge(ItemStack stack) {
+    if (!wand(stack) || !stack.hasTag()) return 0;
+    return Math.max(0, Math.min(MAX_THIRDS, stack.getTag().getInt(CHARGE)));
+  }
+
+  // Legacy partial bottles can be worth a non-integral number of thirds.
+  public static double fraction(ItemStack stack) {
+    if (!wand(stack) || !stack.hasTag() || charge(stack) == MAX_THIRDS) return 0;
+    double f = stack.getTag().getDouble(FRACTION);
+    return f > 0 && f < 1 ? f : 0;
+  }
+
+  static int wholeThirdsFree(int thirds, double fraction) {
+    return MAX_THIRDS - thirds - (fraction > 0 ? 1 : 0);
+  }
+
+  private static int room(ItemStack stack) {
+    return wholeThirdsFree(charge(stack), fraction(stack));
+  }
+
+  static boolean fits(int thirds, double fraction, double required) {
+    if (!(required > 0 && required <= MAX_THIRDS)) return false;
+    // Compare the fractional part separately to avoid rounding a nearly full wand up.
+    int remaining = MAX_THIRDS - thirds - (int) required;
+    return remaining >= fraction + (required - (int) required);
+  }
+
   public static int balance(Player player) {
-    return player.getServer() == null
-        ? 0
-        : PlayerBank.get(player.getServer()).lumina.getOrDefault(player.getUUID(), 0);
+    return charge(selected(player)) / 3;
   }
 
   public static int remainder(Player player) {
-    return player.getServer() == null
-        ? 0
-        : PlayerBank.get(player.getServer()).luminaThirds.getOrDefault(player.getUUID(), 0);
+    return charge(selected(player)) % 3;
   }
 
   public static long thirds(Player player) {
-    return balance(player) * 3L + remainder(player);
-  }
-
-  public static long addThirds(ServerPlayer player, long amount) {
-    long old = thirds(player), maximum = Integer.MAX_VALUE * 3L + 2;
-    long delta = amount >= 0 ? Math.min(amount, maximum - old) : Math.max(amount, -old);
-    long next = old + delta;
-    PlayerBank data = PlayerBank.get(player.server);
-    data.lumina.put(player.getUUID(), (int) (next / 3));
-    data.luminaThirds.put(player.getUUID(), (int) (next % 3));
-    data.setDirty();
-    sync(player);
-    return delta;
-  }
-
-  public static void clear(ServerPlayer player) {
-    PlayerBank.get(player.server).bottleFractions.remove(player.getUUID());
-    addThirds(player, -thirds(player));
+    return charge(selected(player));
   }
 
   public static String format(int points, int remainder) {
     return "" + points + (remainder == 1 ? "⅓" : remainder == 2 ? "⅔" : "");
   }
 
+  private static void store(ServerPlayer player, ItemStack stack, int thirds, double fraction,
+      boolean gain) {
+    if (thirds < 0 || thirds > MAX_THIRDS || !(fraction >= 0 && fraction < 1)
+        || (thirds == MAX_THIRDS && fraction != 0)) throw new IllegalArgumentException("Wand charge");
+    var tag = stack.getOrCreateTag();
+    if (thirds == 0) tag.remove(CHARGE);
+    else tag.putInt(CHARGE, thirds);
+    if (fraction == 0) tag.remove(FRACTION);
+    else tag.putDouble(FRACTION, fraction);
+    if (tag.isEmpty()) stack.setTag(null);
+    player.getInventory().setChanged();
+    // Vanilla menu sync sends the actual changed slot, even with another tool equipped.
+    player.containerMenu.broadcastChanges();
+    if (gain && stack == selected(player) && player.containerMenu == player.inventoryMenu)
+      LuminaNetwork.pulse(player, player.getInventory().selected);
+  }
+
+  /** Compatibility methods intentionally operate on just the selected wand. */
+  public static long addThirds(ServerPlayer player, long amount) {
+    ItemStack stack = selected(player);
+    if (stack.isEmpty()) return 0;
+    int old = charge(stack);
+    int delta = (int) Math.max(-old, Math.min(amount, room(stack)));
+    if (delta != 0) store(player, stack, old + delta, fraction(stack), delta > 0);
+    return delta;
+  }
+
   public static int add(ServerPlayer player, int amount) {
-    int old = balance(player);
-    int next = (int) Math.min(Integer.MAX_VALUE, Math.max(0, (long) old + amount));
-    PlayerBank data = PlayerBank.get(player.server);
-    data.lumina.put(player.getUUID(), next);
-    data.setDirty();
-    sync(player);
-    return next - old;
+    ItemStack stack = selected(player);
+    if (stack.isEmpty()) return 0;
+    int delta = Math.max(-(charge(stack) / 3), Math.min(amount, room(stack) / 3));
+    return (int) (addThirds(player, delta * 3L) / 3);
   }
 
   public static boolean spend(ServerPlayer player, int amount) {
     if (amount < 0 || balance(player) < amount) return false;
-    add(player, -amount);
-    return true;
+    return add(player, -amount) == -amount;
   }
 
-  public static void sync(ServerPlayer p) {
-    LuminaNetwork.balance(p, balance(p), remainder(p));
+  public static void clear(ServerPlayer player) {
+    ItemStack stack = selected(player);
+    if (!stack.isEmpty()) store(player, stack, 0, 0, false);
   }
 
-  public static int levelCost(int level) {
-    return 2
-        * (level >= 30
-            ? 112 + (level - 30) * 9
-            : level >= 15 ? 37 + (level - 15) * 5 : 7 + level * 2);
-  }
-
-  public static int[] display(int points) {
-    int level = 0;
-    while (points >= levelCost(level)) {
-      points -= levelCost(level++);
+  /** Selected slot first, then slot order. Never include armor, offhand or backpack. */
+  private static ItemStack recipient(ServerPlayer player, double required) {
+    if (!eligible(player)) return ItemStack.EMPTY;
+    var inventory = player.getInventory();
+    for (int i = -1; i < 9; i++) {
+      if (i == inventory.selected) continue;
+      int slot = i < 0 ? inventory.selected : i;
+      if (slot < 0 || slot >= 9) continue;
+      ItemStack stack = inventory.items.get(slot);
+      if (wand(stack) && fits(charge(stack), fraction(stack), required)) return stack;
     }
-    return new int[] {level, points, levelCost(level)};
+    return ItemStack.EMPTY;
+  }
+
+  static boolean canCollect(ServerPlayer player) {
+    return !recipient(player, 1).isEmpty();
+  }
+
+  static int collect(ServerPlayer player, long offered) {
+    ItemStack stack = recipient(player, 1);
+    if (stack.isEmpty() || offered <= 0) return 0;
+    int moved = (int) Math.min(offered, room(stack));
+    if (moved > 0) store(player, stack, charge(stack) + moved, fraction(stack), true);
+    return moved;
+  }
+
+  static boolean bottle(ServerPlayer player, double rewardThirds, boolean execute) {
+    ItemStack stack = recipient(player, rewardThirds);
+    if (stack.isEmpty()) return false;
+    if (execute) {
+      int whole = (int) rewardThirds;
+      double tail = fraction(stack) + (rewardThirds - whole);
+      store(player, stack, charge(stack) + whole + (int) tail, tail - (int) tail, true);
+    }
+    return true;
   }
 }

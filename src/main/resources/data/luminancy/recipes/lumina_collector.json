@@ -10,7 +10,8 @@
       "item": "minecraft:stone"
     },
     "C": {
-      "item": "luminancy:infused_lumite_shard"
+      "item": "luminancy:lumite_shard",
+      "type": "forge:nbt"
     },
     "T": {
       "type": "luminancy:empty_spectra_reservoir"

@@ -175,7 +175,7 @@ public final class LuminallTankBlock extends BaseEntityBlock {
         && player.isCreative()
         && level.getBlockEntity(pos) instanceof LuminallTankBlockEntity machine
         && (machine.tank.getFluidAmount() > 0
-            || machine.halfCollectedMb
+            || machine.pendingSixths() > 0
             || !machine.bottle.isEmpty()
             || machine.machineFuelThirds > 0
             || machine.machineFuelFraction > 0)) {

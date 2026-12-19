@@ -47,7 +47,8 @@ public final class LuminallBottle extends Item {
   }
 
   public static int reward(ItemStack stack) {
-    return volume(stack);
+    return stack.hasTag() && stack.getTag().contains("Lumina")
+        ? Math.max(0, stack.getTag().getInt("Lumina")) : volume(stack);
   }
 
   private static void setAmount(ItemStack stack, int amount) {
@@ -71,19 +72,15 @@ public final class LuminallBottle extends Item {
   public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
     ItemStack stack = player.getItemInHand(hand);
     if (amount(stack) == 0) return InteractionResultHolder.fail(stack);
-    if (player instanceof ServerPlayer p && !canDrink(p, stack))
+    if (player instanceof ServerPlayer p && !Lumina.bottle(p, energy(stack), false))
       return InteractionResultHolder.fail(stack);
     return ItemUtils.startUsingInstantly(level, player, hand);
   }
 
   @Override
   public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
-    if (entity instanceof ServerPlayer player && amount(stack) > 0 && canDrink(player, stack)) {
-      PlayerBank ledger = PlayerBank.get(player.server);
-      double total = energy(stack) + ledger.bottleFractions.getOrDefault(player.getUUID(), 0d);
-      long whole = (long) Math.floor(total + 1e-9);
-      ledger.bottleFractions.put(player.getUUID(), Math.max(0, total - whole));
-      Lumina.addThirds(player, whole);
+    if (entity instanceof ServerPlayer player && amount(stack) > 0
+        && Lumina.bottle(player, energy(stack), true)) {
       player.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(this));
       // Drinking always empties the vessel, including in creative mode.
       return new ItemStack(Items.GLASS_BOTTLE);
@@ -92,13 +89,7 @@ public final class LuminallBottle extends Item {
   }
 
   private static double energy(ItemStack stack) {
-    return amount(stack) * 3d;
-  }
-
-  private static boolean canDrink(ServerPlayer player, ItemStack stack) {
-    return energy(stack)
-            + PlayerBank.get(player.server).bottleFractions.getOrDefault(player.getUUID(), 0d)
-        <= Integer.MAX_VALUE * 3L + 2 - Lumina.thirds(player) + 1e-9;
+    return amount(stack) * 3d * reward(stack) / volume(stack);
   }
 
   @Override
@@ -109,7 +100,11 @@ public final class LuminallBottle extends Item {
             amount(stack) > 0
                 ? "tooltip.luminancy.bottle_full"
                 : "tooltip.luminancy.bottle_empty"));
-    lines.add(Component.translatable("tooltip.luminancy.luminall_bottle", amount(stack)));
+    if (amount(stack) > 0) {
+      double points = energy(stack) / 3d;
+      lines.add(Component.translatable("tooltip.luminancy.luminall_bottle",
+          points == (int) points ? Integer.toString((int) points) : Double.toString(points)));
+    }
   }
 
   @Override
@@ -129,7 +124,8 @@ public final class LuminallBottle extends Item {
           }
 
           public int getTankCapacity(int tank) {
-            return volume(stack);
+            return stack.hasTag() && stack.getTag().contains("Lumina")
+        ? Math.max(0, stack.getTag().getInt("Lumina")) : volume(stack);
           }
 
           public boolean isFluidValid(int tank, FluidStack fluid) {

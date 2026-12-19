@@ -102,7 +102,7 @@ public final class Luminancy {
               EntityType.Builder.<LuminaOrb>of(LuminaOrb::new, MobCategory.MISC)
                   .sized(.5f, .5f)
                   .clientTrackingRange(6)
-                  .updateInterval(20)
+                  .updateInterval(3)
                   .build("lumina_orb"));
 
   public static final RegistryObject<Block> LANTERN =

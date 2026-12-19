@@ -2,6 +2,8 @@ package dev.luminancy;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.particles.DustParticleOptions;
+import org.joml.Vector3f;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.*;
@@ -24,10 +26,14 @@ public final class LuminaOrb extends Entity {
   public int age, count = 1;
   private int health = 5;
   private boolean harvested;
-  private Player following;
+  private static final int LIFETIME = 200;
+  private long born;
+  // Credit already removed from the first piece of this denomination.
+  private long paidThirds;
 
   public LuminaOrb(EntityType<? extends LuminaOrb> type, Level level) {
     super(type, level);
+    born = level.getGameTime();
   }
 
   @Override
@@ -57,7 +63,7 @@ public final class LuminaOrb extends Entity {
   }
 
   public long totalThirds() {
-    return valueThirds() * count;
+    return valueThirds() * count - paidThirds;
   }
 
   public double total() {
@@ -92,13 +98,13 @@ public final class LuminaOrb extends Entity {
                   !e.isRemoved()
                       && !e.small()
                       && !e.harvested
+                      && e.born == level.getGameTime() && e.age == 0 && e.paidThirds == 0
                       && e.count < Integer.MAX_VALUE
                       && (e.getId() - group) % 40 == 0
                       && e.value() == value);
       if (!matches.isEmpty()) {
         LuminaOrb orb = matches.get(0);
         orb.count++;
-        orb.age = 0;
         continue;
       }
       LuminaOrb orb = Luminancy.LUMINA_ORB.get().create(level);
@@ -114,15 +120,16 @@ public final class LuminaOrb extends Entity {
   }
 
   public boolean merge(LuminaOrb other) {
-    if (other == this
+    if (other == this || isRemoved()
+        || born != other.born || paidThirds != 0 || other.paidThirds != 0
         || other.isRemoved()
         || value() != other.value()
         || small() != other.small()
         || harvested != other.harvested
         || (other.getId() - getId()) % 40 != 0
-        || (long) count + other.count > Integer.MAX_VALUE) return false;
+        || (long) count + other.count > Math.min(Integer.MAX_VALUE, Long.MAX_VALUE / valueThirds())) return false;
     count += other.count;
-    age = Math.min(age, other.age);
+    age = Math.max(age, other.age);
     other.discard();
     return true;
   }
@@ -140,9 +147,60 @@ public final class LuminaOrb extends Entity {
     return getOnPos(.999999f);
   }
 
+  private ServerPlayer recipient(ServerLevel level) {
+    ServerPlayer best = null;
+    double distance = 64;
+    for (var player : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(8))) {
+      double d = player.distanceToSqr(this);
+      if (d > distance || !Lumina.canCollect(player)) continue;
+      if (d == distance && best != null && player.getUUID().compareTo(best.getUUID()) >= 0) continue;
+      best = player;
+      distance = d;
+    }
+    return best;
+  }
+
+  private void debit(int thirds) {
+    paidThirds += thirds;
+    count -= (int) (paidThirds / valueThirds());
+    paidThirds %= valueThirds();
+    if (count == 0) discard();
+  }
+
+  private boolean expired(ServerLevel world) {
+    return age >= LIFETIME || world.getGameTime() - born >= LIFETIME;
+  }
+
+  private void attract(ServerLevel world) {
+    ServerPlayer player = recipient(world);
+    Vec3 target;
+    if (player != null) {
+      target = player.position().add(0, player.getEyeHeight() / 2, 0);
+    } else {
+      var tank = LuminaCollection.nearest(world, position(), true);
+      if (tank == null) return;
+      if (new AABB(tank.getBlockPos()).inflate(.08).intersects(getBoundingBox())) {
+        int accepted = tank.collectOrb(totalThirds());
+        if (accepted > 0) debit(accepted);
+        return;
+      }
+      target = Vec3.atCenterOf(tank.getBlockPos());
+    }
+    Vec3 toward = target.subtract(position());
+    double speed = Math.min(.42, toward.length() * .45);
+    setDeltaMovement(getDeltaMovement().lerp(toward.normalize().scale(speed), .35));
+  }
+
   @Override
   public void tick() {
     super.tick();
+    age++;
+    if (level() instanceof ServerLevel world && expired(world)) {
+      world.sendParticles(new DustParticleOptions(new Vector3f(.72f, .19f, 1f), .85f),
+          getX(), getY() + .12, getZ(), 8, .14, .14, .14, 0);
+      discard();
+      return;
+    }
     xo = getX();
     yo = getY();
     zo = getZ();
@@ -157,22 +215,12 @@ public final class LuminaOrb extends Entity {
           (random.nextFloat() - random.nextFloat()) * .2);
     if (!level().noCollision(getBoundingBox()))
       moveTowardsClosestSpace(getX(), (getBoundingBox().minY + getBoundingBox().maxY) / 2, getZ());
-    if (tickCount % 20 == 1) {
-      if (following == null || following.distanceToSqr(this) > 64)
-        following = level().getNearestPlayer(this, 8);
-      if (!level().isClientSide)
-        for (LuminaOrb orb :
-            level().getEntitiesOfClass(LuminaOrb.class, getBoundingBox().inflate(.5))) merge(orb);
-    }
-    if (following != null && (following.isSpectator() || following.isDeadOrDying()))
-      following = null;
-    if (following != null) {
-      Vec3 delta =
-          following.position().add(0, following.getEyeHeight() / 2, 0).subtract(position());
-      if (delta.lengthSqr() < 64) {
-        double factor = 1 - delta.length() / 8;
-        setDeltaMovement(getDeltaMovement().add(delta.normalize().scale(factor * factor * .1)));
-      }
+    if (level() instanceof ServerLevel world) {
+      if (tickCount % 20 == 1)
+        for (LuminaOrb orb : world.getEntitiesOfClass(LuminaOrb.class, getBoundingBox().inflate(.5)))
+          merge(orb);
+      attract(world);
+      if (isRemoved()) return;
     }
     move(MoverType.SELF, getDeltaMovement());
     float friction = .98f;
@@ -182,20 +230,21 @@ public final class LuminaOrb extends Entity {
     }
     setDeltaMovement(getDeltaMovement().multiply(friction, .98, friction));
     if (onGround()) setDeltaMovement(getDeltaMovement().multiply(1, -.9, 1));
-    if (++age >= 6000) discard();
   }
 
   @Override
   public void playerTouch(Player player) {
-    if (!(player instanceof ServerPlayer p) || isRemoved() || !p.isAlive() || p.isSpectator())
-      return;
+    if (!(player instanceof ServerPlayer p) || isRemoved() || level() != p.level()
+        || expired(p.serverLevel()) || recipient(p.serverLevel()) != p) return;
     long now = p.serverLevel().getGameTime();
     if (p.getPersistentData().getLong("LuminaPickupAt") > now) return;
-    if (Lumina.thirds(p) > Integer.MAX_VALUE * 3L + 2 - valueThirds()) return;
-    p.getPersistentData().putLong("LuminaPickupAt", now + 2);
-    Lumina.addThirds(p, valueThirds());
-    if (harvested) LuminaHooks.get().harvested(p);
+    int accepted = Lumina.collect(p, totalThirds());
+    if (accepted <= 0) return;
+    // Send the particle cue while clients are still tracking this entity.
     LuminaNetwork.pickup(this, p);
+    debit(accepted);
+    p.getPersistentData().putLong("LuminaPickupAt", now + 2);
+    if (harvested) LuminaHooks.get().harvested(p);
     level()
         .playSound(
             null,
@@ -206,7 +255,6 @@ public final class LuminaOrb extends Entity {
             SoundSource.PLAYERS,
             .1f,
             (random.nextFloat() - random.nextFloat()) * .35f + .9f);
-    if (--count <= 0) discard();
   }
 
   @Override
@@ -225,6 +273,8 @@ public final class LuminaOrb extends Entity {
     n.putBoolean("Small", small());
     n.putInt("Count", count);
     n.putInt("Age", age);
+    n.putLong("SpawnTick", born);
+    n.putLong("PaidThirds", paidThirds);
     n.putInt("Health", health);
   }
 
@@ -234,7 +284,10 @@ public final class LuminaOrb extends Entity {
     setValue(n.getInt("Value"));
     setSmall(n.getBoolean("Small"));
     count = Math.max(1, n.getInt("Count"));
-    age = Math.max(0, n.getInt("Age"));
+    count = (int) Math.min(count, Long.MAX_VALUE / valueThirds());
+    paidThirds = Math.max(0, Math.min(valueThirds() - 1, n.getLong("PaidThirds")));
+    age = Math.max(0, Math.min(LIFETIME, n.getInt("Age")));
+    born = n.contains("SpawnTick") ? n.getLong("SpawnTick") : level().getGameTime() - age;
     health = n.getInt("Health");
   }
 

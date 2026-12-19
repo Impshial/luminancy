@@ -5,7 +5,11 @@ import net.minecraft.nbt.*;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
-/** Lumina follows the player across deaths and dimensions. */
+/**
+ * Legacy save API retained for binary compatibility with older add-ons.
+ * Luminancy never loads, credits or spends these balances.
+ */
+@Deprecated
 public final class PlayerBank extends SavedData {
   public final Map<UUID, Integer> lumina = new HashMap<>();
   public final Map<UUID, Integer> luminaThirds = new HashMap<>();

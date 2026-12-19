@@ -1,6 +1,10 @@
 package dev.luminancy.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.math.Axis;
 import dev.luminancy.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraftforge.api.distmarker.Dist;
@@ -10,16 +14,25 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = Luminancy.MOD_ID, value = Dist.CLIENT)
 public final class LuminaHud {
-  private static int lumina, luminaThirds;
+  private static final ResourceLocation GAUGE = Luminancy.id("textures/gui/wand_gauge.png");
+  private static final int LENGTH = 112, WIDTH = 24, CHANNEL = 72, INSET = 8;
+  private static ItemStack pulsing = ItemStack.EMPTY;
+  private static int visibleSlot = -1;
+  private static long pulseStart;
 
-  public static void update(int points, int thirds) {
-    lumina = Math.max(0, points);
-    luminaThirds = Math.max(0, Math.min(2, thirds));
+  // Vanilla has already applied the inventory update. The packet is only a visual cue.
+  public static void pulse(int slot) {
+    var mc = Minecraft.getInstance();
+    if (mc.player == null || mc.level == null || mc.options.hideGui || visibleSlot != slot
+        || mc.player.getInventory().selected != slot) return;
+    pulsing = Lumina.selected(mc.player);
+    pulseStart = mc.level.getGameTime();
   }
 
   @SubscribeEvent
   public static void logout(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
-    update(0, 0);
+    visibleSlot = -1;
+    pulsing = ItemStack.EMPTY;
   }
 
   public static void pickup(int orbId, int playerId) {
@@ -32,83 +45,70 @@ public final class LuminaHud {
           mc.getEntityRenderDispatcher(), mc.renderBuffers(), mc.level, orb, player));
   }
 
-  public static void bar(GuiGraphics g, int x, int y, int width, int points, int height) {
-    bar(g, x, y, width, points, height, 0);
-  }
-
-  public static void bar(
-      GuiGraphics g, int x, int y, int width, int points, int height, int thirds) {
-    int[] display = Lumina.display(Math.max(0, points));
-    int fill = Math.round((width - 2) * ((display[1] + thirds / 3f) / display[2]));
-    g.fill(x, y, x + width, y + height, 0xff17121e);
-    g.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0xff40324f);
-    if (fill > 0) {
-      g.fill(x + 1, y + 1, x + 1 + fill, y + height - 1, 0xffa65ce1);
-      g.fill(x + 1, y + 1, x + 1 + fill, y + 2, 0xfff4eaff);
-      if (height >= 6) g.fill(x + 1, y + height - 2, x + 1 + fill, y + height - 1, 0xff69358c);
-    }
-    for (int mark = 18; mark < width - 1; mark += 18)
-      g.fill(x + mark, y + height - 2, x + mark + 1, y + height - 1, 0xff22162e);
-  }
-
-  private static boolean experienceShifted;
-
-  private static boolean visible() {
-    Minecraft mc = Minecraft.getInstance();
-    return mc.player != null && !mc.options.hideGui && !mc.player.isSpectator();
-  }
-
-  @SubscribeEvent
-  public static void reserveSpace(RenderGuiEvent.Pre event) {
-    if (visible()
-        && Minecraft.getInstance().gui
-            instanceof net.minecraftforge.client.gui.overlay.ForgeGui gui) {
-      gui.leftHeight += 9;
-      gui.rightHeight += 9;
-    }
-  }
-
-  @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
-  public static void liftExperience(
-      net.minecraftforge.client.event.RenderGuiOverlayEvent.Pre event) {
-    if (experienceShifted) {
-      event.getGuiGraphics().pose().popPose();
-      experienceShifted = false;
-    }
-    if (visible() && experience(event.getOverlay().id())) {
-      experienceShifted = true;
-      event.getGuiGraphics().pose().pushPose();
-      event.getGuiGraphics().pose().translate(0, -9, 0);
-    }
-  }
-
-  @SubscribeEvent
-  public static void finishExperience(
-      net.minecraftforge.client.event.RenderGuiOverlayEvent.Post event) {
-    if (experienceShifted && experience(event.getOverlay().id())) {
-      event.getGuiGraphics().pose().popPose();
-      experienceShifted = false;
-    }
-  }
-
-  private static boolean experience(net.minecraft.resources.ResourceLocation id) {
-    return id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.EXPERIENCE_BAR.id())
-        || id.equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.JUMP_BAR.id());
-  }
-
   @SubscribeEvent
   public static void hud(RenderGuiEvent.Post event) {
-    if (experienceShifted) {
-      event.getGuiGraphics().pose().popPose();
-      experienceShifted = false;
-    }
     Minecraft mc = Minecraft.getInstance();
-    if (mc.player == null || mc.options.hideGui || mc.player.isSpectator()) return;
+    var player = mc.player;
+    ItemStack wand = player == null || mc.options.hideGui ? ItemStack.EMPTY : Lumina.selected(player);
+    if (wand.isEmpty()) {
+      visibleSlot = -1;
+      pulsing = ItemStack.EMPTY;
+      return;
+    }
+    if (wand != pulsing || visibleSlot != player.getInventory().selected) pulsing = ItemStack.EMPTY;
+    visibleSlot = player.getInventory().selected;
+    int thirds = Lumina.charge(wand);
+    String text = Lumina.format(thirds / 3, thirds % 3) + " / " + Lumina.CAPACITY;
+    boolean right = LightingConfig.WAND_POSITION.get() == LightingConfig.Position.BOTTOM_RIGHT;
+    boolean vertical = LightingConfig.WAND_ORIENTATION.get() == LightingConfig.Orientation.VERTICAL;
     GuiGraphics g = event.getGuiGraphics();
-    int x = mc.getWindow().getGuiScaledWidth() / 2 - 91,
-        y = mc.getWindow().getGuiScaledHeight() - 31;
-    bar(g, x, y, 182, lumina, 7, luminaThirds);
-    String points = Integer.toString(lumina);
-    g.drawString(mc.font, points, x + 185, y - 1, 0xffe5d2ff, false);
+    int w = g.guiWidth(), h = g.guiHeight();
+    int label = mc.font.width(text);
+    int span = vertical ? WIDTH + 5 + label + 4 : LENGTH;
+    // Reserve both offhand positions. In narrow windows move above the survival bars.
+    int clearance = w / 2 - 125 - span;
+    int inset = clearance < 3 ? INSET : Math.min(INSET, clearance);
+    int bottom = h - INSET;
+    if (clearance < 3) bottom = h - (w / 2 >= span + inset + 96 ? 30 : 63);
+    int x = right ? w - inset : inset;
+    var pose = g.pose();
+    pose.pushPose();
+    if (vertical) {
+      pose.translate(right ? x - WIDTH : x, bottom, 0);
+      pose.mulPose(Axis.ZP.rotationDegrees(-90));
+    } else {
+      pose.translate(x, bottom - WIDTH, 0);
+      if (right) pose.scale(-1, 1, 1);
+    }
+    RenderSystem.enableBlend();
+    RenderSystem.disableCull();
+    g.blit(GAUGE, 0, 0, 0, 0, LENGTH, WIDTH, LENGTH, 54);
+    float fill = (float) ((thirds + Lumina.fraction(wand)) / Lumina.MAX_THIRDS);
+    if (fill > 0) {
+      pose.pushPose();
+      pose.translate(11, 9, 0);
+      pose.scale(fill, 1, 1);
+      g.blit(GAUGE, 0, 0, 0, WIDTH, CHANNEL, 6, LENGTH, 54);
+      pose.popPose();
+    }
+    if (pulsing == wand) {
+      float age = mc.level.getGameTime() - pulseStart + event.getPartialTick();
+      if (age < 0 || age >= 9) pulsing = ItemStack.EMPTY;
+      else {
+        float alpha = .55f * (1 - age / 9);
+        g.setColor(1, 1, 1, alpha);
+        g.blit(GAUGE, 0, 0, 0, 30, LENGTH, WIDTH, LENGTH, 54);
+        g.setColor(1, 1, 1, 1);
+      }
+    }
+    RenderSystem.enableCull();
+    RenderSystem.disableBlend();
+    pose.popPose();
+
+    int tx = vertical ? (right ? x - WIDTH - 5 - label : x + WIDTH + 5)
+        : x + (right ? -47 : 47) - label / 2;
+    int ty = vertical ? bottom - 14 : bottom - WIDTH - 11;
+    g.fill(tx - 3, ty - 2, tx + label + 3, ty + mc.font.lineHeight + 2, 0x990d0714);
+    g.drawString(mc.font, text, tx, ty, 0xffffffff, true);
   }
 }

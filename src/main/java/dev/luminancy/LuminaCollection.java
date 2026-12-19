@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
@@ -40,6 +41,32 @@ public final class LuminaCollection {
         && z >= -RADIUS
         && z <= RADIUS
         && Math.abs(producer.getY() - collector.getY()) <= reach;
+  }
+
+  /** The 9x9 footprint overlaps at most four chunks. Never request a missing chunk. */
+  static LuminallTankBlockEntity nearest(ServerLevel level, Vec3 at, boolean requireSpace) {
+    BlockPos origin = BlockPos.containing(at);
+    int reach = LuminaConfig.COLLECTOR_HEIGHT.get();
+    LuminallTankBlockEntity nearest = null;
+    double best = Double.POSITIVE_INFINITY;
+    for (int x = (origin.getX() - RADIUS) >> 4; x <= (origin.getX() + RADIUS) >> 4; x++) {
+      for (int z = (origin.getZ() - RADIUS) >> 4; z <= (origin.getZ() + RADIUS) >> 4; z++) {
+        var chunk = level.getChunkSource().getChunkNow(x, z);
+        if (chunk == null) continue;
+        for (var entity : chunk.getBlockEntities().values()) {
+          if (!(entity instanceof LuminallTankBlockEntity tank) || !tank.collector
+              || tank.isRemoved() || !includes(tank.getBlockPos(), origin, reach)
+              || (requireSpace && !tank.canCollectOrb())) continue;
+          double distance = tank.getBlockPos().distToCenterSqr(at);
+          if (distance < best || (distance == best
+              && tank.getBlockPos().asLong() < nearest.getBlockPos().asLong())) {
+            nearest = tank;
+            best = distance;
+          }
+        }
+      }
+    }
+    return nearest;
   }
 
   public static String category(ServerLevel level, BlockPos pos, BlockState state) {
@@ -82,7 +109,7 @@ public final class LuminaCollection {
                         && machine.getLevel() == level
                         && machine.lastTick == level.getGameTime()
                         && level.hasChunkAt(machine.getBlockPos())
-                        && machine.space() > 0)
+                        && machine.canCollectPlant())
             .sorted(Comparator.comparingLong(machine -> machine.getBlockPos().asLong()))
             .toList();
     collect(level, active, level.getGameTime() / LuminaConfig.COLLECTOR_INTERVAL.get());
@@ -94,7 +121,7 @@ public final class LuminaCollection {
     Map<LuminallTankBlockEntity, Integer> budgets = new HashMap<>();
     int height = LuminaConfig.COLLECTOR_HEIGHT.get();
     for (LuminallTankBlockEntity machine : machines) {
-      if (machine.space() <= 0 || machine.isRemoved()) continue;
+      if (!machine.canCollectPlant() || machine.isRemoved()) continue;
       budgets.put(machine, LuminaConfig.COLLECTOR_MAX.get());
       BlockPos origin = machine.getBlockPos();
       for (BlockPos pos :
@@ -114,7 +141,7 @@ public final class LuminaCollection {
         if (before.isAir() || DeadVegetation.isDead(before)) SourceReserves.get(level).forget(pos);
         continue;
       }
-      if (entry.getValue().stream().noneMatch(m -> budgets.getOrDefault(m, 0) > 0 && m.space() > 0))
+      if (entry.getValue().stream().noneMatch(m -> budgets.getOrDefault(m, 0) > 0 && m.canCollectPlant()))
         continue;
       int available = SourceReserves.get(level).available(pos, before, category, configured.get());
       int collectedUnits = 0;
@@ -126,7 +153,7 @@ public final class LuminaCollection {
         for (int i = 0; i < candidates.size() && available > 0; i++) {
           LuminallTankBlockEntity machine = candidates.get((start + i) % candidates.size());
           int budget = budgets.getOrDefault(machine, 0);
-          if (budget <= 0 || machine.space() <= 0) continue;
+          if (budget <= 0 || !machine.canCollectPlant()) continue;
           if (!machine.collectPlantUnit()) continue;
           budgets.put(machine, budget - 1);
           available--;

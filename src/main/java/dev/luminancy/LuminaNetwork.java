@@ -12,9 +12,9 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      Luminancy.id("main"), () -> "8", "8"::equals, "8"::equals);
+      Luminancy.id("main"), () -> "9", "9"::equals, "9"::equals);
 
-  private record BalanceUpdate(int points, int thirds) {}
+  private record WandPulse(int slot) {}
   private record Pickup(int orb, int player) {}
   private record Turn(net.minecraft.core.BlockPos pos, int step) {}
   public static void rotate(net.minecraft.core.BlockPos pos, int step) { CHANNEL.sendToServer(new Turn(pos,step)); }
@@ -126,12 +126,12 @@ public final class LuminaNetwork {
               { d.authorize(p,false); d.rotate(m.step); }
           });ctx.setPacketHandled(true);
         },Optional.of(NetworkDirection.PLAY_TO_SERVER));
-    CHANNEL.registerMessage(0, BalanceUpdate.class,
-        (m, b) -> b.writeVarInt(m.points).writeByte(m.thirds),
-        b -> new BalanceUpdate(b.readVarInt(), b.readUnsignedByte()),
+    CHANNEL.registerMessage(0, WandPulse.class,
+        (m, b) -> b.writeByte(m.slot),
+        b -> new WandPulse(b.readUnsignedByte()),
         (m, context) -> {
           context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-              () -> () -> dev.luminancy.client.LuminaHud.update(m.points, m.thirds)));
+              () -> () -> dev.luminancy.client.LuminaHud.pulse(m.slot)));
           context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     CHANNEL.registerMessage(1, Pickup.class,
@@ -144,8 +144,8 @@ public final class LuminaNetwork {
         }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
   }
 
-  static void balance(ServerPlayer player, int points, int thirds) {
-    CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new BalanceUpdate(points, thirds));
+  static void pulse(ServerPlayer player, int slot) {
+    CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new WandPulse(slot));
   }
 
   static void ritual(ServerPlayer player,RitualAreas.State state) {

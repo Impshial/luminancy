@@ -13,8 +13,8 @@
               "source": "block_entity",
               "ops": [
                 {
-                  "source": "HalfCollectedMb",
-                  "target": "BlockEntityTag.HalfCollectedMb",
+                  "source": "CollectedSixths",
+                  "target": "BlockEntityTag.CollectedSixths",
                   "op": "replace"
                 },
                 {
