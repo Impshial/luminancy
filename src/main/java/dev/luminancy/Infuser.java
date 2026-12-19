@@ -390,7 +390,7 @@ public final class Infuser extends BlockEntity {
     ListTag list = n.getList("Corners", 10);
     for (int i = 0; i < Math.min(4, list.size()); i++) {
       CompoundTag c = list.getCompound(i);
-      shards[i] = ItemStack.of(c.getCompound("Item").copy());
+      shards[i] = Fabric.restore(ItemStack.of(c.getCompound("Item").copy()));
       donors[i] = c.hasUUID("Donor") ? c.getUUID("Donor") : null;
       transferring[i] = c.getBoolean("Transferring");
       transferSources[i] = TransferSource.read(c);

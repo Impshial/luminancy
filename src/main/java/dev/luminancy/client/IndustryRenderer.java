@@ -206,13 +206,19 @@ final class IndustryRenderer {
     stack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180-a.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).toYRot()));
     stack.translate(-.5,0,-.5);
     var r=new IndustryRenderer(stack,source,LightTexture.FULL_BRIGHT);
-    int tick=(int)((a.getLevel().getGameTime()+a.getBlockPos().asLong())/4%4);
-    int c=a.flame().rgb;
-    r.material(r.metal,c,255,LightTexture.FULL_BRIGHT);
-    r.plane(2,-.02,5,2,6,2);r.plane(2,-.02,6,4,4,1);
-    r.plane(2,-.02,tick==1?8:7,5,2,tick==2?1:2);
-    r.material(r.metal,a.flame()==Optics.Color.ORANGE?0xffec6b:0xfff6db,255,LightTexture.FULL_BRIGHT);
-    r.plane(2,-.04,6,2,4,1);r.plane(2,-.04,7,3,2,1);
+    long time=a.getLevel().getGameTime()+a.getBlockPos().asLong();
+    // Two banks of fire sit behind the jambs, above the recessed hearth floor.
+    var fire=sprite(Luminancy.id("block/workshop/fire"));
+    for(int i=0;i<9;i++) {
+      double h=1.35+1.9*Math.exp(-Math.pow((i-4)*.44,2))+.7*Math.sin((time+partial)*.52+i*4.3);
+      double x=4.4+i*.8;
+      r.material(fire,a.flame().rgb,255,LightTexture.FULL_BRIGHT);
+      r.plane(2,4,x,2.5,.8,h);
+      r.material(fire,0xffb628,255,LightTexture.FULL_BRIGHT);
+      r.plane(2,3.8,x,2.5,.8,h*.69);
+      r.material(fire,0xffed83,255,LightTexture.FULL_BRIGHT);
+      r.plane(2,3.6,x,2.5,.8,h*.35);
+    }
     stack.popPose();
   }
 }

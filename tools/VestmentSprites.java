@@ -11,7 +11,7 @@ public final class VestmentSprites {
     0x10552a, 0x07361c, 0x146333, 0x492057,
     0x34143e, 0xf2bb41, 0xae6926, 0x62351d,
     0x844924, 0x311e16, 0x2d292c, 0x383438,
-    0xb55bdd, 0xf4bcff, 0x8739ac, 0x092d17
+    0xb55bdd, 0xf4bcff, 0x8739ac, 0xefefef
   };
 
   private static void save(BufferedImage image, String name) throws IOException {
@@ -33,6 +33,31 @@ public final class VestmentSprites {
       }
     }
     save(img,"item/"+id);
+    int count = switch (id) {
+      case "robes" -> 4;
+      case "hat", "leggings", "boots" -> 2;
+      default -> 0;
+    };
+    if (count == 0) return;
+    var layers = new BufferedImage[count+1];
+    for (int i=0;i<=count;i++) layers[i]=new BufferedImage(16,16,BufferedImage.TYPE_INT_ARGB);
+    for (int y=0;y<rows.length;y++) for (int x=0;x<16;x++) {
+      char code=rows[y].charAt(x);
+      int py=y+(16-rows.length)/2;
+      if (code=='.') continue;
+      int mask=0;
+      boolean green="fgD".indexOf(code)>=0, purple="VPp".indexOf(code)>=0;
+      if (id.equals("hat") && green) mask=y>=9?2:1;
+      if (id.equals("robes")) {
+        if (purple && y<4) mask=2; // mantle
+        if (green || (purple && y>=10)) mask=y>=10?4:(x<4 || x>=12)?3:1;
+      }
+      if (id.equals("leggings") && (code=='c' || code=='C')) mask=y==3?2:1;
+      if (id.equals("boots") && (code=='b' || code=='B')) mask=y<=2?2:1;
+      int gray=switch(code){case 'f','V'->255;case 'g','P','b','c'->205;default->130;};
+      layers[mask].setRGB(x,py,mask==0?img.getRGB(x,py):0xff000000|gray*0x010101);
+    }
+    for (int i=0;i<=count;i++)save(layers[i],"item/tailored/"+id+"_"+i);
   }
 
   public static void main(String[] args) throws IOException {
@@ -128,21 +153,5 @@ public final class VestmentSprites {
         "#bbBBB##bbBBB#..",
         "#CCCCC##CCCCC#..",
         ".#####..#####...");
-    icon("infused_fabric",
-        "........##......",
-        "......##ff##....",
-        "....##ffgggf##..",
-        "..##ffgggDDggf##",
-        ".#ffgggDDgggggg#",
-        "#fgfgDDgggggggD#",
-        "#ggDDgggggggD#D#",
-        "#DggggggggD#DfD#",
-        "#ffgggggD#DfD#D#",
-        "#DgffgD#DfD#ggD#",
-        "#fgDg#DfD#ggD##.",
-        ".#Dfg#D#ggD##...",
-        "..#Dg#ggD##.....",
-        "...##DD##.......",
-        ".....##.........");
   }
 }

@@ -17,7 +17,7 @@ import net.minecraftforge.network.NetworkHooks;
 
 public final class AthanorBlock extends BaseEntityBlock {
   AthanorBlock(){
-    super(Properties.copy(Blocks.DEEPSLATE).pushReaction(PushReaction.BLOCK));
+    super(Properties.copy(Blocks.DEEPSLATE).noOcclusion().pushReaction(PushReaction.BLOCK));
     registerDefaultState(defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,Direction.NORTH));
   }
   @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b){b.add(BlockStateProperties.HORIZONTAL_FACING);}

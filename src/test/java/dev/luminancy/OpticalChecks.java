@@ -23,24 +23,47 @@ public final class OpticalChecks {
       var icon = sprite("item/"+id);
       check(icon.getWidth()==16 && icon.getHeight()==16, "Vestments inventory sprite "+id);
     }
-    var patterns = Map.of("hat","SF FLFFGF", "robes","F FFCFFGF", "leggings","LGLF FF F", "boots","   L LF F");
-    var items = Map.of("F","luminancy:infused_fabric", "S","luminancy:platform_socket", "G","minecraft:gold_ingot",
-        "C","luminancy:lumina_core", "L","minecraft:leather");
-    patterns.forEach((id,expected) -> {
-      try (var stream = OpticalChecks.class.getResourceAsStream("/data/luminancy/recipes/"+id+".json");
-           var reader = new java.io.InputStreamReader(java.util.Objects.requireNonNull(stream),java.nio.charset.StandardCharsets.UTF_8)) {
-        var recipe = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
-        check(recipe.get("type").getAsString().equals("luminancy:vestment"), "fixed grid for "+id);
-        var result = recipe.getAsJsonObject("result");
-        check(result.get("count").getAsInt()==1 && result.get("item").getAsString().equals("luminancy:"+id), "one "+id);
-        var rows = recipe.getAsJsonArray("pattern");
-        check(rows.size()==3, "three rows for "+id);
-        for (int i=0;i<3;i++) check(rows.get(i).getAsString().equals(expected.substring(i*3,i*3+3)), "row "+i+" of "+id);
-        var keys = recipe.getAsJsonObject("key");
-        for (String key : items.keySet()) if (expected.contains(key))
-          check(keys.getAsJsonObject(key).get("item").getAsString().equals(items.get(key)), "ingredient "+key+" in "+id);
-      } catch (java.io.IOException ex) { throw new AssertionError(id,ex); }
-    });
+    for(var id:List.of("hat","robes","leggings","boots")) {
+      check(OpticalChecks.class.getResource("/data/luminancy/recipes/"+id+".json")==null,"bench only "+id);
+      var base=sprite("item/"+id);
+      int[] used=new int[256];
+      for(int layer=0;layer<=(id.equals("robes")?4:2);layer++) {
+        var mask=sprite("item/tailored/"+id+"_"+layer);
+        int pixels=0;
+        for(int i=0;i<256;i++) {
+          int color=mask.getRGB(i%16,i/16);
+          if((color>>>24)==0)continue;
+          pixels++;
+          used[i]++;
+          if(layer>0)check((color&255)==(color>>8&255)&&(color&255)==(color>>16&255),"neutral mask "+id);
+        }
+        check(pixels>0,id+" empty region "+layer);
+      }
+      for(int i=0;i<256;i++) check(used[i]==(base.getRGB(i%16,i/16)>>>24==0?0:1),"region coverage "+id);
+    }
+    for(String name:List.of("white","orange","magenta","light_blue","yellow","lime","pink","gray",
+        "light_gray","cyan","purple","blue","brown","green","red","black")) {
+      for(var suffix:List.of("_fabric","_infused_fabric")) {
+        var texture=sprite("item/"+name+suffix);
+        check(texture.getWidth()==16 && texture.getHeight()==16 && texture.getColorModel().hasAlpha(),name+suffix);
+      }
+      var recipe=recipe(name+"_fabric");
+      var keys=recipe.getAsJsonObject("key");
+      check(keys.getAsJsonObject("W").get("item").getAsString().equals("minecraft:"+name+"_wool"),name+" wool");
+      check(keys.getAsJsonObject("S").get("item").getAsString().equals("minecraft:string"),name+" string");
+      check(recipe.getAsJsonObject("result").get("count").getAsInt()==2,name+" yield");
+      check(recipe.getAsJsonObject("result").get("item").getAsString().equals("luminancy:"+name+"_fabric"),name+" roll");
+    }
+    var bench=recipe("vestments_bench");
+    check(bench.getAsJsonObject("result").get("count").getAsInt()==1,"one complete bench");
+    check(bench.getAsJsonObject("key").getAsJsonObject("F").get("tag").getAsString().equals("luminancy:infused_fabric"),"any infused color");
+  }
+
+  private static com.google.gson.JsonObject recipe(String id) {
+    try (var stream=OpticalChecks.class.getResourceAsStream("/data/luminancy/recipes/"+id+".json");
+         var reader=new java.io.InputStreamReader(java.util.Objects.requireNonNull(stream),java.nio.charset.StandardCharsets.UTF_8)) {
+      return com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+    } catch (java.io.IOException ex) { throw new AssertionError(id,ex); }
   }
 
   private static void checkOculusArt() {

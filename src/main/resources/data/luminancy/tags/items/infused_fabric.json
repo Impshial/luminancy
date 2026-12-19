@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "luminancy:black_infused_fabric",
+    "luminancy:blue_infused_fabric",
+    "luminancy:brown_infused_fabric",
+    "luminancy:cyan_infused_fabric",
+    "luminancy:gray_infused_fabric",
+    "luminancy:green_infused_fabric",
+    "luminancy:light_blue_infused_fabric",
+    "luminancy:light_gray_infused_fabric",
+    "luminancy:lime_infused_fabric",
+    "luminancy:magenta_infused_fabric",
+    "luminancy:orange_infused_fabric",
+    "luminancy:pink_infused_fabric",
+    "luminancy:purple_infused_fabric",
+    "luminancy:red_infused_fabric",
+    "luminancy:white_infused_fabric",
+    "luminancy:yellow_infused_fabric",
+    "luminancy:infused_fabric"
+  ]
+}

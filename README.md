@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.4.6 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.3 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.5.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.4 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -13,7 +13,7 @@ Luminancy 0.4.6 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 
 
 | Input | Output | Lumina or mB of Luminall |
 | --- | --- | ---: |
-| Wool (any color) | Infused Fabric | 10 |
+| Fabric (any color) | Infused Fabric of the same color | 10 |
 | Glowstone Dust | Infused Glowstone Dust | 10 |
 | Glowstone | Infused Glowstone | 40 |
 | Obsidian | Crying Obsidian | 400 |
@@ -44,15 +44,26 @@ Right-click the Collector with a Reservoir to draw committed Spectra. A Collecto
 
 ## Luminancy Vestments
 
-The Hat, Robes, Leggings and Boots are cosmetic. Each piece can be worn separately and has fixed colors. Infuse wool of any color to make deep green Infused Fabric.
+Craft two rolls of Fabric with wool in the center and three String in each of the top and bottom rows. The Infuser converts one roll for 10 Lumina or 10 mB of Luminall. All 16 wool colors carry through. Existing plain Infused Fabric counts as green. A saved Infuser with wool in progress keeps its payment and finishes in the wool's color.
 
-Use a crafting table. Each column below shows one recipe from top to bottom. F is Infused Fabric, L is Leather, G is a Gold Ingot, C is a Lumina Core, S is a Mechanical Socket and a dot is an empty slot.
+Craft one Vestments Bench using the following grid. Place it with two spaces free. The roll and runner keep the color of the Infused Fabric, including after pickup.
 
-| Row | Hat | Robes | Leggings | Boots |
-| --- | --- | --- | --- | --- |
-| Top | `SF.` | `F.F` | `LGL` | `...` |
-| Middle | `FLF` | `FCF` | `F.F` | `L.L` |
-| Bottom | `FGF` | `FGF` | `F.F` | `F.F` |
+| Left | Center | Right |
+| --- | --- | --- |
+| String | Infused Fabric | Shears |
+| Dark Oak Planks | Crafting Table | Dark Oak Planks |
+| Dark Oak Planks | Empty | Dark Oak Planks |
+
+Use either half. Select a garment and put the functional materials in either order. Choose a separate stack of Infused Fabric for each row. Drag the preview to rotate it. **Craft!** makes one piece. Changing the selection returns unspent materials. Closing the bench also returns any completed garment.
+
+| Garment | Functionality | Infused Fabric by region |
+| --- | --- | --- |
+| Hat | Mechanical Socket, Gold Ingot | Crown 4, Brim 2 |
+| Robes | Lumina Core, Gold Ingot | Torso 3, Shoulder Mantle 2, Sleeves 2, Lower Robes 2 |
+| Leggings | 2 Leather, Gold Ingot | Legs 4, Waistband 2 |
+| Boots | 2 Leather | Body 2, Cuffs 2 |
+
+A full set costs 25 Infused Fabric, 4 Leather, 3 Gold Ingots, 1 Mechanical Socket and 1 Lumina Core. Each piece is cosmetic and can be worn separately. Older garments retain their original appearance.
 
 Hold the Hat in your main hand and an Oculus Lens in your offhand. Sneak and right-click in the air to install the lens. Sneak and use the held Hat again to remove it. The Mechanical Socket keeps its original item ID, `luminancy:platform_socket`.
 
@@ -98,7 +109,7 @@ Only the selected wand can supply an Infusing Pedestal within the donor range (f
 
 The gauge appears only while a wand is selected. In the client config, under `[wandHud]`, set `position` to `BOTTOM_LEFT` (default) or `BOTTOM_RIGHT`. Set `orientation` independently to `HORIZONTAL` (default) or `VERTICAL`.
 
-Wrench is the standalone wand's only mode. Sneak-scroll moves through the hotbar. With Automatons 0.23.3 installed, sneak-scroll selects Assign, Protect, Revoke or Wrench.
+Wrench is the standalone wand's only mode. Sneak-scroll moves through the hotbar. With Automatons 0.23.4 installed, sneak-scroll selects Assign, Protect, Revoke or Wrench.
 
 ## Collecting and storing Luminall
 
@@ -107,6 +118,8 @@ One mB of Luminall equals one Lumina. Place a Lumina Drain over a Tank and stand
 Craft a Lumina Collector with four stone, two uncharged shards and an empty Reservoir. Sneak with both hands empty while looking at it to see its range. Collectors share nearby sources. Finite plants and crops eventually die. A Collector holds 4,000 mB. Place a Tank on top or use a glass bottle on the Collector to fill a 250 mB serving.
 
 ## First steel and the Athanor
+
+With JEI installed, click the Athanor progress arrow to view loaded recipes, quantities and processing times. JEI is optional. The Athanor, Resonator, Splitter and Vestments Bench share walnut and copper controls.
 
 Use empty Reservoirs in the Lumina Collector, Resonator, Spectra Collector and both Reservoir positions of the Athanor. Even 1 SU prevents crafting. A Luminall Tank is unnecessary for the first batch. Fill glass bottles at the Lumina Collector and use them on the Resonator and Athanor. Extract Ignis with a Resonator and Spectra Collector. Use a Transference Vial to move Ignis from storage into the Athanor. Use an empty vial to retrieve unused Spectra.
 
@@ -131,7 +144,7 @@ Accepting destinations split the available amount, with any extra unit rotating 
 
 ## Upgrading from 0.3
 
-Back up the world first. If using Automatons, upgrade both mods together on the server and all clients. Automatons 0.23.3 requires Luminancy in the range [0.4.0, 0.5.0). Luminancy still runs on its own. Existing ordinary tanks keep their local saved fluid and begin settling after load. Coal and charcoal pieces move from the automatons namespace to luminancy. Update external recipe and filter IDs to `luminancy:coal_piece` and `luminancy:charcoal_piece`.
+Back up the world first. If using Automatons, upgrade both mods together on the server and all clients. Automatons 0.23.4 requires Luminancy 0.5.0 or later for Minecraft 1.20.1. Luminancy still runs on its own. Existing ordinary tanks keep their local saved fluid and begin settling after load. Coal and charcoal pieces move from the automatons namespace to luminancy. Update external recipe and filter IDs to `luminancy:coal_piece` and `luminancy:charcoal_piece`.
 
 ## Build and run
 
@@ -142,9 +155,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.4.6.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.5.0.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.4.6`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.4.6`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.5.0`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.5.0`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 
@@ -158,4 +171,4 @@ On Windows, the installer requires Python 3.11 or newer to read Forge's TOML met
 
 It targets the existing CurseForge instance `%USERPROFILE%\curseforge\minecraft\Instances\Rackworks Tester`. Use `-InstanceDirectory 'C:\path\to\instance'` for another instance with the same Minecraft and Forge versions. The installer waits for the game to exit. It identifies older copies by mod ID, moves them to `.luminancy-backups` inside the instance, and verifies the installed JAR's SHA-256 against the build.
 
-If the instance includes Automatons, replace older standalone versions with 0.23.3 before launching.
+If the instance includes Automatons, replace older standalone versions with 0.23.4 before launching.

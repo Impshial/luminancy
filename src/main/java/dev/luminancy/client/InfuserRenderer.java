@@ -22,7 +22,7 @@ public final class InfuserRenderer implements BlockEntityRenderer<Infuser> {
     {-1, -1, 0, .25f}, {1, -1, .25f, .25f}, {1, 1, .25f, 0}, {-1, 1, 0, 0}
   };
   private final Map<Infuser, Spray[]> sprays = new WeakHashMap<>();
-  private final Map<PedestalInfusion, InfusionFill> fills = new EnumMap<>(PedestalInfusion.class);
+  private final Map<net.minecraft.world.item.Item, InfusionFill> fills = new java.util.HashMap<>();
 
   private static final class Spray {
     Infuser.TransferSource source;
@@ -80,8 +80,8 @@ public final class InfuserRenderer implements BlockEntityRenderer<Infuser> {
       if (recipe != null && paid > 0) {
         // Bound the obsidian cache to its sixteen texture rows on the long infusion.
         int steps = recipe == PedestalInfusion.OBSIDIAN ? 16 : recipe.costThirds;
-        var fill = fills.computeIfAbsent(recipe, key -> new InfusionFill());
-        fill.render(stack.getItem(), recipe.outputItem(), paid * steps / recipe.costThirds,
+        var fill = fills.computeIfAbsent(stack.getItem(), key -> new InfusionFill());
+        fill.render(stack.getItem(), recipe.outputItem(stack), paid * steps / recipe.costThirds,
             steps, pose, buffers, itemLight);
       } else {
         Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED,

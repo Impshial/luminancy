@@ -25,12 +25,12 @@ public final class OpticMenu extends AbstractContainerMenu {
     sockets=device.kind()==Optics.Kind.SPLITTER?2:1;
     for(int i=0;i<sockets;i++) {
       final int socket=i;
-      addSlot(new SlotItemHandler(device.parts,i,9+88*i,34) {
+      addSlot(new SlotItemHandler(device.parts,i,18+88*i,39) {
         @Override public boolean mayPlace(ItemStack stack) { return device.parts.isItemValid(socket,stack); }
       });
     }
-    for(int row=0;row<3;row++) for(int col=0;col<9;col++) addSlot(new Slot(inv,col+row*9+9,8+col*18,104+row*18));
-    for(int col=0;col<9;col++) addSlot(new Slot(inv,col,8+col*18,162));
+    for(int row=0;row<3;row++) for(int col=0;col<9;col++) addSlot(new Slot(inv,col+row*9+9,12+col*18,117+row*18));
+    for(int col=0;col<9;col++) addSlot(new Slot(inv,col,12+col*18,175));
   }
   @Override public boolean stillValid(Player p) {
     return !device.isRemoved() && p.level()==device.getLevel() && p.level().getBlockEntity(device.getBlockPos())==device

@@ -1,0 +1,29 @@
+{
+  "type": "luminancy:vestments_bench",
+  "pattern": [
+    "SFH",
+    "PCP",
+    "P P"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "F": {
+      "tag": "luminancy:infused_fabric"
+    },
+    "H": {
+      "item": "minecraft:shears"
+    },
+    "P": {
+      "item": "minecraft:dark_oak_planks"
+    },
+    "C": {
+      "item": "minecraft:crafting_table"
+    }
+  },
+  "result": {
+    "item": "luminancy:vestments_bench",
+    "count": 1
+  }
+}

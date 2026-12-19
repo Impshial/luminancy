@@ -1,6 +1,11 @@
 package dev.luminancy.client;
 
+import com.mojang.blaze3d.vertex.*;
 import dev.luminancy.VestmentItem;
+import dev.luminancy.Garment.Region;
+import static dev.luminancy.Garment.Region.*;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.EnumMap;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
@@ -26,6 +31,7 @@ public final class VestmentModel extends HumanoidModel<LivingEntity> {
       ForgeHooksClient.copyModelProperties(original, model);
       // The vanilla chest slot mask hides the legs. Each robe tail needs its own leg transform.
       model.setAllVisible(true);
+      model.garment = stack;
       if (slot == EquipmentSlot.HEAD) {
         var hinge = model.head.getChild("hinge");
         hinge.visible = VestmentItem.hasLens(stack);
@@ -35,12 +41,54 @@ public final class VestmentModel extends HumanoidModel<LivingEntity> {
     }
   };
 
-  private VestmentModel(EquipmentSlot slot, boolean slim) { super(bake(slot, slim)); }
+  private record Mask(ModelPart parent, ModelPart original, ModelPart neutral, Region region) {}
+  private final List<Mask> masks = new ArrayList<>();
+  private ItemStack garment = ItemStack.EMPTY;
+
+  private VestmentModel(EquipmentSlot slot, boolean slim) {
+    super(bake(slot, slim));
+    for (var part : List.of(head, body, leftArm, rightArm, leftLeg, rightLeg)) {
+      for (var region : Region.values()) {
+        if (part.hasChild(region.name()))
+          masks.add(new Mask(part, part.getChild(region.name()), part.getChild(region.name()+"_dye"), region));
+      }
+    }
+  }
+
+  @Override public void renderToBuffer(PoseStack pose, VertexConsumer out, int light, int overlay,
+                                        float r, float g, float b, float alpha) {
+    // Base pass retains all trim, the hinged lens and any unassigned legacy colors.
+    for (var mask : masks) {
+      mask.original.visible = mask.region.color(garment) == null;
+      mask.neutral.visible = false;
+    }
+    super.renderToBuffer(pose, out, light, overlay, r, g, b, alpha);
+    for (var mask : masks) {
+      if (mask.original.visible || !mask.parent.visible) continue;
+      int rgb = TailoringClient.tint(mask.region.color(garment));
+      pose.pushPose();
+      mask.parent.translateAndRotate(pose);
+      mask.neutral.visible = true;
+      mask.neutral.render(pose, out, light, overlay,
+          r * ((rgb >> 16) & 255)/255f, g * ((rgb >> 8) & 255)/255f, b * (rgb & 255)/255f, alpha);
+      mask.neutral.visible = false;
+      pose.popPose();
+    }
+  }
 
   // 64 x 32 swatches in vestments.png, in row order.
-  private enum Cloth { GREEN, SHADE, HEM, PURPLE, PLUM, GOLD, BRASS, LEATHER, STRAP, SOLE, SHIRT, TROUSERS, GLASS, GLINT, VIOLET }
+  private enum Cloth { GREEN, SHADE, HEM, PURPLE, PLUM, GOLD, BRASS, LEATHER, STRAP, SOLE, SHIRT, TROUSERS, GLASS, GLINT, VIOLET, NEUTRAL }
   private static final class Piece {
     final CubeListBuilder cubes = CubeListBuilder.create();
+    private final EnumMap<Region, CubeListBuilder> original = new EnumMap<>(Region.class);
+    private final EnumMap<Region, CubeListBuilder> neutral = new EnumMap<>(Region.class);
+    void cloth(Region region, Cloth material, float x, float y, float z, float w, float h, float d) {
+      int i = material.ordinal();
+      original.computeIfAbsent(region, k -> CubeListBuilder.create())
+          .texOffs(i%4*64, i/4*32).addBox(x,y,z,w,h,d);
+      neutral.computeIfAbsent(region, k -> CubeListBuilder.create())
+          .texOffs(192,96).addBox(x,y,z,w,h,d);
+    }
     void box(Cloth material, float x, float y, float z, float w, float h, float d) {
       int i = material.ordinal();
       cubes.texOffs(i%4*64, i/4*32).addBox(x,y,z,w,h,d);
@@ -53,7 +101,10 @@ public final class VestmentModel extends HumanoidModel<LivingEntity> {
       box(Cloth.GOLD, x+r-t,y-r+t,z, t,size-2*t,.32f);
     }
     PartDefinition attach(PartDefinition root, String name) {
-      return root.addOrReplaceChild(name, cubes, PartPose.ZERO);
+      var parent = root.addOrReplaceChild(name, cubes, PartPose.ZERO);
+      original.forEach((id, part) -> parent.addOrReplaceChild(id.name(),part,PartPose.ZERO));
+      neutral.forEach((id, part) -> parent.addOrReplaceChild(id.name()+"_dye",part,PartPose.ZERO));
+      return parent;
     }
   }
 
@@ -75,8 +126,8 @@ public final class VestmentModel extends HumanoidModel<LivingEntity> {
         sleeve(arm,side,slim);
         tail(leg,side);
       } else if (slot == EquipmentSlot.LEGS) {
-        leg.box(Cloth.TROUSERS,-2.3f,0,-2.3f,4.6f,12,4.6f);
-        leg.box(Cloth.SHIRT,-side*1.71f-.19f,0,-2.32f,.38f,6.65f,.18f);
+        leg.cloth(LEGS,Cloth.TROUSERS,-2.3f,0,-2.3f,4.6f,12,4.6f);
+        leg.cloth(LEGS,Cloth.SHIRT,-side*1.71f-.19f,0,-2.32f,.38f,6.65f,.18f);
       } else if (slot == EquipmentSlot.FEET) boot(leg,side);
       arm.attach(root,name+"_arm");
       leg.attach(root,name+"_leg");
@@ -86,14 +137,14 @@ public final class VestmentModel extends HumanoidModel<LivingEntity> {
 
   private static void hat(PartDefinition root) {
     var hat = new Piece();
-    hat.box(Cloth.GREEN,-7.2f,-7.2f,-6.5f,14.4f,.72f,13);
+    hat.cloth(BRIM,Cloth.GREEN,-7.2f,-7.2f,-6.5f,14.4f,.72f,13);
     hat.box(Cloth.PURPLE,-4.7f,-9,-4.7f,9.4f,1.8f,9.4f);
     hat.buckle(1.25f,-8.1f,-5,1.95f);
-    hat.box(Cloth.GREEN,-4.35f,-10.4f,-4.25f,8.7f,1.4f,8.5f);
-    hat.box(Cloth.GREEN,-3.4f,-12.1f,-3.45f,7.5f,1.7f,6.9f);
-    hat.box(Cloth.HEM,-1.5f,-13.8f,-2.55f,5.8f,1.7f,5.1f);
-    hat.box(Cloth.GREEN,1.15f,-14.55f,-1.7f,4.7f,1.55f,3.4f);
-    hat.box(Cloth.SHADE,4.75f,-13,-1.35f,1.7f,1.5f,2.7f);
+    hat.cloth(CROWN,Cloth.GREEN,-4.35f,-10.4f,-4.25f,8.7f,1.4f,8.5f);
+    hat.cloth(CROWN,Cloth.GREEN,-3.4f,-12.1f,-3.45f,7.5f,1.7f,6.9f);
+    hat.cloth(CROWN,Cloth.HEM,-1.5f,-13.8f,-2.55f,5.8f,1.7f,5.1f);
+    hat.cloth(CROWN,Cloth.GREEN,1.15f,-14.55f,-1.7f,4.7f,1.55f,3.4f);
+    hat.cloth(CROWN,Cloth.SHADE,4.75f,-13,-1.35f,1.7f,1.5f,2.7f);
     // Empty socket stays on the brim. Only the mounted frame and glass pivot.
     hat.box(Cloth.BRASS,-2.8f,-7.55f,-6.85f,1.25f,1.1f,.8f);
     hat.box(Cloth.GOLD,-2.55f,-7.35f,-6.96f,.75f,.7f,.2f);
@@ -115,12 +166,12 @@ public final class VestmentModel extends HumanoidModel<LivingEntity> {
 
   private static void coat(Piece body) {
     body.box(Cloth.SHIRT,-4.3f,-.15f,-2.32f,8.6f,12.22f,4.64f);
-    body.box(Cloth.GREEN,-4.52f,-.22f,1.78f,9.04f,12.4f,.86f);
-    body.box(Cloth.PURPLE,-4.6f,-1.25f,2.35f,9.2f,1.85f,.65f);
+    body.cloth(TORSO,Cloth.GREEN,-4.52f,-.22f,1.78f,9.04f,12.4f,.86f);
+    body.cloth(SHOULDER_MANTLE,Cloth.PURPLE,-4.6f,-1.25f,2.35f,9.2f,1.85f,.65f);
     for (int side : new int[]{-1,1}) {
-      body.box(Cloth.GREEN,side<0?-4.5f:2,-.25f,-2.58f,2.5f,12.35f,4.85f);
-      body.box(Cloth.PURPLE,side<0?-4.68f:2.72f,-1.28f,-2.97f,1.96f,1.72f,5.65f);
-      body.box(Cloth.PLUM,side<0?-2.78f:1.92f,-.24f,-2.83f,.86f,1.56f,.68f);
+      body.cloth(TORSO,Cloth.GREEN,side<0?-4.5f:2,-.25f,-2.58f,2.5f,12.35f,4.85f);
+      body.cloth(SHOULDER_MANTLE,Cloth.PURPLE,side<0?-4.68f:2.72f,-1.28f,-2.97f,1.96f,1.72f,5.65f);
+      body.cloth(SHOULDER_MANTLE,Cloth.PLUM,side<0?-2.78f:1.92f,-.24f,-2.83f,.86f,1.56f,.68f);
       body.box(Cloth.GOLD,side<0?-2.37f:1.99f,9.95f,-2.69f,.38f,2.15f,.45f);
     }
     for (float y : new float[]{2.15f,4.45f}) body.box(Cloth.GOLD,-1.56f,y,-2.66f,.76f,.76f,.41f);
@@ -129,8 +180,8 @@ public final class VestmentModel extends HumanoidModel<LivingEntity> {
 
   private static void sleeve(Piece arm, int side, boolean slim) {
     float w = slim ? 3 : 4, x = side<0 ? 1-w : -1;
-    arm.box(Cloth.GREEN,x-.34f,-1.94f,-2.36f,w+.68f,9.26f,4.72f);
-    arm.box(Cloth.PURPLE,x-.48f,-2.45f,-2.51f,w+.96f,3.08f,5.02f);
+    arm.cloth(SLEEVES,Cloth.GREEN,x-.34f,-1.94f,-2.36f,w+.68f,9.26f,4.72f);
+    arm.cloth(SHOULDER_MANTLE,Cloth.PURPLE,x-.48f,-2.45f,-2.51f,w+.96f,3.08f,5.02f);
     arm.box(Cloth.GOLD,x-.46f,.63f,-2.49f,w+.92f,.65f,4.98f);
     arm.box(Cloth.GOLD,x-.41f,5.46f,-2.43f,w+.82f,.71f,4.86f);
     arm.box(Cloth.LEATHER,x-.42f,7.16f,-2.44f,w+.84f,1.26f,4.88f);
@@ -138,12 +189,12 @@ public final class VestmentModel extends HumanoidModel<LivingEntity> {
 
   private static void tail(Piece leg, int side) {
     // Two flared panels with a visible lining at each cutaway.
-    leg.box(Cloth.PURPLE,side<0?-2.64f:.18f,-.2f,-2.56f,2.46f,6.36f,5.12f);
-    leg.box(Cloth.GREEN,side<0?-2.76f:-1.86f,-.22f,2.33f,4.62f,6.05f,.52f);
-    leg.box(Cloth.GREEN,side<0?-2.8f:1.85f,-.2f,-2.72f,.95f,5.99f,5.48f);
+    leg.cloth(LOWER_ROBES,Cloth.PURPLE,side<0?-2.64f:.18f,-.2f,-2.56f,2.46f,6.36f,5.12f);
+    leg.cloth(LOWER_ROBES,Cloth.GREEN,side<0?-2.76f:-1.86f,-.22f,2.33f,4.62f,6.05f,.52f);
+    leg.cloth(LOWER_ROBES,Cloth.GREEN,side<0?-2.8f:1.85f,-.2f,-2.72f,.95f,5.99f,5.48f);
     for (int step=0;step<2;step++) {
       float inner = .07f + step*.86f;
-      leg.box(Cloth.GREEN,side<0?-2.75f:inner,step*2.9f,-2.76f,2.75f-inner,2.9f,.44f);
+      leg.cloth(LOWER_ROBES,Cloth.GREEN,side<0?-2.75f:inner,step*2.9f,-2.76f,2.75f-inner,2.9f,.44f);
       leg.box(Cloth.GOLD,side<0?-inner-.42f:inner,step*2.9f,-2.84f,.42f,2.9f,.41f);
     }
     leg.box(Cloth.GOLD,side<0?-2.83f:.91f,5.8f,-2.79f,1.92f,.62f,5.64f);
@@ -151,7 +202,7 @@ public final class VestmentModel extends HumanoidModel<LivingEntity> {
   }
 
   private static void belt(Piece body) {
-    body.box(Cloth.TROUSERS,-4.31f,10.52f,-2.37f,8.62f,1.53f,4.74f);
+    body.cloth(WAISTBAND,Cloth.TROUSERS,-4.31f,10.52f,-2.37f,8.62f,1.53f,4.74f);
     body.box(Cloth.LEATHER,-4.65f,8.92f,-2.99f,9.3f,1.75f,5.98f);
     body.buckle(0,9.78f,-3.29f,1.9f);
     body.box(Cloth.LEATHER,2,9.07f,-3.86f,3.04f,3.36f,1.52f);
@@ -160,14 +211,14 @@ public final class VestmentModel extends HumanoidModel<LivingEntity> {
   }
 
   private static void boot(Piece leg, int side) {
-    leg.box(Cloth.LEATHER,-2.4f,6.82f,-2.44f,4.8f,4.74f,4.88f);
-    leg.box(Cloth.STRAP,-2.53f,6.61f,-2.59f,5.06f,1.54f,5.18f);
+    leg.cloth(BODY,Cloth.LEATHER,-2.4f,6.82f,-2.44f,4.8f,4.74f,4.88f);
+    leg.cloth(CUFFS,Cloth.STRAP,-2.53f,6.61f,-2.59f,5.06f,1.54f,5.18f);
     leg.buckle(0,9.14f,-2.73f,1.62f);
-    leg.box(Cloth.LEATHER,-2.45f,10.17f,-2.91f,4.9f,1.31f,5.41f);
+    leg.cloth(BODY,Cloth.LEATHER,-2.45f,10.17f,-2.91f,4.9f,1.31f,5.41f);
     leg.box(Cloth.SOLE,-2.49f,11.48f,-2.98f,4.98f,.76f,5.49f);
     // Shade the facing edges so the two boots remain distinct in a standing pose.
     float seam = -side*1.78f-.12f;
-    leg.box(Cloth.LEATHER,seam,6.61f,-2.61f,.24f,1.54f,.16f);
+    leg.cloth(CUFFS,Cloth.LEATHER,seam,6.61f,-2.61f,.24f,1.54f,.16f);
     leg.box(Cloth.SOLE,seam,8.15f,-2.46f,.24f,2.02f,.17f);
     leg.box(Cloth.SOLE,seam,10.17f,-2.93f,.24f,1.31f,.18f);
   }

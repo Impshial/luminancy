@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=south,right=false": {
+      "model": "luminancy:block/vestments_bench_left",
+      "y": 0
+    },
+    "facing=south,right=true": {
+      "model": "luminancy:block/vestments_bench_right",
+      "y": 0
+    },
+    "facing=west,right=false": {
+      "model": "luminancy:block/vestments_bench_left",
+      "y": 90
+    },
+    "facing=west,right=true": {
+      "model": "luminancy:block/vestments_bench_right",
+      "y": 90
+    },
+    "facing=north,right=false": {
+      "model": "luminancy:block/vestments_bench_left",
+      "y": 180
+    },
+    "facing=north,right=true": {
+      "model": "luminancy:block/vestments_bench_right",
+      "y": 180
+    },
+    "facing=east,right=false": {
+      "model": "luminancy:block/vestments_bench_left",
+      "y": 270
+    },
+    "facing=east,right=true": {
+      "model": "luminancy:block/vestments_bench_right",
+      "y": 270
+    }
+  }
+}

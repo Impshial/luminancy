@@ -120,6 +120,8 @@ public final class Luminancy {
         () -> new BlockItem(DEEPSLATE_LUMITE_ORE.get(), new Item.Properties()));
     ITEMS.register("infusing_pedestal", () -> new BlockItem(INFUSER.get(), new Item.Properties()));
     SpectraEquipment.register(bus);
+    Fabric.register();
+    VestmentsBench.register();
     Industry.register(bus);
     ITEMS.register("infused_glowstone", () -> new BlockItem(INFUSED_GLOWSTONE.get(), new Item.Properties()));
     ITEMS.register("polished_crying_obsidian",
@@ -129,7 +131,8 @@ public final class Luminancy {
     TABS.register("luminancy", () -> CreativeModeTab.builder()
         .title(Component.translatable("itemGroup.luminancy"))
         .icon(() -> new ItemStack(LUMINANCE_WAND.get()))
-        .displayItems((parameters, output) -> ITEMS.getEntries().forEach(item -> output.accept(item.get())))
+        .displayItems((parameters, output) -> ITEMS.getEntries().stream().filter(item -> item != INFUSED_FABRIC)
+            .forEach(item -> output.accept(item.get())))
         .build());
     net.minecraftforge.common.ForgeMod.enableMilkFluid();
     Luminall.register(bus);

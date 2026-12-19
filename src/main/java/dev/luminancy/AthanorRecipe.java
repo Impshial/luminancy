@@ -14,7 +14,7 @@ import net.minecraft.world.level.Level;
 /** Counted material requirements. Allocation can move an earlier match to another slot
  * if a later, narrower ingredient needs it. An item can never be paid twice. */
 public final class AthanorRecipe implements Recipe<Container> {
-  record Cost(Ingredient item,int count) {}
+  public record Cost(Ingredient item,int count) {}
   final ResourceLocation id;
   final List<Cost> costs;
   final int fluid,units,ticks;
@@ -27,6 +27,11 @@ public final class AthanorRecipe implements Recipe<Container> {
       throw new IllegalArgumentException("Invalid Athanor recipe "+id);
     this.id=id;this.costs=List.copyOf(costs);this.fluid=fluid;this.color=color;this.units=units;this.ticks=ticks;this.result=result;
   }
+  public List<Cost> materials() { return costs; }
+  public int luminall() { return fluid; }
+  public int spectra() { return units; }
+  public int duration() { return ticks; }
+  public Optics.Color color() { return color; }
   boolean accepts(ItemStack s){return !s.isEmpty()&&costs.stream().anyMatch(c->c.item.test(s));}
   int[] plan(java.util.function.IntFunction<ItemStack> slots) {
     int[] stock=new int[6];

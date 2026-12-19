@@ -16,14 +16,16 @@ public final class AthanorMenu extends AbstractContainerMenu {
     super(Industry.MENU.get(),id);machine=target;values=data;addDataSlots(values);
     for(int i=0;i<7;i++){
       boolean result=i==6;
-      addSlot(new SlotItemHandler(contents,i,result?149:35+18*(i%2),result?38:20+18*(i/2)){
+      addSlot(new SlotItemHandler(contents,i,slotX(i),slotY(i)){
         @Override public boolean mayPlace(ItemStack stack){return !result&&Athanor.accepts(inv.player.level(),stack);}
         @Override public void setChanged(){super.setChanged();if(machine!=null&&!inv.player.level().isClientSide)machine.mark();}
       });
     }
-    for(int i=0;i<27;i++)addSlot(new Slot(inv,9+i,8+i%9*18,94+i/9*18));
-    for(int i=0;i<9;i++)addSlot(new Slot(inv,i,8+i*18,152));
+    for(int i=0;i<27;i++)addSlot(new Slot(inv,9+i,12+i%9*18,117+i/9*18));
+    for(int i=0;i<9;i++)addSlot(new Slot(inv,i,12+i*18,175));
   }
+  public static int slotX(int i){return i==6 ? 151 : 36+18*(i%2);}
+  public static int slotY(int i){return i==6 ? 44 : 26+18*(i/2);}
   public int value(int i){return values.get(i);}
   @Override public boolean stillValid(Player player){
     return machine!=null&&!machine.isRemoved()&&machine.getLevel()==player.level()

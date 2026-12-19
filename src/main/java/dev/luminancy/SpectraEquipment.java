@@ -18,8 +18,10 @@ public final class SpectraEquipment {
   static final DeferredRegister<SoundEvent> SOUNDS=DeferredRegister.create(ForgeRegistries.SOUND_EVENTS,Luminancy.MOD_ID);
   public static final RegistryObject<SoundEvent> BEAM=SOUNDS.register("resonator_beam",()->SoundEvent.createVariableRangeEvent(Luminancy.id("resonator_beam")));
   public static final RegistryObject<SoundEvent> SHUTDOWN=SOUNDS.register("resonator_shutdown",()->SoundEvent.createVariableRangeEvent(Luminancy.id("resonator_shutdown")));
+  public static final RegistryObject<Item> MECHANICAL_SOCKET =
+      Luminancy.ITEMS.register("platform_socket", () -> new Item(new Item.Properties()));
   static void register(IEventBus bus){
-    for(String id:new String[]{"iron_gear","platform_socket","binding_glass","binding_glass_pane"})
+    for(String id:new String[]{"iron_gear","binding_glass","binding_glass_pane"})
       Luminancy.ITEMS.register(id,()->new Item(new Item.Properties()));
     SOUNDS.register(bus);
   }

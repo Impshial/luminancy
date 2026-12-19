@@ -5,8 +5,23 @@
   },
   "overrides": [
     {
-      "predicate": { "luminancy:oculus_lens": 1 },
+      "predicate": {
+        "luminancy:oculus_lens": 1
+      },
       "model": "luminancy:item/hat_with_lens"
+    },
+    {
+      "predicate": {
+        "luminancy:tailored": 1
+      },
+      "model": "luminancy:item/tailored/hat"
+    },
+    {
+      "predicate": {
+        "luminancy:tailored": 1,
+        "luminancy:oculus_lens": 1
+      },
+      "model": "luminancy:item/tailored/hat_with_lens"
     }
   ]
 }
