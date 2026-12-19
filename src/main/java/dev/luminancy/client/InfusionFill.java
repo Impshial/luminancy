@@ -16,13 +16,16 @@ import net.minecraft.world.item.*;
 /** Clip the actual empty/full item meshes at a shared height; never overlay coplanar faces. */
 final class InfusionFill {
   private BakedModel emptyModel, fullModel;
-  private final Map<Integer, List<BakedQuad>> meshes = new HashMap<>();
+  private record Mesh(List<BakedQuad> raw, List<BakedQuad> filled) {}
+  private final Map<Integer, Mesh> meshes = new HashMap<>();
 
   void render(Item input, Item output, int charge, int capacity, PoseStack pose, MultiBufferSource buffers, int light) {
     var mc = Minecraft.getInstance();
     var renderer = mc.getItemRenderer();
-    BakedModel empty = renderer.getModel(input.getDefaultInstance(), mc.level, null, 0);
-    BakedModel full = renderer.getModel(output.getDefaultInstance(), mc.level, null, 0);
+    var raw = input.getDefaultInstance();
+    var filled = output.getDefaultInstance();
+    BakedModel empty = renderer.getModel(raw, mc.level, null, 0);
+    BakedModel full = renderer.getModel(filled, mc.level, null, 0);
     if (emptyModel != empty || fullModel != full) {
       emptyModel = empty; fullModel = full; meshes.clear();
     }
@@ -31,9 +34,20 @@ final class InfusionFill {
     empty.applyTransform(ItemDisplayContext.FIXED, pose, false);
     pose.translate(-.5, -.5, -.5);
     VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
-    for (var quad : mesh)
-      out.putBulkData(pose.last(), quad, 1, 1, 1, light, OverlayTexture.NO_OVERLAY);
+    draw(pose, out, mesh.raw(), raw, light);
+    draw(pose, out, mesh.filled(), filled, light);
     pose.popPose();
+  }
+
+  // Clipping bypasses ItemRenderer. Resolve the tint for each half independently,
+  // even when the two items share the same atlas sprite (such as steel).
+  private static void draw(PoseStack pose, VertexConsumer out, List<BakedQuad> quads, ItemStack stack, int light) {
+    var colors = Minecraft.getInstance().getItemColors();
+    for (var quad : quads) {
+      int tint = quad.isTinted() ? colors.getColor(stack, quad.getTintIndex()) : -1;
+      out.putBulkData(pose.last(), quad, (tint >> 16 & 255) / 255f, (tint >> 8 & 255) / 255f,
+          (tint & 255) / 255f, light, OverlayTexture.NO_OVERLAY);
+    }
   }
 
   private static List<BakedQuad> quads(BakedModel model) {
@@ -44,10 +58,10 @@ final class InfusionFill {
     return result;
   }
 
-  private static List<BakedQuad> mesh(BakedModel empty, BakedModel full, int charge, int capacity) {
+  private static Mesh mesh(BakedModel empty, BakedModel full, int charge, int capacity) {
     var raw = quads(empty); var filled = quads(full);
-    if (charge <= 0) return raw;
-    if (charge >= capacity) return filled;
+    if (charge <= 0) return new Mesh(raw, List.of());
+    if (charge >= capacity) return new Mesh(List.of(), filled);
     float low = Float.POSITIVE_INFINITY, high = Float.NEGATIVE_INFINITY;
     // Generated sprites have full-canvas front and back quads, including transparent
     // padding. Their upper and lower edge quads delimit the visible pile of dust.
@@ -63,10 +77,10 @@ final class InfusionFill {
       }
     }
     float cut = low + (high - low) * charge / capacity;
-    List<BakedQuad> result = new ArrayList<>();
-    for (var quad : raw) clip(quad, cut, false, result);
-    for (var quad : filled) clip(quad, cut, true, result);
-    return List.copyOf(result);
+    List<BakedQuad> above = new ArrayList<>(), below = new ArrayList<>();
+    for (var quad : raw) clip(quad, cut, false, above);
+    for (var quad : filled) clip(quad, cut, true, below);
+    return new Mesh(List.copyOf(above), List.copyOf(below));
   }
 
   private static void clip(BakedQuad quad, float cut, boolean below, List<BakedQuad> out) {

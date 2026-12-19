@@ -47,9 +47,7 @@ class IndustrySprites {
       if(y>7&&y<15)rect(margin+1,y,14-margin*2,1,y>12?0xff28171a:0xff140f14);
     }
     rect(3,15,10,1,0xff362f35);rect(4,14,8,1,0xff412226); save("block/athanor_front");
-    String[] ingot={"................","................",".........0000...",".......0066540..",".....0066544300.","...006654443320.","..0665444333320.",".06554433332210.",".0544333322110..",".043333221100...",".0322221100.....","..0111100.......","...0000........."};
-    sprite("steel_ingot","ff171c23 ff303945 ff495563 ff606f7f ff81919d ffa4b4bf ffd7e3e7",ingot);
-    sprite("infused_steel_ingot","ff1b1429 ff302042 ff51416b ff6e588c ff8a76ac ffc190f5 ffe5dbff",ingot);
+    // Both steel items use the game's iron ingot sprite with client-side tints.
     sprite("carbonized_iron","ff111018 ff222127 ff333137 ff44424b ff777883 ffc6c7cb fff5f4f6",
       "................","................",".......000......",".....0032300....","....023542130...","...0324411320...","..021202345230..","..0121132564210.",".03234211032110.",".01256302113320.",".01344213421210.","..011120451110..","....001122000...","......0000......");
     sprite("transference_vial","ff473020 ff985c34 ffc78c51 ffd8b177 ff6295a9 ffb2e2e9 fff0fdff 339ddcff",

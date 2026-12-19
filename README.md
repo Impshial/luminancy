@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.5.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.4 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.5.1 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.5 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -109,7 +109,7 @@ Only the selected wand can supply an Infusing Pedestal within the donor range (f
 
 The gauge appears only while a wand is selected. In the client config, under `[wandHud]`, set `position` to `BOTTOM_LEFT` (default) or `BOTTOM_RIGHT`. Set `orientation` independently to `HORIZONTAL` (default) or `VERTICAL`.
 
-Wrench is the standalone wand's only mode. Sneak-scroll moves through the hotbar. With Automatons 0.23.4 installed, sneak-scroll selects Assign, Protect, Revoke or Wrench.
+Wrench is the standalone wand's only mode. Sneak-scroll moves through the hotbar. With Automatons 0.23.5 installed, sneak-scroll selects Assign, Protect, Revoke or Wrench.
 
 ## Collecting and storing Luminall
 
@@ -144,7 +144,7 @@ Accepting destinations split the available amount, with any extra unit rotating 
 
 ## Upgrading from 0.3
 
-Back up the world first. If using Automatons, upgrade both mods together on the server and all clients. Automatons 0.23.4 requires Luminancy 0.5.0 or later for Minecraft 1.20.1. Luminancy still runs on its own. Existing ordinary tanks keep their local saved fluid and begin settling after load. Coal and charcoal pieces move from the automatons namespace to luminancy. Update external recipe and filter IDs to `luminancy:coal_piece` and `luminancy:charcoal_piece`.
+Back up the world first. If using Automatons, upgrade both mods together on the server and all clients. Automatons 0.23.5 requires Luminancy 0.5.1 or later for Minecraft 1.20.1. Luminancy still runs on its own. Existing ordinary tanks keep their local saved fluid and begin settling after load. Coal and charcoal pieces move from the automatons namespace to luminancy. Update external recipe and filter IDs to `luminancy:coal_piece` and `luminancy:charcoal_piece`.
 
 ## Build and run
 
@@ -155,9 +155,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.5.0.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.5.1.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.5.0`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.5.0`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.5.1`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.5.1`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

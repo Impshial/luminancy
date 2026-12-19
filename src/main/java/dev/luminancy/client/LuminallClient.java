@@ -70,6 +70,9 @@ public final class LuminallClient {
 
   @SubscribeEvent
   public static void colors(RegisterColorHandlersEvent.Item event) {
+    // Only the Luminancy stacks are tinted. Resource packs still supply the iron sprite.
+    event.register((stack, layer) -> layer == 0 ? 0xff969ba0 : -1, Industry.STEEL.get());
+    event.register((stack, layer) -> layer == 0 ? 0xffbf88f5 : -1, Industry.INFUSED_STEEL.get());
     event.register((stack, tint) -> tint == 0 ? Luminall.COLOR : -1, Luminall.BOTTLE.get(), Luminall.CREATIVE_TANK_ITEM.get());
     event.register(
         new net.minecraftforge.client.model.DynamicFluidContainerModel.Colors(),

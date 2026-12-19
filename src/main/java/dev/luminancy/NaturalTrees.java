@@ -33,8 +33,9 @@ public final class NaturalTrees {
 
   public static boolean isRoot(ServerLevel l, BlockPos p) {
     if (!l.hasChunkAt(p) || !supported(l.getBlockState(p))) return false;
+    // A branch can rotate upright when it lands.
+    if (SourceReserves.get(l).isFallenLog(p.asLong())) return false;
     BlockState baseState = l.getBlockState(p);
-    // Sideways logs left by a completed fall are harvested individually, even under a canopy.
     if (baseState.hasProperty(RotatedPillarBlock.AXIS)
         && baseState.getValue(RotatedPillarBlock.AXIS) != Direction.Axis.Y) return false;
     if (soil(l.getBlockState(p.below()))) return true;
@@ -84,7 +85,14 @@ public final class NaturalTrees {
       BlockPos pos = pending.removeFirst();
       if (logs.contains(pos)) continue;
       if (!l.hasChunkAt(pos)) return new Result(null, "Tree crosses unloaded chunks", pos);
-      if (!definition.logs().contains(l.getBlockState(pos).getBlock())) continue;
+      BlockState log = l.getBlockState(pos);
+      if (!definition.logs().contains(log.getBlock()) || data.isFallenLog(pos.asLong())) continue;
+      // Older saves marked landed trunks only as natural wood. Recognize sideways logs
+      // resting on soil at the base, without discarding horizontal canopy branches.
+      if (pos.getY() <= root.getY() && data.isNaturalLog(pos.asLong())
+          && !data.isPlacedLog(pos.asLong()) && log.hasProperty(RotatedPillarBlock.AXIS)
+          && log.getValue(RotatedPillarBlock.AXIS).isHorizontal()
+          && soil(l.getBlockState(pos.below()))) continue;
       if (pos.getY() < root.getY() - (mangrove ? 3 : 0)
           || pos.getY() > root.getY() + definition.height()
           || Math.abs(pos.getX() - root.getX()) > definition.spread()
@@ -230,17 +238,18 @@ public final class NaturalTrees {
     var definition = TreeSpecies.forLog(level.getBlockState(source).getBlock());
     java.util.Set<BlockPos> seen = new java.util.HashSet<>();
     java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
+    SourceReserves data = SourceReserves.get(level);
     queue.add(source);
     while (!queue.isEmpty() && seen.size() < definition.maximumLogs()) {
       BlockPos pos = queue.removeFirst();
       if (!seen.add(pos)
           || !level.hasChunkAt(pos)
+          || data.isFallenLog(pos.asLong())
           || !definition.logs().contains(level.getBlockState(pos).getBlock())) continue;
       if (isRoot(level, pos)) {
         Tree tree = inspect(level, pos,
             at -> LuminaHooks.get().structure(level, at) ? "Worksite structure" : null).tree();
         if (tree != null && tree.logs().contains(source)) {
-          SourceReserves data = SourceReserves.get(level);
           for (BlockPos log : tree.logs()) data.setNaturalLog(log.asLong(), true);
           data.setDirty();
           return true;

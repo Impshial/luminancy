@@ -45,12 +45,24 @@ public final class SourceReserves extends SavedData {
   }
 
   private final Set<Long> naturalLogs = new HashSet<>();
+  // Landed timber still pays Lumina, but cannot support or extend a standing tree.
+  private final Set<Long> fallenLogs = new HashSet<>();
 
   public boolean isNaturalLog(long pos) {
-    return naturalLogs.contains(pos);
+    return naturalLogs.contains(pos) || isFallenLog(pos);
+  }
+
+  public boolean isFallenLog(long pos) {
+    return fallenLogs.contains(pos);
+  }
+
+  public void markFallenLog(long pos) {
+    naturalLogs.remove(pos);
+    if (fallenLogs.add(pos)) setDirty();
   }
 
   public void setNaturalLog(long pos, boolean value) {
+    if (!value && fallenLogs.remove(pos)) setDirty();
     if (value ? naturalLogs.add(pos) : naturalLogs.remove(pos)) setDirty();
   }
 
@@ -148,6 +160,7 @@ public final class SourceReserves extends SavedData {
 
   public static SourceReserves load(CompoundTag n) {
     var result = new SourceReserves();
+    for (long pos : n.getLongArray("FallenLogs")) result.fallenLogs.add(pos);
     for (long pos : n.getLongArray("NaturalLogs")) result.naturalLogs.add(pos);
     for (long pos : n.getLongArray("PlacedPlants")) result.placedPlants.add(pos);
     for (long pos : n.getLongArray("PlacedLogs")) result.placedLogs.add(pos);
@@ -176,6 +189,7 @@ public final class SourceReserves extends SavedData {
         });
     n.putLongArray("PlacedLogs", placedLogs.stream().mapToLong(Long::longValue).toArray());
     n.putLongArray("PlacedPlants", placedPlants.stream().mapToLong(Long::longValue).toArray());
+    n.putLongArray("FallenLogs", fallenLogs.stream().mapToLong(Long::longValue).toArray());
     n.putLongArray("NaturalLogs", naturalLogs.stream().mapToLong(Long::longValue).toArray());
     n.put("Sources", list);
     return n;

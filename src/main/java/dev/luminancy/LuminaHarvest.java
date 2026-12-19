@@ -132,6 +132,7 @@ public final class LuminaHarvest {
             && (state.is(net.minecraft.tags.BlockTags.LOGS) || state.is(net.minecraft.tags.BlockTags.LEAVES)
                 || state.is(Blocks.MANGROVE_ROOTS) || state.is(Blocks.MUDDY_MANGROVE_ROOTS))) {
           SourceReserves data = SourceReserves.get(l);
+          data.setNaturalLog(pos.asLong(), false);
           data.setPlacedLog(pos.asLong(), false); data.setPlacedPlant(pos.asLong(), false);
           LuminaHooks.get().placed(l, pos, true);
         } else markPlaced(l, pos, state);
