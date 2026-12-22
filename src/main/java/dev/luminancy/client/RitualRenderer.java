@@ -10,6 +10,8 @@ import net.minecraft.client.renderer.blockentity.*;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.*;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.*;
@@ -25,18 +27,20 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
     e.registerBlockEntityRenderer(Ritual.ENTITY.get(),RitualRenderer::new);
   }
   @SubscribeEvent public static void models(ModelEvent.RegisterAdditional e) {
-    for(String name:new String[]{"pylon_body","pylon_cap","pylon","pylon_glow","pylon_body_glow","pylon_cap_glow"}) e.register(Luminancy.id("block/"+name));
+    for(String name:new String[]{"pylon_body","pylon_cap","pylon"}) e.register(Luminancy.id("block/"+name));
   }
   private static float[] torus(int ring) {
-    var result=new float[SIDES*TUBE*4*7]; int k=0;
+    var result=new float[SIDES*TUBE*4*8]; int k=0;
     for(int a=0;a<SIDES;a++) for(int b=0;b<TUBE;b++) {
       for(int corner=0;corner<4;corner++) {
-        double along=2*Math.PI*(a+(corner==2 || corner==3 ? 1 : 0))/SIDES;
+        float turn=(a+(corner==2 || corner==3 ? 1 : 0))/(float)SIDES;
+        double along=2*Math.PI*turn;
         double around=2*Math.PI*(b+(corner==1 || corner==2 ? 1 : 0))/TUBE;
         double cos=Math.cos(along),sin=Math.sin(along),radial=Math.cos(around),up=Math.sin(around);
         double r=ringRadius(ring)+RING_RADIUS*radial/16;
         result[k++]=(float)(r*cos); result[k++]=(float)(RING_RADIUS*up/16); result[k++]=(float)(r*sin);
         result[k++]=(float)cos; result[k++]=(float)sin; result[k++]=(float)radial; result[k++]=(float)up;
+        result[k++]=turn;
       }
     }
     return result;
@@ -89,16 +93,22 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
         float[] mesh=MESH[i]; var matrix=pose.last().pose();
         // Project the eye onto each radial cross-section. The white stripe then stays
         // centered even on the receding sides of a tilted ring.
-        var eye=new org.joml.Matrix4f(matrix).invert();
-        for(int v=0;v<mesh.length;v+=7){
+        var eye=new Matrix4f(matrix).invert();
+        // The ring is self-lit. Use the second UV pair for scrolling Spectra and its atlas frame.
+        long now=level.getGameTime();
+        int frame=Math.round(ringFrame(i,now,partial)*256);
+        for(int v=0;v<mesh.length;v+=8){
           float x=eye.m30()*mesh[v+3]+eye.m32()*mesh[v+4]-ringRadius(i), y=eye.m31();
           float radial=mesh[v+5], up=mesh[v+6];
           out.vertex(matrix,mesh[v],mesh[v+1],mesh[v+2]).color(rgb>>16,rgb>>8&255,rgb&255,255)
-              .uv(x*up-y*radial,x*radial+y*up).endVertex();
+              .uv(x*up-y*radial,x*radial+y*up).overlayCoords(Math.round(ringU(i,mesh[v+7],now,partial)*1024),frame).endVertex();
         }
         pose.popPose();
       }
       pose.popPose();
+      if(t>10&&t<160)blur(buffers.getBuffer(SpectraBeamMaterial.GUIDE),pose.last().pose(),t);
+      if(charge(t)>0)RitualLightning.rings(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),pose.last().pose(),
+          pos.asLong()^area.start(),t);
       if(t>=40&&t<125)RitualEffects.transfer(entity,t,partial,pose,buffers,area);
     }
     var stack=entity.stack();
@@ -111,12 +121,32 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
     mc.getItemRenderer().renderStatic(stack,ItemDisplayContext.FIXED,Math.max(light,LightTexture.pack(10,0)),overlay,pose,buffers,level,0);
     pose.popPose();
   }
+  // One translucent sweep per ring. Its near edge is hidden by the opaque ring,
+  // and it narrows to nothing at the rotation axis. No previous-frame cache or screen blur.
+  private static void blur(VertexConsumer out,Matrix4f matrix,float t){
+    for(int ring=0;ring<3;ring++){
+      Vec3 last=null,tail=null;
+      int lastAlpha=0;
+      for(int i=0;i<=SIDES;i++){
+        double theta=i*2*Math.PI/SIDES;
+        var p=ringCenterline(ring,t,theta);
+        var delta=travel(ring,t,theta);
+        double distance=delta.length();
+        int alpha=Math.round(255*blurOpacity(distance));
+        var end=distance<.001?p:p.subtract(delta.scale(1+RING_RADIUS/(16*distance)));
+        if(i>0&&(alpha>0||lastAlpha>0)){
+          RitualEffects.vertex(out,matrix,last,0xfff9ec,lastAlpha);
+          RitualEffects.vertex(out,matrix,p,0xfff9ec,alpha);
+          RitualEffects.vertex(out,matrix,end,0xffd783,0);
+          RitualEffects.vertex(out,matrix,tail,0xffd783,0);
+        }
+        last=p;tail=end;lastAlpha=alpha;
+      }
+    }
+  }
   private static void model(String name,RitualEntity entity,PoseStack pose,MultiBufferSource buffers,int light,int overlay) {
     var mc=Minecraft.getInstance(); var m=mc.getModelManager().getModel(Luminancy.id("block/"+name));
     mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(),buffers.getBuffer(RenderType.entitySolid(InventoryMenu.BLOCK_ATLAS)),
         entity.getBlockState(),m,1,1,1,light,overlay);
-    var glow=mc.getModelManager().getModel(Luminancy.id("block/"+name+"_glow"));
-    mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(),buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS)),
-        entity.getBlockState(),glow,1,1,1,LightTexture.FULL_BRIGHT,overlay);
   }
 }

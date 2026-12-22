@@ -105,7 +105,7 @@ public final class RitualView {
       var pivot=origin.add(.5,REST+(TOP-REST)*lift(t),.5);
       for(int i=0;i<3;i++){
         var span=point(i,t,Math.PI/2,0);
-        out.put(new Emitter(floor,i),new Moving(pivot.subtract(span),pivot.add(span),0xffffff,3,5));
+        out.put(new Emitter(floor,i),new Moving(pivot.subtract(span),pivot.add(span),0xffffff,3,5+4*charge(t)));
       }
       if(t>=120&&t<125&&s.paid()&&preview.burst)
         out.put(new Emitter(floor,3),Moving.point(pivot,0xffffff,3,15*(125-t)/5));

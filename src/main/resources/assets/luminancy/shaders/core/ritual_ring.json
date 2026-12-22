@@ -1,8 +1,8 @@
 {
-  "vertex": "luminancy:ritual",
+  "vertex": "luminancy:ritual_ring",
   "fragment": "luminancy:ritual_ring",
-  "attributes": ["Position", "Color", "UV0"],
-  "samplers": [],
+  "attributes": ["Position", "Color", "UV0", "UV1"],
+  "samplers": [{"name": "Sampler0"}],
   "uniforms": [
     {"name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]},
     {"name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]},

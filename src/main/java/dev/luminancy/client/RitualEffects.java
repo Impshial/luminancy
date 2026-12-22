@@ -13,7 +13,7 @@ import static dev.luminancy.client.RitualMotion.*;
 final class RitualEffects {
   private static final Vec3 UP=new Vec3(0,1,0), X=new Vec3(1,0,0);
   private static final double TAU=Math.PI*2;
-  private static int density(){
+  static int density(){
     return switch(Minecraft.getInstance().options.particles().get()){
       case MINIMAL->1;
       case DECREASED->2;
@@ -25,7 +25,8 @@ final class RitualEffects {
     var level=be.getLevel();
     long now=level.getGameTime();
     float y=1+cap(t);
-    if(y>1.001)bridge(pose,buffers,be.getBlockPos().asLong(),t,y-1);
+    if(y>1.001)RitualLightning.gap(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),pose.last().pose(),
+        be.getBlockPos().asLong(),t,y-1);
     if(band!=0){
       var out=buffers.getBuffer(SpectraBeamMaterial.PYLON_BAND);
       var side=new Vec3(0,.017,0);
@@ -63,28 +64,15 @@ final class RitualEffects {
     }else{
       var color=Industry.catalyst(stack);
       if(color!=null&&t<100){
-        crystal(pose,buffers,hover(y,now,partial),color.rgb,(now%80+partial)*TAU/80,1);
+        var center=hover(y,now,partial);
+        crystal(pose,buffers,center,color.rgb,(now%80+partial)*TAU/80,1);
+        if(t>0)RitualLightning.catalyst(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),pose.last().pose(),
+            center,be.getBlockPos().asLong(),t,color.rgb);
       }
     }
   }
   private static Vec3 hover(float y,long tick,float partial){
     return new Vec3(.5,y+.39+.042*Math.sin(((tick%60)+partial)*TAU/60),.5);
-  }
-  private static void bridge(PoseStack pose,MultiBufferSource buffers,long seed,float t,float gap){
-    var out=buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW);
-    var matrix=pose.last().pose();
-    int alpha=(int)(248*ease(gap/.15f));
-    for(int arc=0;arc<5;arc++){
-      double theta=arc*TAU/5+(seed%47)+t*.039;
-      Vec3 root=new Vec3(.5+.22*Math.cos(theta),.75,.5+.22*Math.sin(theta)),a=root;
-      for(int i=1;i<=7;i++){
-        double u=i/7d,jitter=Math.sin(Math.PI*u)*gap*.158;
-        double noise=theta*13+i*4+t*1.35;
-        var b=root.add(Math.sin(noise)*jitter,u*gap,Math.sin(noise*1.7)*jitter);
-        line(out,matrix,a,b,.028,0xffffff,alpha/5);
-        line(out,matrix,a,b,.008,0xffffff,alpha);a=b;
-      }
-    }
   }
   static void transfer(RitualEntity altar,float t,float partial,PoseStack pose,MultiBufferSource buffers,RitualAreas.State state){
     var level=altar.getLevel(); var floor=altar.getBlockPos().below();
@@ -101,6 +89,8 @@ final class RitualEffects {
         if(color==null)continue;
         mist(buffers.getBuffer(SpectraBeamMaterial.RITUAL_MIST),matrix,i,t,color.rgb);
         if(t>=55)wisps(buffers.getBuffer(SpectraBeamMaterial.GUIDE),matrix,i,t,color.rgb);
+        RitualLightning.cloud(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),matrix,i,
+            floor.asLong()^state.start(),t,color.rgb);
       }else if(t>=100 && Industry.catalyst(be.stack())!=null){
         var origin=hover(1.5f,level.getGameTime(),partial).add(pos.getX()-floor.getX(),0,pos.getZ()-floor.getZ());
         float u=ease((t-100)/20);
@@ -212,7 +202,7 @@ final class RitualEffects {
       a=b;
     }
   }
-  private static void line(VertexConsumer out,Matrix4f m,Vec3 a,Vec3 b,double width,int rgb,int alpha){
+  static void line(VertexConsumer out,Matrix4f m,Vec3 a,Vec3 b,double width,int rgb,int alpha){
     var dir=b.subtract(a).normalize();
     var side=dir.cross(Math.abs(dir.y)>.88?X:UP).normalize().scale(width);
     ribbon(out,m,a,b,side,rgb,alpha);
@@ -222,7 +212,7 @@ final class RitualEffects {
     vertex(out,m,a.add(side),rgb,alpha);vertex(out,m,a.subtract(side),rgb,alpha);
     vertex(out,m,b.subtract(side),rgb,alpha);vertex(out,m,b.add(side),rgb,alpha);
   }
-  private static void vertex(VertexConsumer out,Matrix4f m,Vec3 p,int rgb,int alpha){
+  static void vertex(VertexConsumer out,Matrix4f m,Vec3 p,int rgb,int alpha){
     out.vertex(m,(float)p.x,(float)p.y,(float)p.z).color(rgb>>16&255,rgb>>8&255,rgb&255,alpha).endVertex();
   }
 }

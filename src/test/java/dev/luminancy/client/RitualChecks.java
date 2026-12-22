@@ -40,7 +40,33 @@ public final class RitualChecks {
     near(cap(150),.25,"half descent");
     near(lift(20),.5,"ring lift");
     near(lift(150),.5,"ring descent");
+    for(int i=0;i<3;i++){
+      float span=ringU(i,1,31,.5f)-ringU(i,0,31,.5f);
+      near(span,Math.round(span),"integral texture repeat at ring seam");
+      near(Math.abs(ringU(i,0,19,1)-ringU(i,0,20,0)),1,"seamless flow clock wrap");
+      check((ringU(i,0,5,0)>0)==(i==1),"middle ring counterflow");
+      for(long tick=0;tick<384;tick++){
+        float frame=ringFrame(i,tick,.25f);
+        check(frame>=0 && frame<64,"Spectra frame range");
+        near(frame,ringFrame(i,tick+192,.25f),"Spectra frame loop");
+      }
+    }
+    for(int ring=0;ring<3;ring++){
+      double theta=Math.PI/2;
+      near(travel(ring,0,theta).length(),0,"idle ring");
+      near(travel(ring,70,0).length(),0,"still pivot");
+      near(travel(ring,140,theta).length(),0,"no half-turn trail at reset");
+      near(travel(ring,160,theta).length(),0,"stopped ring");
+      float fast=blurOpacity(travel(ring,70,theta).length());
+      check(fast>blurOpacity(travel(ring,34,theta).length()) && fast>blurOpacity(travel(ring,135,theta).length()),
+          "blur follows ring speed");
+    }
+    near(blurOpacity(0),0,"no blur while stationary");
+    near(blurOpacity(1),.20,"maximum blur opacity");
+    check(strike(.5f)>.9 && strike(2.5f)==0 && strike(3)>.4 && strike(4)==0,"lightning and return stroke");
     for(float t=0;t<=160;t+=.25f){
+      if(t<=12||t>=140)near(charge(t),0,"no idle lightning");
+      if(t>=30&&t<=125)near(charge(t),1,"active lightning");
       check(cap(t)>=0&&cap(t)<=.5&&lift(t)>=0&&lift(t)<=1,"lift range");
       if(t>=10&&t<=140)near(cap(t),.5,"eight-pixel gap");
       if(t>=30&&t<=140)near(lift(t),1,"raised pivot");
@@ -71,6 +97,6 @@ public final class RitualChecks {
     }
     near(cap(160),0,"cap reset");
     near(lift(160),0,"rings reset");
-    System.out.println("Ritual checks passed: six payment orders, debit, duration, lift, torus geometry, mist timing, arc contact and reset.");
+    System.out.println("Ritual checks passed: six payment orders, debit, duration, lift, torus geometry, Spectra flow, motion blur, lightning, mist timing, arc contact and reset.");
   }
 }

@@ -1,12 +1,32 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "pylon_inner": "luminancy:block/pylon_inner",
-    "pylon_plate": "luminancy:block/pylon_plate",
-    "pylon_side": "luminancy:block/pylon_side",
-    "particle": "luminancy:block/pylon_side"
+    "stone": "minecraft:block/crying_obsidian",
+    "top": "minecraft:block/black_concrete",
+    "inner": "luminancy:block/pylon_inner",
+    "particle": "#stone",
+    "trim": "luminancy:block/pylon_plate"
   },
   "elements": [
-    {"from": [2, 0, 2], "to": [14, 16, 14], "faces": {"north": {"texture": "#pylon_side", "uv": [0, 0, 12, 16]}, "east": {"texture": "#pylon_side", "uv": [0, 0, 12, 16]}, "south": {"texture": "#pylon_side", "uv": [0, 0, 12, 16]}, "west": {"texture": "#pylon_side", "uv": [0, 0, 12, 16]}, "up": {"texture": "#pylon_plate", "uv": [0, 0, 16, 16]}, "down": {"texture": "#pylon_inner", "uv": [0, 0, 16, 16]}}}
+    {"from": [2, 0, 2], "to": [14, 12, 14], "faces": {
+      "north": {"texture": "#stone", "uv": [0, 4, 12, 16]},
+      "east": {"texture": "#stone", "uv": [3, 4, 15, 16]},
+      "south": {"texture": "#stone", "uv": [4, 4, 16, 16]},
+      "west": {"texture": "#stone", "uv": [1, 4, 13, 16]},
+      "down": {"texture": "#inner", "uv": [0, 0, 16, 16]}
+    }},
+    {"from": [2, 12, 2], "to": [14, 12.75, 14], "faces": {
+      "north": {"texture": "#trim", "uv": [2, 1, 14, 2]},
+      "east": {"texture": "#trim", "uv": [2, 1, 14, 2]},
+      "south": {"texture": "#trim", "uv": [2, 1, 14, 2]},
+      "west": {"texture": "#trim", "uv": [2, 1, 14, 2]}
+    }},
+    {"from": [2, 12.75, 2], "to": [14, 16, 14], "faces": {
+      "north": {"texture": "#stone", "uv": [0, 0, 12, 3.25]},
+      "east": {"texture": "#stone", "uv": [3, 0, 15, 3.25]},
+      "south": {"texture": "#stone", "uv": [4, 0, 16, 3.25]},
+      "west": {"texture": "#stone", "uv": [1, 0, 13, 3.25]},
+      "up": {"texture": "#top", "uv": [2, 2, 14, 14]}
+    }}
   ]
 }

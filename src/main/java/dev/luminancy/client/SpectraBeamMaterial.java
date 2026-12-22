@@ -1,5 +1,6 @@
 package dev.luminancy.client;
 
+import com.google.common.collect.ImmutableMap;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.luminancy.Luminancy;
@@ -10,9 +11,14 @@ import net.minecraftforge.client.event.RegisterShadersEvent;
 
 abstract class SpectraBeamMaterial extends RenderType {
   private static ShaderInstance shader,ringShader,mistShader;
-  static final RenderType RITUAL_RING = create("luminancy_ritual_ring", DefaultVertexFormat.POSITION_COLOR_TEX,
-      VertexFormat.Mode.QUADS, 65536, false, false, CompositeState.builder()
+  // UV1 carries animation coordinates. Leave UV2 out so dynamic lighting never edits them.
+  private static final VertexFormat RING_FORMAT=new VertexFormat(ImmutableMap.of(
+      "Position",DefaultVertexFormat.ELEMENT_POSITION,"Color",DefaultVertexFormat.ELEMENT_COLOR,
+      "UV0",DefaultVertexFormat.ELEMENT_UV0,"UV1",DefaultVertexFormat.ELEMENT_UV1));
+  static final RenderType RITUAL_RING = create("luminancy_ritual_ring", RING_FORMAT,
+      VertexFormat.Mode.QUADS, 196608, false, false, CompositeState.builder()
           .setShaderState(new ShaderStateShard(() -> ringShader))
+          .setTextureState(new TextureStateShard(SpectraReservoirRenderer.TEXTURE, false, false))
           .createCompositeState(false));
   static final RenderType RITUAL_MIST = create("luminancy_ritual_mist", DefaultVertexFormat.POSITION_COLOR_TEX,
       VertexFormat.Mode.QUADS, 16384, false, true, CompositeState.builder()
@@ -56,7 +62,7 @@ abstract class SpectraBeamMaterial extends RenderType {
 
   static void register(RegisterShadersEvent event) throws IOException {
     event.registerShader(new ShaderInstance(event.getResourceProvider(), Luminancy.id("ritual_ring"),
-        DefaultVertexFormat.POSITION_COLOR_TEX), loaded -> ringShader = loaded);
+        RING_FORMAT), loaded -> ringShader = loaded);
     event.registerShader(new ShaderInstance(event.getResourceProvider(), Luminancy.id("ritual_mist"),
         DefaultVertexFormat.POSITION_COLOR_TEX), loaded -> mistShader = loaded);
     event.registerShader(new ShaderInstance(event.getResourceProvider(), Luminancy.id("spectra_beam"),

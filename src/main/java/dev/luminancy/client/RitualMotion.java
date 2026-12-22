@@ -11,6 +11,11 @@ final class RitualMotion {
   static final Vec3 PIVOT=new Vec3(.5,TOP,.5);
   static float ease(float x){x=Mth.clamp(x,0,1);return x*x*(3-2*x);}
   static float lift(float t){return ease((t-10)/20)*ease((160-t)/20);}
+  static float charge(float t){return ease((t-12)/18)*ease((140-t)/15);}
+  // A short strike and a dimmer return stroke. The bolt geometry stays fixed during both.
+  static float strike(float age){
+    return ease(age/.45f)*ease((2.5f-age)/1.8f)+.62f*ease((age-2.5f)/.4f)*ease((4-age)/1.1f);
+  }
   static float cap(float t){return dev.luminancy.RitualAreas.State.capLift(t);}
   // The leading edge leaves the lid at 40 and the last of the mist rises away at 100.
   static float flow(float t,double u){
@@ -32,12 +37,33 @@ final class RitualMotion {
     return elapsed/97.5f*(ring==0?360:ring==1?-540:720);
   }
   static float ringRadius(int ring){return (23-3*ring)/16f;}
+  // Whole tiles around the loop, one tile per second. Adjacent rings counterflow.
+  static float ringU(int ring,float turn,long ticks,float partial){
+    float scroll=((ticks%20)+partial)/20f;
+    return turn*(12-2*ring)+(ring==1?scroll:-scroll);
+  }
+  static float ringFrame(int ring,long ticks,float partial){
+    return (Math.floorMod(ticks+ring*63,3*SpectraReservoirRenderer.FRAMES)+partial)/3f;
+  }
   static Vec3 point(int ring,float t,double theta,double offset){
     double yaw=ring*Math.PI/3,tilt=Math.toRadians(angle(ring,t));
     double radius=ringRadius(ring)+offset;
     double x=Math.cos(theta)*radius, z=Math.sin(theta)*radius;
     return new Vec3(x*Math.cos(yaw)+z*Math.cos(tilt)*Math.sin(yaw),-z*Math.sin(tilt),
         -x*Math.sin(yaw)+z*Math.cos(tilt)*Math.cos(yaw));
+  }
+  // A short shutter measured in game ticks, independent of the render frame rate.
+  // Never sample across the switch back to level geometry at the end of rotation.
+  static Vec3 ringCenterline(int ring,float t,double theta){
+    return point(ring,t,theta,0).add(.5,REST+(TOP-REST)*lift(t),.5);
+  }
+  static Vec3 travel(int ring,float t,double theta){
+    if(t<=10||t>=160)return Vec3.ZERO;
+    float previous=Math.max(t>=140?140:t>=30?30:10,t-.95f);
+    return ringCenterline(ring,t,theta).subtract(ringCenterline(ring,previous,theta));
+  }
+  static float blurOpacity(double distance){
+    return .20f*ease((float)distance/.145f);
   }
   static Vec3 source(int index,float t){
     var off=Ritual.OFFSETS.get(index);
