@@ -104,11 +104,17 @@ Make each Catalyst Base in the Athanor with four Sugar, four Clay Balls, one bre
 
 Craft eight Stone Bricks around Infused Glowstone Dust nine times for 81 Ritual Platform Bricks. Place four of those bricks in a cross around an Infused Lumite Shard to make four Ritual Cornerstones. Build a 9×9 floor with the Cornerstones at the corners and 77 bricks elsewhere. For an existing floor, replace just its four corners. All four glyphs brighten when the floor is complete.
 
-Place the Imbuement Altar in the center, eight Ring Foundations around it, and Pylons in positions three and seven along each edge. White ghosts mark missing components, red marks an obstruction, and green briefly confirms placement. Hold an Altar, Ring Foundation, Pylon or Luminance Wand to see the guide again. Three white rings appear when the structure is complete.
+Place the Imbuement Altar in the center, eight Ring Foundations around it, and Pylons in positions three and seven along each edge. White ghosts mark missing components, red marks an obstruction, and green briefly confirms placement. Hold an Altar, Ring Foundation, Pylon or Luminance Wand to see the guide again. Three dim purple rings appear when the structure is complete.
 
-Right-click the Altar with a target item or block. Retrieve it with an empty hand. Mount one Reservoir or finished Catalyst on any Pylon and leave two blocks clear above it. Shift-right-click with an empty hand to recover the attachment. A Spectra Conduit can refill a mounted Reservoir.
+Deposit a pickaxe, then right-click the Altar with an empty hand to choose an Imbuement. Shift-right-click with an empty hand to retrieve the tool or a Pylon attachment. Mount Reservoirs and one matching finished Catalyst on the Pylons. Keep three blocks above the Altar and two above each attachment clear. Spectra Conduits can refill mounted Reservoirs while idle.
 
-Right-click the Altar with the Luminance Wand to run the eight-second preview. Loaded Reservoirs and finished Catalysts rise with their caps. Empty and bare Pylons stay down. The preview leaves the target, stored Spectra, Catalysts and wand charge unchanged. No Imbuement is applied in this pass.
+| Imbuement | Base price | Catalyst | Effect |
+| --- | --- | --- | --- |
+| Magnetism | 64 Impetus, 32 Spatium | Attraction | Pulls loose items and XP within eight blocks while held in either hand. |
+| Excavation | 64 Impetus, 128 Spatium | Expansion | Mines a 3×3 plane on the struck face. Sneak for a single block. |
+| Auto Smelt | 128 Ignis | Combustion | Smelts eligible drops after Fortune. Silk Touch takes precedence. |
+
+All three are learned automatically. The second Imbuement on a pickaxe costs 1.5 times its base SU and the third costs twice its base SU. Each requires one Catalyst. Amber rings indicate missing requirements. When the rings turn white, use a Luminance Wand once. The eight-second ritual spends its inputs at the six-second burst. An interruption before the burst costs nothing. After the burst the result and payment are permanent. Repeat with a new selection for each additional Imbuement.
 
 ## Extraction Platform
 

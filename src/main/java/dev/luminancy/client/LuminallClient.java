@@ -39,6 +39,7 @@ public final class LuminallClient {
     event.enqueueWork(
         () -> {
           net.minecraft.client.gui.screens.MenuScreens.register(Industry.MENU.get(),AthanorScreen::new);
+          net.minecraft.client.gui.screens.MenuScreens.register(Industry.ALTAR_MENU.get(),AltarScreen::new);
           net.minecraft.client.gui.screens.MenuScreens.register(Industry.ARTISAN_MENU.get(),ArtisanScreen::new);
           ItemBlockRenderTypes.setRenderLayer(Luminancy.LANTERN.get(), RenderType.cutout());
           ItemBlockRenderTypes.setRenderLayer(Luminall.SOURCE.get(), RenderType.translucent());

@@ -12,8 +12,12 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      Luminancy.id("main"), () -> "9", "9"::equals, "9"::equals);
+      Luminancy.id("main"), () -> "10", "10"::equals, "10"::equals);
 
+  private record Choose(int menu,long session,long revision,int row){}
+  public static void select(AltarMenu menu,long revision,Imbuement choice){
+    CHANNEL.sendToServer(new Choose(menu.containerId,menu.session,revision,choice.ordinal()));
+  }
   private record WandPulse(int slot) {}
   private record Pickup(int orb, int player) {}
   private record Turn(net.minecraft.core.BlockPos pos, int step) {}
@@ -54,6 +58,16 @@ public final class LuminaNetwork {
   }
 
   static void init() {
+    CHANNEL.registerMessage(12,Choose.class,
+        (m,b)->b.writeVarInt(m.menu).writeLong(m.session).writeLong(m.revision).writeByte(m.row),
+        b->new Choose(b.readVarInt(),b.readLong(),b.readLong(),b.readUnsignedByte()),(m,context)->{
+          var ctx=context.get();var player=ctx.getSender();
+          ctx.enqueueWork(()->{
+            if(player!=null && player.containerMenu instanceof AltarMenu menu && menu.containerId==m.menu)
+              menu.select(player,m.session,m.revision,m.row);
+          });
+          ctx.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_SERVER));
     CHANNEL.registerMessage(11, CloseLectern.class,
         (request,b) -> b.writeUUID(request.opening).writeBoolean(request.take),
         b -> new CloseLectern(b.readUUID(), b.readBoolean()), (request,context) -> {
@@ -106,8 +120,7 @@ public final class LuminaNetwork {
       ctx.setPacketHandled(true);
     },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     CHANNEL.registerMessage(3, RitualAreas.State.class,
-        (s,b)->b.writeBlockPos(s.center()).writeBoolean(s.floor()).writeInt(s.installed()).writeLong(s.start()),
-        b->new RitualAreas.State(b.readBlockPos(),b.readBoolean(),b.readInt(),b.readLong()),
+        RitualAreas.State::write,RitualAreas.State::read,
         (s,context)->{
           var ctx=context.get();
           ctx.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->dev.luminancy.client.RitualView.receive(s)));

@@ -262,7 +262,11 @@ final class LibrumScreen extends Screen {
     int size = Math.min(layout.pageWidth()-40,(int)(font.width(title)*1.85f));
     art.item(selectedItem.icon().getDefaultInstance(),center-size/2-6,82,23);
     art.text(title,center+15,82,size,1.85f,INK,true);
-    for (int slot=0;slot<5;slot++) art.card(layout.card(slot),selectedItem,slot);
+    for (int slot=0;slot<5;slot++){
+      var rect=layout.card(slot);
+      art.card(rect,selectedItem,slot);
+      if(slot<selectedItem.readable().size() && rect.contains(mx,my))tooltip=label("order_cost");
+    }
   }
 
   private void empty(LibrumArt art, boolean fresh) {

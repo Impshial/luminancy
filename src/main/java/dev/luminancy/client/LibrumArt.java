@@ -121,31 +121,26 @@ final class LibrumArt {
     int w = rect.w(), h = rect.h(), x = rect.x(), y = rect.y();
     int iconSize = Math.min(w/9,h/5);
     int titleY = y + h*17/100;
-    symbol(32+16*slot,0,16,16,x+w/5-iconSize/2,titleY-iconSize/2,iconSize,iconSize);
-    text(label(card.name()).copy().withStyle(net.minecraft.ChatFormatting.BOLD),x+w*61/100,titleY,w*61/100,1.42f,INK,true);
+    item(card.catalyst().getDefaultInstance(),x+w/5,titleY,iconSize);
+    text(card.title().copy().withStyle(net.minecraft.ChatFormatting.BOLD),x+w*61/100,titleY,w*61/100,1.42f,INK,true);
     for (int percent : new int[]{30,69}) {
       int line = y+h*percent/100;
       g.fill(x+9,line,rect.right()-9,line+1,0xff74542b);
     }
-    int count = card.costs().size();
+    int count = card.costs.size();
     int column = (w-18)/count;
     for (int i=0; i<count; i++) {
-      var cost = card.costs().get(i);
+      var cost = card.costs.get(i);
       int cx = rect.cx()+(2*i+1-count)*column/2;
-      gem(cx,y+h*43/100,Math.min(iconSize,h/6),cost.rgb());
-      text(label("cost",cost.units()),cx,y+h*60/100,column-2,1.15f,INK,true);
+      gem(cx,y+h*43/100,Math.min(iconSize,h/6),cost.color().rgb);
+      text(label("cost",cost.base()),cx,y+h*60/100,column-2,1.15f,INK,true);
     }
-    int cy = y+h*81/100;
-    var catalyst = card.catalyst().getDefaultInstance();
-    var name = catalyst.getHoverName();
-    var prefix = label("catalyst");
-    int size = Math.min(17, h/6);
-    int chars = font.width(prefix)+font.width(name);
-    float scale = Math.min(1.12f,(w-size-26f)/chars);
-    int start = rect.cx()-Math.round(chars*scale+size+7)/2;
-    text(prefix,start,cy,w,scale,INK,false);
-    int iconX = start+Math.round(font.width(prefix)*scale)+4;
-    item(catalyst,iconX+size/2,cy,size);
-    text(name,iconX+size+3,cy,w,scale,INK,false);
+    int size=Math.min(16,h/7);
+    var catalyst=card.catalyst().getDefaultInstance();
+    var ingredient=card.ingredient().getDefaultInstance();
+    item(catalyst,x+w/8,y+h*78/100,size);
+    text(catalyst.getHoverName(),x+w*56/100,y+h*78/100,w*71/100,1.04f,INK,true);
+    item(ingredient,x+w/8,y+h*90/100,size);
+    text(ingredient.getHoverName(),x+w*56/100,y+h*90/100,w*71/100,1.04f,INK,true);
   }
 }

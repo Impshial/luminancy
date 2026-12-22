@@ -51,7 +51,9 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
     // The component itself is opaque. Sample the exposed space occupied by its model.
     light=LevelRenderer.getLightColor(level,pos.above());
     if(entity.getBlockState().is(Ritual.PYLON.get())) {
-      float elapsed=entity.participant()?time(RitualView.forPylon(pos),level.getGameTime(),partial):0;
+      var state=RitualView.forPylon(pos);
+      int lane=state==null?0:state.lane(pos);
+      float elapsed=lane!=0?time(state,level.getGameTime(),partial):0;
       float height=cap(elapsed);
       if(height<=0) model("pylon",entity,pose,buffers,light,overlay);
       else {
@@ -59,27 +61,38 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
         pose.pushPose(); pose.translate(0,height,0);
         model("pylon_cap",entity,pose,buffers,light,overlay); pose.popPose();
       }
-      RitualEffects.mount(entity,elapsed,partial,pose,buffers,light,overlay);
+      var quote=RitualView.quote(state);
+      int band=quote==null?(lane==0?0:lane<0?0xffbf32:0x58f597):
+          quote.indicator(Ritual.OFFSETS.indexOf(pos.subtract(state.center())),level.getGameTime()%400+partial);
+      RitualEffects.mount(entity,elapsed,partial,pose,buffers,light,overlay,lane,state!=null && state.paid(),band);
       return;
     }
     var area=RitualView.at(pos.below());
     float t=time(area,level.getGameTime(),partial), lift=lift(t);
     if(area!=null && area.formed()) {
+      var quote=RitualView.quote(area);
+      boolean ready=quote!=null && quote.ready();
+      int rgb=area.start()>=0 || ready?0xffffff:quote==null?0x643785:0xffae34;
+      float clock=level.getGameTime()%720+partial;
       pose.pushPose(); pose.translate(.5,Mth.lerp(lift,REST,TOP),.5);
       var out=buffers.getBuffer(RenderType.entitySolid(Luminancy.id("textures/misc/lumina.png")));
       for(int i=0;i<3;i++) {
         pose.pushPose();
         // A different horizontal tilt axis for each ring; all share one fixed pivot.
+        if(ready){
+          pose.mulPose(Axis.YP.rotationDegrees(clock*(i==1?-.5f:.5f)));
+          pose.translate(0,.028*Math.sin(clock*Math.PI/90+i*2),0);
+        }
         pose.mulPose(Axis.YP.rotationDegrees(i*60));
         pose.mulPose(Axis.XP.rotationDegrees(angle(i,t)));
         float[] mesh=MESH[i]; var matrix=pose.last().pose();
         for(int v=0;v<mesh.length;v+=3)
-          out.vertex(matrix,mesh[v],mesh[v+1],mesh[v+2]).color(255,255,255,255).uv(.5f,.5f)
+          out.vertex(matrix,mesh[v],mesh[v+1],mesh[v+2]).color(rgb>>16,rgb>>8&255,rgb&255,255).uv(.5f,.5f)
               .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0,1,0).endVertex();
         pose.popPose();
       }
       pose.popPose();
-      if(t>=40&&t<125)RitualEffects.transfer(entity,t,partial,pose,buffers);
+      if(t>=40&&t<125)RitualEffects.transfer(entity,t,partial,pose,buffers,area);
     }
     var stack=entity.stack();
     if(stack.isEmpty()) return;

@@ -1,5 +1,6 @@
 {
   "luminancy_world_lighting": "luminancy_lighting.js",
   "luminancy_packed_optics": "luminancy_packed_optics.js",
-  "luminancy_lectern": "luminancy_lectern.js"
+  "luminancy_lectern": "luminancy_lectern.js",
+  "luminancy_harvest": "luminancy_harvest.js"
 }

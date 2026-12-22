@@ -27,6 +27,9 @@ public final class RitualView {
     RitualAreas.State state;
     long showUntil;
     boolean burst;
+    RitualPlan quote;
+    long sampled=-1;
+    Hum hum;
     final long[] flash=new long[Ritual.OFFSETS.size()];
     Preview(RitualAreas.State s,long now) { state=s; showUntil=now+100; }
   }
@@ -40,11 +43,12 @@ public final class RitualView {
     int added=state.installed() & ~preview.state.installed();
     for(int i=0;i<preview.flash.length;i++) if((added & 1<<i)!=0) preview.flash[i]=now+12;
     if(preview.state.start()!=state.start() || !preview.burst)
-      preview.burst=state.start()>=0 && now-state.start()<120;
+      preview.burst=!state.paid() && state.start()>=0 && now-state.start()<120;
+    preview.sampled=-1;
     preview.state=state;
   }
   static boolean showBurst(BlockPos floor){
-    var p=previews.get(floor);return p!=null&&p.burst;
+    var p=previews.get(floor);return p!=null&&p.burst&&p.state.paid();
   }
   public static RitualAreas.State at(BlockPos floor) {
     var preview=previews.get(floor); return preview==null ? null : preview.state;
@@ -59,6 +63,38 @@ public final class RitualView {
   @SubscribeEvent public static void unload(ChunkEvent.Unload e) {
     if(e.getLevel() instanceof ClientLevel) previews.keySet().removeIf(p->new ChunkPos(p).equals(e.getChunk().getPos()));
   }
+  static RitualPlan quote(RitualAreas.State state){
+    if(state==null || !state.formed() || state.start()>=0)return null;
+    var p=previews.get(state.center());var w=Minecraft.getInstance().level;
+    if(p==null || w==null)return null;
+    if(p.sampled!=w.getGameTime()){
+      p.sampled=w.getGameTime();
+      var be=RitualPlan.mount(w,state.center(),0);
+      p.quote=be==null || be.selected()==null?null:RitualPlan.quote(be,be.selected(),true);
+    }
+    return p.quote;
+  }
+  private static final class Hum extends net.minecraft.client.resources.sounds.AbstractTickableSoundInstance {
+    final Preview area;
+    Hum(Preview area){
+      super(net.minecraft.sounds.SoundEvents.BEACON_AMBIENT,net.minecraft.sounds.SoundSource.BLOCKS,RandomSource.create());
+      this.area=area;
+      var c=area.state.center();x=c.getX()+.5;y=c.getY()+1.5;z=c.getZ()+.5;
+      volume=.12f;pitch=.76f;looping=true;
+    }
+    @Override public void tick(){
+      if(previews.get(area.state.center())!=area || area.hum!=this)stop();
+    }
+  }
+  @SubscribeEvent public static void ambient(net.minecraftforge.event.TickEvent.ClientTickEvent e){
+    var mc=Minecraft.getInstance();
+    if(e.phase!=net.minecraftforge.event.TickEvent.Phase.END || mc.player==null || mc.isPaused())return;
+    for(var p:previews.values()){
+      var plan=p.state.center().closerToCenterThan(mc.player.position(),16)?quote(p.state):null;
+      if(plan==null || !plan.ready())p.hum=null;
+      else if(p.hum==null || !mc.getSoundManager().isActive(p.hum))mc.getSoundManager().play(p.hum=new Hum(p));
+    }
+  }
   private record Emitter(BlockPos floor,int index){}
   static void lights(ClientLevel w,Map<Object,Moving> out){
     for(var preview:previews.values()){
@@ -71,16 +107,16 @@ public final class RitualView {
         var span=point(i,t,Math.PI/2,0);
         out.put(new Emitter(floor,i),new Moving(pivot.subtract(span),pivot.add(span),0xffffff,3,5));
       }
-      if(t>=120&&t<125&&preview.burst)
+      if(t>=120&&t<125&&s.paid()&&preview.burst)
         out.put(new Emitter(floor,3),Moving.point(pivot,0xffffff,3,15*(125-t)/5));
       float gap=cap(t);
       if(gap<.001f)continue;
       for(int i=9;i<Ritual.OFFSETS.size();i++){
         var pos=floor.offset(Ritual.OFFSETS.get(i));
-        if(!w.hasChunkAt(pos)||!(w.getBlockEntity(pos) instanceof RitualEntity be)||!be.participant())continue;
+        if(!w.hasChunkAt(pos)||!(w.getBlockEntity(pos) instanceof RitualEntity be)||s.lane(pos)==0)continue;
         var at=Vec3.atBottomCenterOf(pos).add(0,.75,0);
         out.put(new Emitter(floor,i),new Moving(at,at.add(0,gap,0),0xffffff,2.5,8*gap));
-        if(!be.reservoir()||flow(t)<=0)continue;
+        if(!be.reservoir()||flow(t)<=0||SpectraContents.of(be.stack()).color()==null)continue;
         var from=origin.add(source(i,t));var to=origin.add(contact(i,t));
         int rgb=SpectraContents.of(be.stack()).color().rgb;
         for(int k=0;k<4;k++)out.put(new Emitter(floor,i*4+k),

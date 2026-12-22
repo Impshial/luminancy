@@ -35,7 +35,7 @@ final class EquipmentPickup {
         || MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)))
       return fail(player, "denied");
     if (level.getBlockState(pos) != state) return fail(player, "changed");
-    if (ExtractionCycles.locked(level,pos)) return InteractionResult.FAIL;
+    if (ExtractionCycles.locked(level,pos) || state.getBlock() instanceof RitualBlock && RitualAreas.get(level).locked(pos,level.getGameTime())) return InteractionResult.FAIL;
     if (state.is(Optics.PLATFORM.get())) {
       var result = LuminaHooks.get().removePedestalAttachment(player, pos);
       if (result != InteractionResult.PASS) return result;

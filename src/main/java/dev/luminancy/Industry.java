@@ -35,6 +35,7 @@ public final class Industry {
   public static final RegistryObject<ArtisanBlock> ARTISAN = Luminancy.BLOCKS.register("artisans_bench",ArtisanBlock::new);
   public static final RegistryObject<BlockEntityType<ArtisanBench>> BENCH = Luminancy.BES.register("artisans_bench",
       () -> BlockEntityType.Builder.of(ArtisanBench::new,ARTISAN.get()).build(null));
+  public static final RegistryObject<MenuType<AltarMenu>> ALTAR_MENU = MENUS.register("imbuement_altar", () -> IForgeMenuType.create(AltarMenu::new));
   public static final RegistryObject<MenuType<ArtisanMenu>> ARTISAN_MENU = MENUS.register("artisans_bench", () -> IForgeMenuType.create(ArtisanMenu::new));
   public static final RegistryObject<RecipeType<ArtisanRecipe>> ARTISAN_TYPE = TYPES.register("artisan",()->RecipeType.simple(Luminancy.id("artisan")));
   static final RegistryObject<ArtisanRecipe.Serializer> ARTISAN_SERIALIZER = Luminancy.SERIALIZERS.register("artisan",ArtisanRecipe.Serializer::new);

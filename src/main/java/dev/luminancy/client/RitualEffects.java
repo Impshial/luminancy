@@ -20,17 +20,25 @@ final class RitualEffects {
       default->4;
     };
   }
-  static void mount(RitualEntity be,float t,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay){
+  static void mount(RitualEntity be,float t,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay,int debit,boolean paid,int band){
     var stack=be.stack();
-    if(stack.isEmpty())return;
     var level=be.getLevel();
     long now=level.getGameTime();
     float y=1+cap(t);
     if(y>1.001)bridge(pose,buffers,be.getBlockPos().asLong(),t,y-1);
+    if(band!=0){
+      var out=buffers.getBuffer(SpectraBeamMaterial.PYLON_BAND);
+      var side=new Vec3(0,.017,0);
+      var a=new Vec3(.123,.68,.123);
+      for(var b:new Vec3[]{new Vec3(.877,.68,.123),new Vec3(.877,.68,.877),new Vec3(.123,.68,.877),a}){
+        ribbon(out,pose.last().pose(),a,b,side,band,255);a=b;
+      }
+    }
+    if(stack.isEmpty())return;
     if(be.reservoir()){
       var stored=SpectraContents.of(stack);
       pose.pushPose();pose.translate(0,y,0);
-      float amount=Math.min(1,stored.units()/(float)SpectraContents.capacity(stack))*fill(t);
+      float amount=Math.min(1,units(t,stored.units(),debit,paid)/(float)SpectraContents.capacity(stack));
       if(amount>.0001){
         var glow=buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW);
         double phase=(now%100+partial)*TAU/100;
@@ -54,9 +62,8 @@ final class RitualEffects {
       pose.popPose();
     }else{
       var color=Industry.catalyst(stack);
-      if(color!=null&&(t<100||t>140)){
-        float size=t>140?ease((t-140)/20):1;
-        crystal(pose,buffers,hover(y,now,partial),color.rgb,(now%80+partial)*TAU/80,size);
+      if(color!=null&&t<100){
+        crystal(pose,buffers,hover(y,now,partial),color.rgb,(now%80+partial)*TAU/80,1);
       }
     }
   }
@@ -79,7 +86,7 @@ final class RitualEffects {
       }
     }
   }
-  static void transfer(RitualEntity altar,float t,float partial,PoseStack pose,MultiBufferSource buffers){
+  static void transfer(RitualEntity altar,float t,float partial,PoseStack pose,MultiBufferSource buffers,RitualAreas.State state){
     var level=altar.getLevel(); var floor=altar.getBlockPos().below();
     var matrix=pose.last().pose();
     if(t>=120){
@@ -88,12 +95,13 @@ final class RitualEffects {
     }
     for(int i=9;i<Ritual.OFFSETS.size();i++){
       var pos=floor.offset(Ritual.OFFSETS.get(i));
-      if(!level.hasChunkAt(pos)||!(level.getBlockEntity(pos) instanceof RitualEntity be)||!be.participant())continue;
+      if(!level.hasChunkAt(pos)||!(level.getBlockEntity(pos) instanceof RitualEntity be)||state.lane(pos)==0||be.stack().isEmpty())continue;
       if(be.reservoir()){
         var color=SpectraContents.of(be.stack()).color();
+        if(color==null)continue;
         OpticalEffects.transfer(pose,buffers,source(i,t),contact(i,t),color,i,t,flow(t));
         wisps(buffers.getBuffer(SpectraBeamMaterial.GUIDE),matrix,i,t,color.rgb);
-      }else if(t>=100){
+      }else if(t>=100 && Industry.catalyst(be.stack())!=null){
         var origin=hover(1.5f,level.getGameTime(),partial).add(pos.getX()-floor.getX(),0,pos.getZ()-floor.getZ());
         float u=ease((t-100)/20);
         crystal(pose,buffers,arc(origin,PIVOT,u),Industry.catalyst(be.stack()).rgb,

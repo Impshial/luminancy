@@ -10,6 +10,12 @@ import net.minecraftforge.client.event.RegisterShadersEvent;
 
 abstract class SpectraBeamMaterial extends RenderType {
   private static ShaderInstance shader;
+  // The indicator is opaque. Write depth so later solid Pylon batches cannot cover it.
+  static final RenderType PYLON_BAND = create("luminancy_pylon_band", DefaultVertexFormat.POSITION_COLOR,
+      VertexFormat.Mode.QUADS, 512, false, false, CompositeState.builder()
+          .setShaderState(POSITION_COLOR_SHADER)
+          .setCullState(NO_CULL)
+          .createCompositeState(false));
   static final RenderType GUIDE = create("luminancy_alignment_guide", DefaultVertexFormat.POSITION_COLOR,
       VertexFormat.Mode.QUADS, 8192, false, true, CompositeState.builder()
           .setShaderState(POSITION_COLOR_SHADER)

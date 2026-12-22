@@ -12,7 +12,9 @@ final class RitualMotion {
   static float lift(float t){return ease((t-10)/20)*ease((160-t)/20);}
   static float cap(float t){return dev.luminancy.RitualAreas.State.capLift(t);}
   static float flow(float t){return ease((t-40)/4)*ease((120-t)/20);}
-  static float fill(float t){return 1-ease((t-40)/65)+ease((t-140)/20);}
+  static float units(float t,int stored,int debit,boolean paid){
+    return paid?stored:Math.max(0,stored-Math.max(0,debit)*ease((t-40)/60));
+  }
   static float angle(int ring,float t){
     if(t<=30||t>=140)return 0;
     // Integrate two linear velocity ramps. 97.5 full-speed ticks give whole half-turns.

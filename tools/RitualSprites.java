@@ -77,6 +77,13 @@ class RitualSprites {
     });
   }
   public static void main(String[] args)throws Exception{
+    sprite("item/imbuement/magnetism",16,(x,y)->switch(y*16+x){
+      case 13*16+2,12*16+3->0x00697e;
+      case 13*16+3->0x92ffff;
+      case 14*16+2,13*16+4->0x0397b2;
+      case 14*16+3->0x004759;
+      default->-1;
+    });
     sprite("block/ritual_platform",16,RitualSprites::brick);
     var glyph=ImageIO.read(ROOT.resolve("block/ritual_cornerstone_lit.png").toFile());
     sprite("block/ritual_cornerstone",16,(x,y)->{

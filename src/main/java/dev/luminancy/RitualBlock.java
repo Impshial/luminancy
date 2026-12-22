@@ -32,11 +32,11 @@ public class RitualBlock extends Block {
   }
   @Override public VoxelShape getShape(BlockState s, BlockGetter w, BlockPos p, CollisionContext ctx) {
     if(part!=Ritual.Part.PYLON)return part==Ritual.Part.FOUNDATION?HALF:Shapes.block();
-    if(w instanceof Level level && level.getBlockEntity(p) instanceof RitualEntity mount && mount.participant()){
+    if(w instanceof Level level && level.getBlockEntity(p) instanceof RitualEntity mount && mount.pylon()){
       long now=level.getGameTime();
       var state=level instanceof ServerLevel server ? RitualAreas.get(server).runningAt(p,now)
           :dev.luminancy.client.RitualView.forPylon(p);
-      if(state!=null && state.running(now))
+      if(state!=null && state.running(now) && state.lane(p)!=0)
         return Shapes.or(BODY,CAP.move(0,RitualAreas.State.capLift(now-state.start()),0));
     }
     return COLUMN;
@@ -69,7 +69,10 @@ public class RitualBlock extends Block {
       if(held.is(Luminancy.LUMINANCE_WAND.get()) || held.is(Industry.CONDUIT.get().asItem()) && hit.getDirection().getAxis().isHorizontal())
         return InteractionResult.PASS;
       if(!RitualEntity.mountable(held) && !(p.isShiftKeyDown()&&held.isEmpty()))return InteractionResult.FAIL;
-    }else if (part != Ritual.Part.ALTAR || p.isShiftKeyDown()) return InteractionResult.PASS;
+    }else if (part != Ritual.Part.ALTAR || p.isShiftKeyDown() && !p.getItemInHand(hand).isEmpty()) return InteractionResult.PASS;
+    if(part==Ritual.Part.ALTAR && hand==InteractionHand.MAIN_HAND && p.getMainHandItem().isEmpty()
+        && (p.getOffhandItem().is(Luminancy.LUMINANCE_WAND.get()) || Imbuement.eligible(p.getOffhandItem())) && !p.isShiftKeyDown())
+      return InteractionResult.PASS;
     if (w.isClientSide) return InteractionResult.SUCCESS;
     if (!(p instanceof ServerPlayer player) || !(w.getBlockEntity(pos) instanceof RitualEntity altar)) return InteractionResult.FAIL;
     if (!RitualAreas.mayUse(player,pos)) return InteractionResult.FAIL;

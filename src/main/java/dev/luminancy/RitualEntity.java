@@ -18,7 +18,12 @@ public final class RitualEntity extends BlockEntity {
   public boolean pylon(){return getBlockState().is(Ritual.PYLON.get());}
   public boolean reservoir(){return pylon() && stack.is(SpectraEquipment.CONTAINER.get());}
   static boolean mountable(ItemStack s){return s.is(SpectraEquipment.CONTAINER.get()) || Industry.catalyst(s)!=null;}
-  public boolean participant(){return reservoir()?SpectraContents.of(stack).units()>0:pylon()&&Industry.catalyst(stack)!=null;}
+  private Imbuement selected;
+  private long revision;
+  public Imbuement selected(){return selected;}
+  public long revision(){return revision;}
+  void select(Imbuement ability){selected=ability;revision++;sync(false);}
+  void settle(ItemStack next){stack=next;}
   boolean clear(){
     return level.getBlockState(worldPosition.above()).isAir() && level.getBlockState(worldPosition.above(2)).isAir();
   }
@@ -30,7 +35,7 @@ public final class RitualEntity extends BlockEntity {
     contents.set(stack);
     sync(false);
   }
-  private void sync(boolean mountChanged){
+  void sync(boolean mountChanged){
     setChanged();
     level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),2);
     if(mountChanged)for(Direction d:Direction.values()){
@@ -43,7 +48,19 @@ public final class RitualEntity extends BlockEntity {
     var floor = worldPosition.below();
     var held = p.getItemInHand(hand);
     if (!pylon() && held.is(Luminancy.LUMINANCE_WAND.get())) return areas.activate(p,floor,this);
-    if (locked()) return InteractionResult.FAIL;
+    if (locked()) return RitualAreas.message(p,"running");
+    if(!pylon()){
+      if(!held.isEmpty() && !Imbuement.eligible(held))return RitualAreas.message(p,"target");
+      if(held.isEmpty() && !p.isShiftKeyDown()){
+        if(stack.isEmpty())return RitualAreas.message(p,"empty");
+        if(!Imbuement.valid(stack))return RitualAreas.message(p,"target");
+        long ticket=java.util.concurrent.ThreadLocalRandom.current().nextLong();
+        net.minecraftforge.network.NetworkHooks.openScreen(p,new SimpleMenuProvider(
+            (id,inv,viewer)->new AltarMenu(id,inv,worldPosition,ticket),Ritual.ALTAR.get().getName()),
+            buf->buf.writeBlockPos(worldPosition).writeLong(ticket));
+        return InteractionResult.CONSUME;
+      }
+    }
     if(pylon()){
       if(held.isEmpty()){
         if(!p.isShiftKeyDown()||stack.isEmpty())return InteractionResult.PASS;
@@ -59,10 +76,11 @@ public final class RitualEntity extends BlockEntity {
       p.setItemInHand(hand,stack);
       stack = ItemStack.EMPTY;
     } else return InteractionResult.CONSUME;
+    selected=null;revision++;
     sync(pylon());
     return InteractionResult.CONSUME;
   }
-  void eject(){drop();sync(true);}
+  void eject(){if(!locked()){drop();sync(true);}}
   void drop() {
     var previous = stack;
     stack = ItemStack.EMPTY;
@@ -70,9 +88,15 @@ public final class RitualEntity extends BlockEntity {
   }
   @Override protected void saveAdditional(CompoundTag n) {
     super.saveAdditional(n);
+    if(selected!=null)n.putString("Selected",selected.id);
+    if(revision!=0)n.putLong("Revision",revision);
     if (!stack.isEmpty()) n.put("Deposit",stack.save(new CompoundTag()));
   }
-  @Override public void load(CompoundTag n) { super.load(n); stack = ItemStack.of(n.getCompound("Deposit")); }
+  @Override public void load(CompoundTag n) { super.load(n);
+    stack=ItemStack.of(n.getCompound("Deposit"));revision=n.getLong("Revision");
+    selected=Imbuement.find(n.getString("Selected"));
+    if(selected!=null && (!Imbuement.valid(stack) || selected.installed(stack)))selected=null;
+  }
   @Override public CompoundTag getUpdateTag() {
     // An entirely empty update is dropped by the block entity packet. Send an explicit
     // empty stack so clients clear the previous target, vessel or crystal on retrieval.

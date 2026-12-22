@@ -1,5 +1,7 @@
 package dev.luminancy.client;
 
+import dev.luminancy.Imbuement;
+import dev.luminancy.Optics.Color;
 import dev.luminancy.Ritual;
 import dev.luminancy.RitualAreas;
 import net.minecraft.core.BlockPos;
@@ -14,9 +16,23 @@ public final class RitualChecks {
     check(Math.abs(actual-expected)<.00001,message+" "+actual);
   }
 
+  private static void order(Imbuement first,Imbuement second,Imbuement third,int red,int blue,int orange){
+    int[] totals=new int[Color.values().length];int installed=0;
+    for(var ability:java.util.List.of(first,second,third)){
+      for(var cost:ability.costs)totals[cost.color().ordinal()]+=cost.units(installed);
+      installed++;
+    }
+    check(totals[Color.RED.ordinal()]==red && totals[Color.BLUE.ordinal()]==blue
+        && totals[Color.ORANGE.ordinal()]==orange && java.util.Arrays.stream(totals).sum()==red+blue+orange,
+        "incorrect requirements for "+first+", "+second+", "+third);
+  }
   public static void run(){
+    var m=Imbuement.MAGNETISM;var x=Imbuement.EXCAVATION;var s=Imbuement.AUTO_SMELT;
+    order(m,x,s,160,224,256);order(m,s,x,192,288,192);
+    order(x,m,s,160,176,256);order(x,s,m,192,192,192);
+    order(s,m,x,224,304,128);order(s,x,m,224,256,128);
     var state=new RitualAreas.State(BlockPos.ZERO,true,Ritual.COMPLETE,1000);
-    check(!state.running(999)&&state.running(1000)&&state.running(1159)&&!state.running(1160),"simulation duration");
+    check(!state.running(999)&&state.running(1000)&&state.running(1159)&&!state.running(1160),"ritual duration");
     check(!new RitualAreas.State(BlockPos.ZERO,false,Ritual.COMPLETE,1000).running(1001),"missing floor");
     check(!new RitualAreas.State(BlockPos.ZERO,true,65535,1000).running(1001),"missing pylon");
     near(TOP,2.75,"pivot height");
@@ -29,8 +45,9 @@ public final class RitualChecks {
       if(t>=10&&t<=140)near(cap(t),.5,"eight-pixel gap");
       if(t>=30&&t<=140)near(lift(t),1,"raised pivot");
       if(t<40||t>=120)near(flow(t),0,"inactive stream");
-      if(t<=40||t==160)near(fill(t),1,"full vessel");
-      if(t>=105&&t<=140)near(fill(t),0,"simulated drain");
+      if(t<=40)near(units(t,60,44,false),60,"initial units");
+      if(t>=100)near(units(t,60,44,false),16,"exact debit, no refill");
+      near(units(t,16,44,true),16,"no double drain");
       for(int ring=0;ring<3;ring++){
         var point=point(ring,t,Math.PI/2,0);
         near(point.length()*32+2,48-6*ring,"outside diameter");
@@ -46,6 +63,6 @@ public final class RitualChecks {
     }
     near(cap(160),0,"cap reset");
     near(lift(160),0,"rings reset");
-    System.out.println("Ritual checks passed: duration, lift, torus geometry, arc contact and reset.");
+    System.out.println("Ritual checks passed: six payment orders, debit, duration, lift, torus geometry, arc contact and reset.");
   }
 }
