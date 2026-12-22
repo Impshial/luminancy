@@ -246,6 +246,7 @@
   "gui.luminancy.altar.short": "Missing Spectra",
   "gui.luminancy.altar.catalyst": "Missing Catalyst",
   "gui.luminancy.altar.ready": "Supplies ready",
+  "gui.luminancy.altar.start": "Right-click Altar\nwith Luminance Wand",
   "gui.luminancy.altar.duplicate": "Installed",
   "gui.luminancy.altar.clearance": "Clear overhead",
   "gui.luminancy.altar.empty": "No pickaxe",

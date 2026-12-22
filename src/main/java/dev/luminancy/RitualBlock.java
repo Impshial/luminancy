@@ -37,7 +37,7 @@ public class RitualBlock extends Block {
       var state=level instanceof ServerLevel server ? RitualAreas.get(server).runningAt(p,now)
           :dev.luminancy.client.RitualView.forPylon(p);
       if(state!=null && state.running(now) && state.lane(p)!=0)
-        return Shapes.or(BODY,CAP.move(0,RitualAreas.State.capLift(now-state.start()),0));
+        return Shapes.or(BODY,CAP.move(0,RitualAreas.State.capLift(state.frame(now,0)),0));
     }
     return COLUMN;
   }

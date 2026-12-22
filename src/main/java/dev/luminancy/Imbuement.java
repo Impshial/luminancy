@@ -73,6 +73,10 @@ public enum Imbuement {
     }
     return result;
   }
+  public static Imbuement lastInstalled(ItemStack stack){
+    if(!(data(stack) instanceof ListTag list) || list.isEmpty())return null;
+    return find(list.getString(list.size()-1));
+  }
   void append(ItemStack stack){
     var tag=stack.getOrCreateTag();
     var list=tag.getList(KEY,Tag.TAG_STRING);

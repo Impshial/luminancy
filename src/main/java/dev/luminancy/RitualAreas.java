@@ -39,8 +39,11 @@ public final class RitualAreas extends SavedData {
       for(int i=0;i<8;i++)lanes.add(b.readVarInt());
       return new State(center,floor,mask,start,List.copyOf(lanes),paid);
     }
+    public float frame(long now,float partial){
+      return running(now)?(now-start+partial)*Ritual.FRAMES/Ritual.DURATION:0;
+    }
     public static float capLift(float elapsed){
-      float f=net.minecraft.util.Mth.clamp(Math.min(elapsed/10,(Ritual.DURATION-elapsed)/20),0,1);
+      float f=net.minecraft.util.Mth.clamp(Math.min(elapsed/10,(Ritual.FRAMES-elapsed)/20),0,1);
       return .5f*f*f*(3-2*f);
     }
     public boolean formed() { return floor && installed == Ritual.COMPLETE; }
@@ -236,12 +239,19 @@ public final class RitualAreas extends SavedData {
       if(!a.running(w.getGameTime()) || !loaded(w,center) || !run.clear()
           || !a.paid && w.getPlayerByUUID(run.owner())==null){
         data.cancel(w,a);
-      }else if(!a.paid && elapsed>=120){
+      }else if(!a.paid && elapsed>=Ritual.PAYMENT_TICK){
         data.validate(w,center);
         if(data.at(center)!=a)continue;
         if(!run.commit(w,center)){data.cancel(w,a);continue;}
         data.update(w,new State(center,true,a.installed,a.start,a.lanes,true));
+        w.playSound(null,center.above(3),SoundEvents.ENCHANTMENT_TABLE_USE,SoundSource.BLOCKS,1f,.92f);
         w.playSound(null,center.above(3),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.BLOCKS,1.25f,1.45f);
+      }else if(elapsed==60){
+        w.playSound(null,center.above(3),SoundEvents.RESPAWN_ANCHOR_CHARGE,SoundSource.BLOCKS,.8f,1.2f);
+      }else if(elapsed>=72 && elapsed<200 && elapsed%18==0){
+        w.playSound(null,center.above(3),SoundEvents.AMETHYST_CLUSTER_HIT,SoundSource.BLOCKS,.8f,.8f+(elapsed-72)/135f);
+      }else if(elapsed==210){
+        w.playSound(null,center.above(3),SoundEvents.TRIDENT_RETURN,SoundSource.BLOCKS,.85f,1.2f);
       }
     }
   }
@@ -314,6 +324,7 @@ public final class RitualAreas extends SavedData {
     runs.put(c,payment);
     update(w,new State(c,true,Ritual.COMPLETE,payment.start(),payment.lanes(),false));
     altar.select(quote.choice());
+    w.playSound(null,c.above(),SoundEvents.BEACON_ACTIVATE,SoundSource.BLOCKS,1f,.95f);
     return InteractionResult.CONSUME;
   }
 }

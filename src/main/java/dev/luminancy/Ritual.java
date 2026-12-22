@@ -18,7 +18,10 @@ public final class Ritual {
       () -> BlockEntityType.Builder.of(RitualEntity::new, ALTAR.get(), PYLON.get()).build(null));
   public static final List<BlockPos> OFFSETS = layout();
   public static final int COMPLETE = (1 << 17) - 1;
-  public static final int DURATION = 160;
+  public static final int DURATION = 12 * 20;
+  // Ring, mist and lightning keyframes share a single animation clock.
+  public static final int FRAMES = 160;
+  public static final int PAYMENT_TICK = DURATION - 1; // The final active tick, before the Altar unlocks.
 
   private static RegistryObject<RitualBlock> block(String id, Part part) {
     return Luminancy.BLOCKS.register(id, () -> new RitualBlock(part));

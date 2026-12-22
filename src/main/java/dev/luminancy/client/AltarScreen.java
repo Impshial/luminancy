@@ -90,7 +90,7 @@ public final class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     g.drawString(font,catalyst.getHoverName(),137,143,TEXT);
     boolean ok=quote.catalyst()>=0;
     g.drawString(font,ok?"1/1":"0/1",272,143,ok?GOOD:BAD);
-    Component status=quote.ready()?label("ready"):label(quote.failure());
+    Component status=quote.ready()?label(preview==be.selected()?"start":"ready"):label(quote.failure());
     g.drawWordWrap(font,status,116,166,104,quote.ready()?GOOD:BAD);
   }
 }

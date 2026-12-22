@@ -26,7 +26,7 @@ public final class RitualView {
   private static final class Preview {
     RitualAreas.State state;
     long showUntil;
-    boolean burst;
+    Burst burst;
     RitualPlan quote;
     long sampled=-1;
     Hum hum;
@@ -42,13 +42,21 @@ public final class RitualView {
     if(state.floor() && !preview.state.floor() || !state.formed() && preview.state.formed()) preview.showUntil=now+100;
     int added=state.installed() & ~preview.state.installed();
     for(int i=0;i<preview.flash.length;i++) if((added & 1<<i)!=0) preview.flash[i]=now+12;
-    if(preview.state.start()!=state.start() || !preview.burst)
-      preview.burst=!state.paid() && state.start()>=0 && now-state.start()<120;
+    if(state.paid() && !preview.state.paid() && preview.state.start()==state.start()){
+      int lane=state.lanes().indexOf(-1);
+      if(lane>=0)preview.burst=new Burst(now,catalystPosition(Ritual.OFFSETS.get(lane+9),Ritual.FRAMES));
+    }
     preview.sampled=-1;
     preview.state=state;
   }
-  static boolean showBurst(BlockPos floor){
-    var p=previews.get(floor);return p!=null&&p.burst&&p.state.paid();
+  // The impact outlives the final paid tick. Only clients that saw the flight play it.
+  record Burst(long start,Vec3 center){
+    float progress(long now,float partial){return (now-start+partial)/6f;}
+  }
+  static Burst burst(BlockPos floor,long now){
+    var p=previews.get(floor);
+    if(p==null || p.burst==null || now-p.burst.start()>=6)return null;
+    return p.burst;
   }
   public static RitualAreas.State at(BlockPos floor) {
     var preview=previews.get(floor); return preview==null ? null : preview.state;
@@ -83,15 +91,21 @@ public final class RitualView {
       volume=.12f;pitch=.76f;looping=true;
     }
     @Override public void tick(){
-      if(previews.get(area.state.center())!=area || area.hum!=this)stop();
+      var level=Minecraft.getInstance().level;
+      if(level==null || previews.get(area.state.center())!=area || area.hum!=this){stop();return;}
+      float t=area.state.frame(level.getGameTime(),0);
+      float rise=ease(t/Ritual.FRAMES);
+      volume=.12f+.45f*charge(t)+.18f*rise;
+      pitch=.76f+.72f*rise;
     }
   }
   @SubscribeEvent public static void ambient(net.minecraftforge.event.TickEvent.ClientTickEvent e){
     var mc=Minecraft.getInstance();
     if(e.phase!=net.minecraftforge.event.TickEvent.Phase.END || mc.player==null || mc.isPaused())return;
     for(var p:previews.values()){
-      var plan=p.state.center().closerToCenterThan(mc.player.position(),16)?quote(p.state):null;
-      if(plan==null || !plan.ready())p.hum=null;
+      boolean nearby=p.state.center().closerToCenterThan(mc.player.position(),16);
+      var plan=nearby?quote(p.state):null;
+      if(!nearby || (!p.state.running(mc.level.getGameTime()) && (plan==null || !plan.ready())))p.hum=null;
       else if(p.hum==null || !mc.getSoundManager().isActive(p.hum))mc.getSoundManager().play(p.hum=new Hum(p));
     }
   }
@@ -99,23 +113,32 @@ public final class RitualView {
   static void lights(ClientLevel w,Map<Object,Moving> out){
     for(var preview:previews.values()){
       var s=preview.state;
-      if(!s.running(w.getGameTime()))continue;
-      float t=w.getGameTime()-s.start();
-      var floor=s.center();var origin=Vec3.atLowerCornerOf(floor.above());
+      long now=w.getGameTime();
+      var floor=s.center();
+      var flash=burst(floor,now);
+      if(flash==null && !s.running(now))continue;
+      var origin=Vec3.atLowerCornerOf(floor.above());
+      if(flash!=null)out.put(new Emitter(floor,3),Moving.point(origin.add(flash.center()).add(0,.6,0),
+          0xffffff,14-8*flash.progress(now,0),15));
+      if(!s.running(now))continue;
+      float t=s.frame(now,0);
       var pivot=origin.add(.5,REST+(TOP-REST)*lift(t),.5);
       for(int i=0;i<3;i++){
         var span=point(i,t,Math.PI/2,0);
-        out.put(new Emitter(floor,i),new Moving(pivot.subtract(span),pivot.add(span),0xffffff,3,5+4*charge(t)));
+        out.put(new Emitter(floor,i),new Moving(pivot.subtract(span),pivot.add(span),0xffffff,8,15));
       }
-      if(t>=120&&t<125&&s.paid()&&preview.burst)
-        out.put(new Emitter(floor,3),Moving.point(pivot,0xffffff,3,15*(125-t)/5));
       float gap=cap(t);
       if(gap<.001f)continue;
       for(int i=9;i<Ritual.OFFSETS.size();i++){
         var pos=floor.offset(Ritual.OFFSETS.get(i));
         if(!w.hasChunkAt(pos)||!(w.getBlockEntity(pos) instanceof RitualEntity be)||s.lane(pos)==0)continue;
         var at=Vec3.atBottomCenterOf(pos).add(0,.75,0);
-        out.put(new Emitter(floor,i),new Moving(at,at.add(0,gap,0),0xffffff,2.5,8*gap));
+        out.put(new Emitter(floor,i),new Moving(at,at.add(0,gap,0),0xffffff,5,15));
+        if(s.lane(pos)<0){
+          var color=Industry.catalyst(be.stack());
+          if(color!=null)out.put(new Emitter(floor,4),Moving.point(origin.add(catalystPosition(Ritual.OFFSETS.get(i),t)),color.rgb,5,15));
+          continue;
+        }
         if(!be.reservoir() || t<40 || t>=120)continue;
         var color=SpectraContents.of(be.stack()).color();
         if(color==null)continue;
@@ -124,7 +147,7 @@ public final class RitualView {
         for(int k=0;k<4;k++){
           float strength=flow(t,(k+.5)*.25);
           if(strength>0)out.put(new Emitter(floor,i*4+k),
-              new Moving(plume(from,to,k*.25),plume(from,to,(k+1)*.25),color.rgb,4.5,13*strength,true));
+              new Moving(plume(from,to,k*.25),plume(from,to,(k+1)*.25),color.rgb,6*strength,15,true));
         }
       }
     }

@@ -27,7 +27,7 @@ void main() {
     float v = clamp(0.5 + side * 0.68, 0.04, 0.96);
     float frame = floor(flow.y);
     float energy = mix(spectra(u, v, frame), spectra(u, v, frame + 1.0), fract(flow.y));
-    vec3 silver = mix(vec3(0.44, 0.49, 0.74), vec3(1.0), smoothstep(0.13, 0.52, energy));
+    vec3 silver = mix(vec3(0.68, 0.73, 0.92), vec3(1.0), smoothstep(0.13, 0.52, energy));
     vec3 center = tint.rgb * silver;
     vec4 ring = vec4(mix(center, gold, edge), 1.0);
     fragColor = linear_fog(ring * ColorModulator, vertexDistance, FogStart, FogEnd, FogColor);

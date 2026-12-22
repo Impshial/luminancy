@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import dev.luminancy.*;
 import static dev.luminancy.client.RitualMotion.*;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.blockentity.*;
 import net.minecraft.util.Mth;
@@ -46,7 +47,7 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
     return result;
   }
   private static float time(RitualAreas.State area,long now,float partial) {
-    return area!=null && area.running(now) ? now-area.start()+partial : 0;
+    return area==null?0:area.frame(now,partial);
   }
   @Override public void render(RitualEntity entity,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay) {
     var mc=Minecraft.getInstance();
@@ -59,6 +60,7 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
       var state=RitualView.forPylon(pos);
       int lane=state==null?0:state.lane(pos);
       float elapsed=lane!=0?time(state,level.getGameTime(),partial):0;
+      if(state!=null && state.running(level.getGameTime()))light=LightTexture.FULL_BRIGHT;
       float height=cap(elapsed);
       if(height<=0) model("pylon",entity,pose,buffers,light,overlay);
       else {
@@ -106,21 +108,47 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
         pose.popPose();
       }
       pose.popPose();
-      if(t>10&&t<160)blur(buffers.getBuffer(SpectraBeamMaterial.GUIDE),pose.last().pose(),t);
+      if(t>10&&t<Ritual.FRAMES)blur(buffers.getBuffer(SpectraBeamMaterial.GUIDE),pose.last().pose(),t);
       if(charge(t)>0)RitualLightning.rings(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),pose.last().pose(),
           pos.asLong()^area.start(),t);
-      if(t>=40&&t<125)RitualEffects.transfer(entity,t,partial,pose,buffers,area);
+      if(area.running(level.getGameTime()))RitualEffects.transfer(entity,t,pose,buffers,area);
+      var burst=RitualView.burst(area.center(),level.getGameTime());
+      if(burst!=null)RitualEffects.burst(pose.last().pose(),buffers,burst.center(),burst.progress(level.getGameTime(),partial));
     }
     var stack=entity.stack();
     if(stack.isEmpty()) return;
-    light=LevelRenderer.getLightColor(level,pos.above(lift>.5f ? 2 : 1));
+    light=area!=null && area.running(level.getGameTime())?LightTexture.FULL_BRIGHT
+        :LevelRenderer.getLightColor(level,pos.above(lift>.5f ? 2 : 1));
     boolean block=stack.getItem() instanceof BlockItem;
     pose.pushPose(); pose.translate(.5,Mth.lerp(lift,block ? 1.52f : 1.4f,TOP),.5);
     pose.mulPose(Axis.YP.rotationDegrees(((level.getGameTime()%360)+partial)*2));
+    var ability=displayedImbuement(entity,area,level.getGameTime());
+    if(ability!=null)renderName(mc.font,ability,pose,buffers);
     if(block)pose.scale(1.45f,1.45f,1.45f);
     mc.getItemRenderer().renderStatic(stack,ItemDisplayContext.FIXED,Math.max(light,LightTexture.pack(10,0)),overlay,pose,buffers,level,0);
     pose.popPose();
   }
+  static Imbuement displayedImbuement(RitualEntity altar,RitualAreas.State area,long now){
+    // Payment appends the Imbuement and clears the selection on the last tick.
+    if(area!=null && area.paid() && area.running(now))return Imbuement.lastInstalled(altar.stack());
+    return altar.selected();
+  }
+
+  private static void renderName(Font font,Imbuement ability,PoseStack pose,MultiBufferSource buffers){
+    var title=ability.title().getVisualOrderText();
+    int width=font.width(title);
+    if(width==0)return;
+    float scale=Math.min(.023f,1.55f/width);
+    pose.pushPose();
+    pose.translate(0,.66,0);
+    // Keep the item's plane of rotation. Read the opposite face after each half turn.
+    if(nameFacesAway(pose.last().pose()))pose.mulPose(Axis.YP.rotationDegrees(180));
+    pose.scale(scale,-scale,scale);
+    font.drawInBatch(title,-width/2f,-font.lineHeight/2f,0xffffe3a0,true,pose.last().pose(),
+        buffers,Font.DisplayMode.NORMAL,0,LightTexture.FULL_BRIGHT);
+    pose.popPose();
+  }
+
   // One translucent sweep per ring. Its near edge is hidden by the opaque ring,
   // and it narrows to nothing at the rotation axis. No previous-frame cache or screen blur.
   private static void blur(VertexConsumer out,Matrix4f matrix,float t){

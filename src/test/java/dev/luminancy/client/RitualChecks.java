@@ -31,8 +31,31 @@ public final class RitualChecks {
     order(m,x,s,160,224,256);order(m,s,x,192,288,192);
     order(x,m,s,160,176,256);order(x,s,m,192,192,192);
     order(s,m,x,224,304,128);order(s,x,m,224,256,128);
+    var pose=new org.joml.Matrix4f().rotateX(.4f).translate(0,1,-4);
+    check(!nameFacesAway(pose),"front of rotating Imbuement title");
+    pose.rotateY((float)Math.PI);
+    check(nameFacesAway(pose),"reverse Imbuement title after a half turn");
+    pose.rotateY((float)Math.PI);
+    check(!nameFacesAway(pose),"full turn restores Imbuement title");
     var state=new RitualAreas.State(BlockPos.ZERO,true,Ritual.COMPLETE,1000);
-    check(!state.running(999)&&state.running(1000)&&state.running(1159)&&!state.running(1160),"ritual duration");
+    check(!state.running(999)&&state.running(1000)&&state.running(1239)&&!state.running(1240),"12 second ritual");
+    check(Ritual.PAYMENT_TICK==239,"pay on the last tick");
+    for(int dx:new int[]{-4,-2,2,4})for(int sign:new int[]{-1,1}){
+      var lane=new BlockPos(dx,1,sign*(6-Math.abs(dx)));
+      var start=catalystPosition(lane,0);
+      near(start.distanceTo(Vec3.atBottomCenterOf(lane).add(0,CATALYST_HEIGHT,0)),0,"starts on cap");
+      double last=Double.POSITIVE_INFINITY;
+      for(int tick=0;tick<Ritual.DURATION;tick++){
+        var at=catalystPosition(lane,state.frame(1000+tick,0));
+        double radius=at.subtract(PIVOT).horizontalDistance();
+        check(radius<last,"continuous inward Catalyst flight");
+        last=radius;
+      }
+      near(last,ringRadius(0),"arrive on the outer ring");
+      near(catalystPosition(lane,Ritual.FRAMES).y,REST,"contact as rings settle");
+    }
+    near(state.frame(1225,0),150,"item descent");
+    near(state.frame(1240,0),0,"animation reset");
     check(!new RitualAreas.State(BlockPos.ZERO,false,Ritual.COMPLETE,1000).running(1001),"missing floor");
     check(!new RitualAreas.State(BlockPos.ZERO,true,65535,1000).running(1001),"missing pylon");
     near(TOP,2.75,"pivot height");

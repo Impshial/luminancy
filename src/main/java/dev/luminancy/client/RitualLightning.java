@@ -70,13 +70,13 @@ final class RitualLightning {
     }
   }
 
-  static void catalyst(VertexConsumer out,Matrix4f matrix,Vec3 center,long seed,float t,int rgb){
+  static void catalyst(VertexConsumer out,Matrix4f matrix,Vec3 center,Vec3 origin,long seed,float t,int rgb){
     float pulse=strike(t%11)*charge(t);
     if(pulse<=0)return;
     var random=new Random(seed+(int)(t/11)*173L);
     double theta=random.nextDouble()*Math.PI*2;
     var side=new Vec3(Math.cos(theta),0,Math.sin(theta));
-    bolt(out,matrix,center.add(side.scale(.15)),new Vec3(.5,1+cap(t),.5).add(side.scale(.29)),random,pulse,rgb);
+    bolt(out,matrix,center.add(side.scale(.15)),origin.add(side.scale(.29)),random,pulse,rgb);
   }
 
   private static void bolt(VertexConsumer out,Matrix4f matrix,Vec3 a,Vec3 b,Random random,float intensity,int rgb){

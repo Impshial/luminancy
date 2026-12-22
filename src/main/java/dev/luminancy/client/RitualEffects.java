@@ -1,7 +1,10 @@
 package dev.luminancy.client;
 
 import com.mojang.blaze3d.vertex.*;
+import com.mojang.math.Axis;
 import dev.luminancy.*;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.entity.ItemRenderer;
@@ -53,7 +56,7 @@ final class RitualEffects {
           }
           last=p;
         }
-        SpectraReservoirRenderer.renderFill(pose,buffers,now,be.getBlockPos().asLong(),stored.color(),amount,false,151);
+        SpectraReservoirRenderer.renderFill(pose,buffers,now,be.getBlockPos().asLong(),stored.color(),amount,false,t>0?255:151);
       }
       var mc=Minecraft.getInstance();
       var model=mc.getModelManager().getModel(Luminancy.id("block/reservoir"));
@@ -61,41 +64,31 @@ final class RitualEffects {
         mc.getItemRenderer().renderModelLists(part,stack,light,overlay,pose,
             ItemRenderer.getFoilBufferDirect(buffers,layer,true,stack.hasFoil()));
       pose.popPose();
-    }else{
-      var color=Industry.catalyst(stack);
-      if(color!=null&&t<100){
-        var center=hover(y,now,partial);
-        crystal(pose,buffers,center,color.rgb,(now%80+partial)*TAU/80,1);
-        if(t>0)RitualLightning.catalyst(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),pose.last().pose(),
-            center,be.getBlockPos().asLong(),t,color.rgb);
-      }
+    }else if(debit>=0 && Industry.catalyst(stack)!=null){
+      catalyst(be,pose,buffers,new Vec3(.5,y+CATALYST_HEIGHT,.5));
     }
   }
-  private static Vec3 hover(float y,long tick,float partial){
-    return new Vec3(.5,y+.39+.042*Math.sin(((tick%60)+partial)*TAU/60),.5);
-  }
-  static void transfer(RitualEntity altar,float t,float partial,PoseStack pose,MultiBufferSource buffers,RitualAreas.State state){
+  static void transfer(RitualEntity altar,float t,PoseStack pose,MultiBufferSource buffers,RitualAreas.State state){
     var level=altar.getLevel(); var floor=altar.getBlockPos().below();
     var matrix=pose.last().pose();
-    if(t>=120){
-      if(RitualView.showBurst(floor))burst(matrix,buffers,t);
-      return;
-    }
     for(int i=9;i<Ritual.OFFSETS.size();i++){
       var pos=floor.offset(Ritual.OFFSETS.get(i));
       if(!level.hasChunkAt(pos)||!(level.getBlockEntity(pos) instanceof RitualEntity be)||state.lane(pos)==0||be.stack().isEmpty())continue;
       if(be.reservoir()){
+        if(t<40 || t>=120)continue;
         var color=SpectraContents.of(be.stack()).color();
         if(color==null)continue;
         mist(buffers.getBuffer(SpectraBeamMaterial.RITUAL_MIST),matrix,i,t,color.rgb);
         if(t>=55)wisps(buffers.getBuffer(SpectraBeamMaterial.GUIDE),matrix,i,t,color.rgb);
         RitualLightning.cloud(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),matrix,i,
             floor.asLong()^state.start(),t,color.rgb);
-      }else if(t>=100 && Industry.catalyst(be.stack())!=null){
-        var origin=hover(1.5f,level.getGameTime(),partial).add(pos.getX()-floor.getX(),0,pos.getZ()-floor.getZ());
-        float u=ease((t-100)/20);
-        crystal(pose,buffers,arc(origin,PIVOT,u),Industry.catalyst(be.stack()).rgb,
-            (level.getGameTime()%80+partial)*TAU/80,1-ease((t-115)/5));
+      }else if(state.lane(pos)<0){
+        var color=Industry.catalyst(be.stack());
+        if(color==null)continue;
+        var center=catalystPosition(Ritual.OFFSETS.get(i),t);
+        catalyst(be,pose,buffers,center);
+        RitualLightning.catalyst(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),matrix,
+            center,source(i,t).add(0,-1,0),pos.asLong(),t,color.rgb);
       }
     }
   }
@@ -160,36 +153,26 @@ final class RitualEffects {
       spark(out,m,p,.025*(1-u)*flow(t,1),rgb,(int)(250*flow(t,1)));
     }
   }
-  private static void burst(Matrix4f m,MultiBufferSource buffers,float t){
-    float u=(t-120)/5;
+  static void burst(Matrix4f m,MultiBufferSource buffers,Vec3 center,float u){
     var out=buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW);
-    for(int i=0;i<7;i++)spark(out,m,PIVOT,(1-u)*(.16+i*.089),0xffffff,180-i*22);
+    for(int i=0;i<7;i++)spark(out,m,center,(1-u)*(.16+i*.089),0xffffff,180-i*22);
     for(int i=0;i<density()*18;i++){
       double a=i*2.39996, y=2*((i*.618)%1)-1, r=Math.sqrt(1-y*y);
       var dir=new Vec3(Math.cos(a)*r,y,Math.sin(a)*r);
-      var at=PIVOT.add(dir.scale((.18+u*1.28)*(.7+.25*Math.sin(i))));
+      var at=center.add(dir.scale((.18+u*1.28)*(.7+.25*Math.sin(i))));
       line(out,m,at,at.add(dir.scale(.22*(1-u))),.02*(1-u),0xffffff,(int)(255*(1-u)));
     }
   }
-  private static void crystal(PoseStack pose,MultiBufferSource buffers,Vec3 center,int rgb,double turn,float scale){
-    var m=pose.last().pose();var out=buffers.getBuffer(SpectraBeamMaterial.GUIDE);
-    double radius=.175*scale;
-    for(int i=0;i<8;i++){
-      double a=turn+i*TAU/8,b=a+TAU/8;
-      var first=center.add(radius*Math.cos(a),0,radius*Math.sin(a));
-      var next=center.add(radius*Math.cos(b),0,radius*Math.sin(b));
-      for(int side:new int[]{-1,1}){
-        var peak=center.add(0,side*.29*scale,0);
-        float intensity=(float)(.70+.16*Math.cos(a*3)+side*.14);
-        int shade=(int)((rgb>>16)*intensity)<<16|(int)((rgb>>8&255)*intensity)<<8|(int)((rgb&255)*intensity);
-        vertex(out,m,peak,side>0?0xfffada:shade,249);vertex(out,m,first,shade,249);
-        vertex(out,m,next,shade,249);vertex(out,m,peak,shade,249);
-      }
-    }
-    // A narrow highlight follows one edge without drawing a square halo over the facets.
-    var edge=center.add(radius*Math.cos(turn),0,radius*Math.sin(turn));
-    line(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),m,center.add(0,.29*scale,0),edge,
-        .009*scale,0xfff9ee,168);
+  private static void catalyst(RitualEntity mount,PoseStack pose,MultiBufferSource buffers,Vec3 center){
+    var mc=Minecraft.getInstance();
+    float scale=.8f;
+    pose.pushPose();
+    pose.translate(center.x,center.y,center.z);
+    pose.mulPose(Axis.YP.rotationDegrees(180-mc.gameRenderer.getMainCamera().getYRot()));
+    pose.scale(scale,scale,scale);
+    mc.getItemRenderer().renderStatic(mount.stack(),ItemDisplayContext.FIXED,LightTexture.FULL_BRIGHT,
+        OverlayTexture.NO_OVERLAY,pose,buffers,mount.getLevel(),0);
+    pose.popPose();
   }
   private static void spark(VertexConsumer out,Matrix4f m,Vec3 p,double size,int rgb,int alpha){
     // Eight facets keep sparks round from above as well as from the side.

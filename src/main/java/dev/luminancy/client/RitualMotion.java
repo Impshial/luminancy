@@ -1,16 +1,22 @@
 package dev.luminancy.client;
 
 import dev.luminancy.Ritual;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 
 /** Positions are relative to the altar's lower corner, in blocks. */
 final class RitualMotion {
   static final float RING_RADIUS=.82f; // model pixels
   static final float REST=9.04f/16, TOP=44f/16;
   static final Vec3 PIVOT=new Vec3(.5,TOP,.5);
+  static boolean nameFacesAway(Matrix4f pose){
+    // The local +Z axis is the front normal. Translation points from the eye to the item.
+    return pose.m20()*pose.m30()+pose.m21()*pose.m31()+pose.m22()*pose.m32()>0;
+  }
   static float ease(float x){x=Mth.clamp(x,0,1);return x*x*(3-2*x);}
-  static float lift(float t){return ease((t-10)/20)*ease((160-t)/20);}
+  static float lift(float t){return ease((t-10)/20)*ease((Ritual.FRAMES-t)/20);}
   static float charge(float t){return ease((t-12)/18)*ease((140-t)/15);}
   // A short strike and a dimmer return stroke. The bolt geometry stays fixed during both.
   static float strike(float age){
@@ -58,8 +64,8 @@ final class RitualMotion {
     return point(ring,t,theta,0).add(.5,REST+(TOP-REST)*lift(t),.5);
   }
   static Vec3 travel(int ring,float t,double theta){
-    if(t<=10||t>=160)return Vec3.ZERO;
-    float previous=Math.max(t>=140?140:t>=30?30:10,t-.95f);
+    if(t<=10||t>=Ritual.FRAMES)return Vec3.ZERO;
+    float previous=Math.max(t>=140?140:t>=30?30:10,t-.95f*Ritual.FRAMES/Ritual.DURATION);
     return ringCenterline(ring,t,theta).subtract(ringCenterline(ring,previous,theta));
   }
   static float blurOpacity(double distance){
@@ -74,5 +80,13 @@ final class RitualMotion {
     return Math.atan2(off.getZ(),off.getX())+(index%3)*Math.PI/3;
   }
   static Vec3 contact(int index,float t){return PIVOT.add(point(index%3,t,longitude(index),0));}
+  static final double CATALYST_HEIGHT=.305;
+  static Vec3 catalystPosition(BlockPos off,float t){
+    var direction=new Vec3(off.getX(),0,off.getZ()).normalize();
+    var from=new Vec3(.5+off.getX(),1+cap(t)+CATALYST_HEIGHT,.5+off.getZ());
+    var to=direction.scale(ringRadius(0)).add(.5,Mth.lerp(lift(t),REST,TOP),.5);
+    double progress=Math.min(1,t*Ritual.DURATION/(Ritual.FRAMES*Ritual.PAYMENT_TICK));
+    return arc(from,to,progress);
+  }
   static Vec3 arc(Vec3 start,Vec3 end,double u){return start.lerp(end,u).add(0,6.2*u*(1-u),0);}
 }
