@@ -9,7 +9,18 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraftforge.client.event.RegisterShadersEvent;
 
 abstract class SpectraBeamMaterial extends RenderType {
-  private static ShaderInstance shader;
+  private static ShaderInstance shader,ringShader,mistShader;
+  static final RenderType RITUAL_RING = create("luminancy_ritual_ring", DefaultVertexFormat.POSITION_COLOR_TEX,
+      VertexFormat.Mode.QUADS, 65536, false, false, CompositeState.builder()
+          .setShaderState(new ShaderStateShard(() -> ringShader))
+          .createCompositeState(false));
+  static final RenderType RITUAL_MIST = create("luminancy_ritual_mist", DefaultVertexFormat.POSITION_COLOR_TEX,
+      VertexFormat.Mode.QUADS, 16384, false, true, CompositeState.builder()
+          .setShaderState(new ShaderStateShard(() -> mistShader))
+          .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+          .setWriteMaskState(COLOR_WRITE)
+          .setCullState(NO_CULL)
+          .createCompositeState(false));
   // The indicator is opaque. Write depth so later solid Pylon batches cannot cover it.
   static final RenderType PYLON_BAND = create("luminancy_pylon_band", DefaultVertexFormat.POSITION_COLOR,
       VertexFormat.Mode.QUADS, 512, false, false, CompositeState.builder()
@@ -44,6 +55,10 @@ abstract class SpectraBeamMaterial extends RenderType {
   }
 
   static void register(RegisterShadersEvent event) throws IOException {
+    event.registerShader(new ShaderInstance(event.getResourceProvider(), Luminancy.id("ritual_ring"),
+        DefaultVertexFormat.POSITION_COLOR_TEX), loaded -> ringShader = loaded);
+    event.registerShader(new ShaderInstance(event.getResourceProvider(), Luminancy.id("ritual_mist"),
+        DefaultVertexFormat.POSITION_COLOR_TEX), loaded -> mistShader = loaded);
     event.registerShader(new ShaderInstance(event.getResourceProvider(), Luminancy.id("spectra_beam"),
         DefaultVertexFormat.NEW_ENTITY), loaded -> shader = loaded);
   }

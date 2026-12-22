@@ -116,11 +116,16 @@ public final class RitualView {
         if(!w.hasChunkAt(pos)||!(w.getBlockEntity(pos) instanceof RitualEntity be)||s.lane(pos)==0)continue;
         var at=Vec3.atBottomCenterOf(pos).add(0,.75,0);
         out.put(new Emitter(floor,i),new Moving(at,at.add(0,gap,0),0xffffff,2.5,8*gap));
-        if(!be.reservoir()||flow(t)<=0||SpectraContents.of(be.stack()).color()==null)continue;
+        if(!be.reservoir() || t<40 || t>=120)continue;
+        var color=SpectraContents.of(be.stack()).color();
+        if(color==null)continue;
         var from=origin.add(source(i,t));var to=origin.add(contact(i,t));
-        int rgb=SpectraContents.of(be.stack()).color().rgb;
-        for(int k=0;k<4;k++)out.put(new Emitter(floor,i*4+k),
-            new Moving(arc(from,to,k*.25),arc(from,to,(k+1)*.25),rgb,2.25,7*flow(t),true));
+        // A few short segments follow the mist front and tail, including the vertical rise.
+        for(int k=0;k<4;k++){
+          float strength=flow(t,(k+.5)*.25);
+          if(strength>0)out.put(new Emitter(floor,i*4+k),
+              new Moving(plume(from,to,k*.25),plume(from,to,(k+1)*.25),color.rgb,4.5,13*strength,true));
+        }
       }
     }
   }

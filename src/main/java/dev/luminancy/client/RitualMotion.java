@@ -6,12 +6,22 @@ import net.minecraft.world.phys.Vec3;
 
 /** Positions are relative to the altar's lower corner, in blocks. */
 final class RitualMotion {
+  static final float RING_RADIUS=.82f; // model pixels
   static final float REST=9.04f/16, TOP=44f/16;
   static final Vec3 PIVOT=new Vec3(.5,TOP,.5);
   static float ease(float x){x=Mth.clamp(x,0,1);return x*x*(3-2*x);}
   static float lift(float t){return ease((t-10)/20)*ease((160-t)/20);}
   static float cap(float t){return dev.luminancy.RitualAreas.State.capLift(t);}
-  static float flow(float t){return ease((t-40)/4)*ease((120-t)/20);}
+  // The leading edge leaves the lid at 40 and the last of the mist rises away at 100.
+  static float flow(float t,double u){
+    float age=(float)(t-40-15*u);
+    return ease(age/4)*ease((64-age)/5);
+  }
+  static Vec3 plume(Vec3 from,Vec3 to,double u){
+    // Leave the neck vertically, turn into the arc and meet the moving ring.
+    double along=u*u*(2-u);
+    return new Vec3(Mth.lerp(along,from.x,to.x),Mth.lerp(u,from.y,to.y)+5.3*u*(1-u),Mth.lerp(along,from.z,to.z));
+  }
   static float units(float t,int stored,int debit,boolean paid){
     return paid?stored:Math.max(0,stored-Math.max(0,debit)*ease((t-40)/60));
   }
@@ -21,9 +31,10 @@ final class RitualMotion {
     float elapsed=t<40?(t-30)*(t-30)/20:t<125?t-35:97.5f-(140-t)*(140-t)/30;
     return elapsed/97.5f*(ring==0?360:ring==1?-540:720);
   }
+  static float ringRadius(int ring){return (23-3*ring)/16f;}
   static Vec3 point(int ring,float t,double theta,double offset){
     double yaw=ring*Math.PI/3,tilt=Math.toRadians(angle(ring,t));
-    double radius=(23-ring*3)/16d+offset;
+    double radius=ringRadius(ring)+offset;
     double x=Math.cos(theta)*radius, z=Math.sin(theta)*radius;
     return new Vec3(x*Math.cos(yaw)+z*Math.cos(tilt)*Math.sin(yaw),-z*Math.sin(tilt),
         -x*Math.sin(yaw)+z*Math.cos(tilt)*Math.cos(yaw));

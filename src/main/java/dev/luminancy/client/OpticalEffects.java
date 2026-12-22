@@ -296,35 +296,6 @@ public final class OpticalEffects {
     return angle+distance*1.15-time*.061+.2*Math.sin(distance*.82+time*.037+motion);
   }
 
-  // Bend the extraction surface along the ritual path. Edge modulation vanishes at both
-  // ends so the center of the final cross-section follows the actual torus contact.
-  static void transfer(PoseStack pose,MultiBufferSource buffers,Vec3 from,Vec3 to,Optics.Color color,
-                       int lane,float t,float strength){
-    if(strength<=0)return;
-    var out=buffers.getBuffer(SpectraBeamMaterial.TYPE);
-    var matrix=pose.last().pose();
-    var delta=to.subtract(from);
-    Vec3 side=new Vec3(-delta.z,0,delta.x).normalize();
-    double length=delta.length(), time=t*STRAND_MOTION_RATE;
-    int rgb=beamColor(color),frame=SpectraReservoirRenderer.frame((long)t,lane+color.ordinal()*23L);
-    Ring previous=null;
-    for(int k=0;k<=36;k++){
-      double u=k/36d, distance=length*u;
-      double turn=singleTurn(lane,distance,time,color.ordinal()*4.19);
-      double sway=.052*Math.sin(Math.PI*u);
-      double roll=lane+distance*1.4-time*.075;
-      var point=RitualMotion.arc(from,to,u).add(side.scale(sway*Math.cos(turn))).add(0,sway*Math.sin(turn),0);
-      // Orient each cross-section perpendicular to the slope, including the steep rise at the lid.
-      var up=side.cross(delta.add(0,6.2*(1-2*u),0)).normalize();
-      var ring=new Ring(point,side,.066*strength,distance*.76-t*.025,Math.sin(roll),Math.cos(roll),0,up);
-      if(previous!=null)for(int i=0;i<SIDES;i+=3){
-        strandFace(out,matrix,previous,ring,frame,i,i+3,1,rgb,255);
-        strandFace(out,matrix,previous,ring,frame,i,i+3,1.23,rgb,26);
-      }
-      previous=ring;
-    }
-  }
-
   record Strand(double angle, double motion, double radius, boolean single, Ring entryRing) {
     private static Strand pattern(BeamLeg leg,Optics.Color color,Ring entry){
       var colors=leg.colors();long seed=leg.seed();

@@ -44,17 +44,25 @@ public final class RitualChecks {
       check(cap(t)>=0&&cap(t)<=.5&&lift(t)>=0&&lift(t)<=1,"lift range");
       if(t>=10&&t<=140)near(cap(t),.5,"eight-pixel gap");
       if(t>=30&&t<=140)near(lift(t),1,"raised pivot");
-      if(t<40||t>=120)near(flow(t),0,"inactive stream");
+      for(int k=0;k<=8;k++){
+        double u=k/8d;
+        if(t<=40+15*u||t>=104+15*u)near(flow(t,u),0,"no mist outside traveling envelope");
+        if(t>=60&&t<=98)near(flow(t,u),1,"steady mist");
+      }
       if(t<=40)near(units(t,60,44,false),60,"initial units");
       if(t>=100)near(units(t,60,44,false),16,"exact debit, no refill");
       near(units(t,16,44,true),16,"no double drain");
       for(int ring=0;ring<3;ring++){
         var point=point(ring,t,Math.PI/2,0);
-        near(point.length()*32+2,48-6*ring,"outside diameter");
+        near(point.length()*32+2*RING_RADIUS,47.64-6*ring,"thin ring outside diameter");
         if(t<=30||t>=140)near(point.y,0,"level ring");
         if(t>=40&&t<=120){
           var start=new Vec3(-1.5,2.5,4.5);
           var end=PIVOT.add(point);
+          near(plume(start,end,0).distanceTo(start),0,"mist at lid");
+          near(plume(start,end,1).distanceTo(end),0,"mist at ring");
+          var rise=plume(start,end,.1).subtract(start);
+          check(rise.y>0 && rise.horizontalDistance()<end.subtract(start).horizontalDistance()*.03,"mist rises before turning");
           near(arc(start,end,0).distanceTo(start),0,"outlet");
           near(arc(start,end,1).distanceTo(end),0,"contact");
           check(arc(start,end,.5).y>Math.max(start.y,end.y),"rising arc");
@@ -63,6 +71,6 @@ public final class RitualChecks {
     }
     near(cap(160),0,"cap reset");
     near(lift(160),0,"rings reset");
-    System.out.println("Ritual checks passed: six payment orders, debit, duration, lift, torus geometry, arc contact and reset.");
+    System.out.println("Ritual checks passed: six payment orders, debit, duration, lift, torus geometry, mist timing, arc contact and reset.");
   }
 }

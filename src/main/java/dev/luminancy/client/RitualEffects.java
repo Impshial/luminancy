@@ -99,14 +99,52 @@ final class RitualEffects {
       if(be.reservoir()){
         var color=SpectraContents.of(be.stack()).color();
         if(color==null)continue;
-        OpticalEffects.transfer(pose,buffers,source(i,t),contact(i,t),color,i,t,flow(t));
-        wisps(buffers.getBuffer(SpectraBeamMaterial.GUIDE),matrix,i,t,color.rgb);
+        mist(buffers.getBuffer(SpectraBeamMaterial.RITUAL_MIST),matrix,i,t,color.rgb);
+        if(t>=55)wisps(buffers.getBuffer(SpectraBeamMaterial.GUIDE),matrix,i,t,color.rgb);
       }else if(t>=100 && Industry.catalyst(be.stack())!=null){
         var origin=hover(1.5f,level.getGameTime(),partial).add(pos.getX()-floor.getX(),0,pos.getZ()-floor.getZ());
         float u=ease((t-100)/20);
         crystal(pose,buffers,arc(origin,PIVOT,u),Industry.catalyst(be.stack()).rgb,
             (level.getGameTime()%80+partial)*TAU/80,1-ease((t-115)/5));
       }
+    }
+  }
+  private static void mist(VertexConsumer out,Matrix4f m,int lane,float t,int rgb){
+    Vec3 from=source(lane,t),to=contact(lane,t),delta=to.subtract(from);
+    var sideways=new Vec3(-delta.z,0,delta.x).normalize();
+    var camera=Minecraft.getInstance().gameRenderer.getMainCamera();
+    var right=new Vec3(camera.getLeftVector()).scale(-1);
+    var up=new Vec3(camera.getUpVector());
+    int samples=24+16*density();
+    double seed=lane*1.723;
+    // Reconstruct each puff from its age. No persistent particles or per-puff light sources.
+    for(int n=0;n<samples;n++){
+      double u=((t-40)/15.0+n*.61803398875+seed)%1;
+      double opacity=flow(t,u)*ease((float)u*29)*ease((1-(float)u)*25);
+      if(opacity<=0)continue;
+      double phase=seed+n*2.39996;
+      double swell=Math.sin(Math.PI*u);
+      double curl=seed+u*11.6-t*.155;
+      double turn=curl+(n%3)*TAU/3+.58*Math.sin(phase+u*5);
+      double radius=.035+swell*(.145+.074*Math.sin(phase*3+u*7));
+      var normal=sideways.cross(delta.scale(4*u-3*u*u).add(0,5.3*(1-2*u),0)).normalize();
+      double drift=.135*swell;
+      var p=plume(from,to,u).add(sideways.scale(drift*Math.cos(curl)+radius*Math.cos(turn)))
+          .add(normal.scale(drift*Math.sin(curl)+radius*Math.sin(turn)));
+      double size=(.232+.174*swell)*(.87+.25*Math.sin(phase+t*.079));
+      double spin=phase+t*.061+u*3.5;
+      double dx=size*Math.cos(spin),dy=size*Math.sin(spin);
+      Vec3 a=right.scale(dx).add(up.scale(dy)),b=up.scale(dx).subtract(right.scale(dy));
+      int alpha=(int)(opacity*(.78+.22*Math.sin(phase+u*13))*8800/samples);
+      puff(out,m,p,a,b,rgb,alpha);
+      if(n%4==0)puff(out,m,p,a.scale(.12),b.scale(.12),0xfffcef,(int)(176*opacity));
+    }
+  }
+  private static void puff(VertexConsumer out,Matrix4f m,Vec3 p,Vec3 a,Vec3 b,int rgb,int alpha){
+    for(int i=0;i<4;i++){
+      int x=i==0||i==3?-1:1,y=i<2?-1:1;
+      out.vertex(m,(float)(p.x+x*a.x+y*b.x),(float)(p.y+x*a.y+y*b.y),(float)(p.z+x*a.z+y*b.z))
+          .color(rgb>>16&255,rgb>>8&255,rgb&255,alpha).uv(x,y).endVertex();
     }
   }
   private static void wisps(VertexConsumer out,Matrix4f m,int lane,float t,int rgb){
@@ -116,7 +154,7 @@ final class RitualEffects {
     for(int n=0;n<samples;n++){
       double strand=n%2==0?1:-1, seed=n*4.718+lane*8.7;
       double lag=(double)n/samples;
-      if(t<40+lag*39)continue;
+      if(t<55+lag*27)continue;
       double theta=longitude(lane)+strand*(spin-lag*3.5)+.045*Math.sin(seed+t*.18);
       double wiggle=.116+.045*Math.sin(seed+spin*2);
       var p=point(ring,t,theta,wiggle).add(0,.10*Math.sin(seed+theta*4),0).scale(radius).add(PIVOT);
@@ -129,7 +167,7 @@ final class RitualEffects {
     for(int j=0;j<density()*3;j++){
       double u=(t*.112+j*.618)%1, a=j*8.8+lane;
       var p=hit.add(Math.sin(a)*u*.24,u*(.26-u*.19),Math.cos(a)*u*.24);
-      spark(out,m,p,.025*(1-u)*flow(t),rgb,(int)(250*flow(t)));
+      spark(out,m,p,.025*(1-u)*flow(t,1),rgb,(int)(250*flow(t,1)));
     }
   }
   private static void burst(Matrix4f m,MultiBufferSource buffers,float t){

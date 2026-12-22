@@ -7,7 +7,6 @@ import static dev.luminancy.client.RitualMotion.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.blockentity.*;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.*;
@@ -19,8 +18,8 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
 public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
-  private static final int SIDES=64, TUBE=8;
-  private static final float[][] MESH={torus(23),torus(20),torus(17)};
+  private static final int SIDES=64, TUBE=10;
+  private static final float[][] MESH={torus(0),torus(1),torus(2)};
   public RitualRenderer(BlockEntityRendererProvider.Context context) {}
   @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers e) {
     e.registerBlockEntityRenderer(Ritual.ENTITY.get(),RitualRenderer::new);
@@ -28,14 +27,16 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
   @SubscribeEvent public static void models(ModelEvent.RegisterAdditional e) {
     for(String name:new String[]{"pylon_body","pylon_cap","pylon","pylon_glow","pylon_body_glow","pylon_cap_glow"}) e.register(Luminancy.id("block/"+name));
   }
-  private static float[] torus(float radius) {
-    var result=new float[SIDES*TUBE*4*3]; int k=0;
+  private static float[] torus(int ring) {
+    var result=new float[SIDES*TUBE*4*7]; int k=0;
     for(int a=0;a<SIDES;a++) for(int b=0;b<TUBE;b++) {
       for(int corner=0;corner<4;corner++) {
         double along=2*Math.PI*(a+(corner==2 || corner==3 ? 1 : 0))/SIDES;
         double around=2*Math.PI*(b+(corner==1 || corner==2 ? 1 : 0))/TUBE;
-        double r=(radius+Math.cos(around))/16;
-        result[k++]=(float)(r*Math.cos(along)); result[k++]=(float)(Math.sin(around)/16); result[k++]=(float)(r*Math.sin(along));
+        double cos=Math.cos(along),sin=Math.sin(along),radial=Math.cos(around),up=Math.sin(around);
+        double r=ringRadius(ring)+RING_RADIUS*radial/16;
+        result[k++]=(float)(r*cos); result[k++]=(float)(RING_RADIUS*up/16); result[k++]=(float)(r*sin);
+        result[k++]=(float)cos; result[k++]=(float)sin; result[k++]=(float)radial; result[k++]=(float)up;
       }
     }
     return result;
@@ -75,7 +76,7 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
       int rgb=area.start()>=0 || ready?0xffffff:quote==null?0x643785:0xffae34;
       float clock=level.getGameTime()%720+partial;
       pose.pushPose(); pose.translate(.5,Mth.lerp(lift,REST,TOP),.5);
-      var out=buffers.getBuffer(RenderType.entitySolid(Luminancy.id("textures/misc/lumina.png")));
+      var out=buffers.getBuffer(SpectraBeamMaterial.RITUAL_RING);
       for(int i=0;i<3;i++) {
         pose.pushPose();
         // A different horizontal tilt axis for each ring; all share one fixed pivot.
@@ -86,9 +87,15 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
         pose.mulPose(Axis.YP.rotationDegrees(i*60));
         pose.mulPose(Axis.XP.rotationDegrees(angle(i,t)));
         float[] mesh=MESH[i]; var matrix=pose.last().pose();
-        for(int v=0;v<mesh.length;v+=3)
-          out.vertex(matrix,mesh[v],mesh[v+1],mesh[v+2]).color(rgb>>16,rgb>>8&255,rgb&255,255).uv(.5f,.5f)
-              .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0,1,0).endVertex();
+        // Project the eye onto each radial cross-section. The white stripe then stays
+        // centered even on the receding sides of a tilted ring.
+        var eye=new org.joml.Matrix4f(matrix).invert();
+        for(int v=0;v<mesh.length;v+=7){
+          float x=eye.m30()*mesh[v+3]+eye.m32()*mesh[v+4]-ringRadius(i), y=eye.m31();
+          float radial=mesh[v+5], up=mesh[v+6];
+          out.vertex(matrix,mesh[v],mesh[v+1],mesh[v+2]).color(rgb>>16,rgb>>8&255,rgb&255,255)
+              .uv(x*up-y*radial,x*radial+y*up).endVertex();
+        }
         pose.popPose();
       }
       pose.popPose();
