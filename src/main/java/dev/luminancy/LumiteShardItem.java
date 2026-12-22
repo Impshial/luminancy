@@ -63,6 +63,6 @@ public final class LumiteShardItem extends Item {
       ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
     int paid = paid(stack);
     if (paid > 0)
-      lines.add(Component.literal(Lumina.format(paid / 3, paid % 3) + "/" + COST + " Lumina"));
+      lines.add(Component.literal(Lumina.formatThirds(paid) + "/" + COST + " Lumina"));
   }
 }

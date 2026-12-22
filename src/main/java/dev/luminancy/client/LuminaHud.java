@@ -57,8 +57,8 @@ public final class LuminaHud {
     }
     if (wand != pulsing || visibleSlot != player.getInventory().selected) pulsing = ItemStack.EMPTY;
     visibleSlot = player.getInventory().selected;
-    int thirds = Lumina.charge(wand);
-    String text = Lumina.format(thirds / 3, thirds % 3) + " / " + Lumina.CAPACITY;
+    double thirds = Lumina.charge(wand) + Lumina.fraction(wand);
+    String text = Lumina.formatThirds(thirds) + " / " + Lumina.CAPACITY;
     boolean right = LightingConfig.WAND_POSITION.get() == LightingConfig.Position.BOTTOM_RIGHT;
     boolean vertical = LightingConfig.WAND_ORIENTATION.get() == LightingConfig.Orientation.VERTICAL;
     GuiGraphics g = event.getGuiGraphics();
@@ -83,7 +83,7 @@ public final class LuminaHud {
     RenderSystem.enableBlend();
     RenderSystem.disableCull();
     g.blit(GAUGE, 0, 0, 0, 0, LENGTH, WIDTH, LENGTH, 54);
-    float fill = (float) ((thirds + Lumina.fraction(wand)) / Lumina.MAX_THIRDS);
+    float fill = (float) (thirds / Lumina.MAX_THIRDS);
     if (fill > 0) {
       pose.pushPose();
       pose.translate(11, 9, 0);

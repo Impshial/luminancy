@@ -68,7 +68,12 @@ public final class Lumina {
   }
 
   public static String format(int points, int remainder) {
-    return "" + points + (remainder == 1 ? "⅓" : remainder == 2 ? "⅔" : "");
+    return formatThirds(points * 3.0 + remainder);
+  }
+
+  /** Round only the display. Storage and transfers retain every third. */
+  public static String formatThirds(double thirds) {
+    return Long.toString(Math.round(thirds / 3.0));
   }
 
   private static void store(ServerPlayer player, ItemStack stack, int thirds, double fraction,

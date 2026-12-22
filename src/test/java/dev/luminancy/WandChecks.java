@@ -13,6 +13,12 @@ public final class WandChecks {
 
   public static void run() {
     check(Lumina.MAX_THIRDS == 1500, "Wand capacity");
+    check(Lumina.format(2, 1).equals("2") && Lumina.format(2, 2).equals("3"),
+        "Round thirds to the nearest whole Lumina");
+    check(Lumina.formatThirds(7.49).equals("2") && Lumina.formatThirds(7.5).equals("3"),
+        "Include partial bottle credit when rounding");
+    check(Lumina.formatThirds(0).equals("0") && Lumina.formatThirds(1499).equals("500")
+        && Lumina.formatThirds(1500).equals("500"), "Wand display bounds");
     for (int stored = 0; stored <= Lumina.MAX_THIRDS; stored++) {
       for (double tail : new double[] {0, .25, .5, .75}) {
         if (stored == Lumina.MAX_THIRDS && tail != 0) continue;

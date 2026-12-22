@@ -117,7 +117,8 @@ public final class LuminallTankItem extends BlockItem {
       if (data.getInt("MachineFuelThirds") > 0)
         text.add(
             Component.literal(
-                "Stored Machine fuel: " + data.getInt("MachineFuelThirds") / 3.0 + " Lumina"));
+                "Stored Machine fuel: " + Lumina.formatThirds(
+                    data.getInt("MachineFuelThirds") + data.getDouble("MachineFuelFraction")) + " Lumina"));
       FluidStack stored = FluidStack.loadFluidStackFromNBT(data.getCompound("Tank"));
       if (!stored.isEmpty())
         text.add(Component.literal(stored.getAmount() + " mB ").append(stored.getDisplayName()));
