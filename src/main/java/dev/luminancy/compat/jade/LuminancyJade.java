@@ -29,7 +29,7 @@ public final class LuminancyJade implements IWailaPlugin {
     INSTANCE;
     @Override public ResourceLocation getUid() { return Luminancy.id("storage"); }
     @Override public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-      if (accessor.getBlockEntity() instanceof dev.luminancy.TankCell tank && tank.ordinary())
+      if (accessor.getBlockEntity() instanceof dev.luminancy.TankCell tank && (tank.ordinary() || tank instanceof dev.luminancy.SpectraTank))
         tooltip.add(tank.inspection());
     }
   }

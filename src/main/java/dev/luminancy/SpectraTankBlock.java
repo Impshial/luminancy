@@ -10,11 +10,25 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class SpectraTankBlock extends BaseEntityBlock {
-  SpectraTankBlock(){super(Properties.copy(Blocks.GLASS).strength(2).noOcclusion().requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK));}
+  // The block ID fixes both the supply and its color. Items and saves need no creative flag.
+  final SpectraContents supply;
+  SpectraTankBlock(){this(null);}
+  SpectraTankBlock(Optics.Color color){
+    super(properties(color));
+    supply=color==null?SpectraContents.EMPTY:new SpectraContents(color,SpectraTank.CAPACITY);
+  }
+  private static Properties properties(Optics.Color color){
+    var p=Properties.copy(Blocks.GLASS).strength(2).noOcclusion().requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK);
+    return color==null?p:p.noLootTable();
+  }
+  boolean creative(){return supply.color()!=null;}
   @Override public SpectraTank newBlockEntity(BlockPos p,BlockState state){return new SpectraTank(p,state);}
   @Override public RenderShape getRenderShape(BlockState s){return RenderShape.ENTITYBLOCK_ANIMATED;}
   @Override public InteractionResult use(BlockState s,Level level,BlockPos pos,Player player,InteractionHand hand,BlockHitResult hit){
-    if(!player.getItemInHand(hand).isEmpty())return InteractionResult.PASS;
+    var held=player.getItemInHand(hand);
+    if(creative() && (held.is(SpectraEquipment.VIAL.get())||held.is(SpectraEquipment.CONTAINER.get())))
+      return SpectraReservoirBlock.fillFromSource(level,pos,player,hand,supply.color());
+    if(!held.isEmpty())return InteractionResult.PASS;
     if(!level.isClientSide && level.getBlockEntity(pos) instanceof SpectraTank t)player.displayClientMessage(t.inspection(),true);
     return InteractionResult.sidedSuccess(level.isClientSide);
   }

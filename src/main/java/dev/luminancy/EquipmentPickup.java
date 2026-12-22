@@ -30,7 +30,7 @@ final class EquipmentPickup {
       return pickUp(player, pos.above(), preferInventory);
     if (player.isSpectator() || !player.mayBuild() || !level.mayInteract(player, pos)
         || !level.getWorldBorder().isWithinBounds(pos)
-        || (state.is(Luminall.CREATIVE_TANK.get()) && !player.isCreative())
+        || (!player.isCreative() && (state.is(Luminall.CREATIVE_TANK.get()) || state.getBlock() instanceof SpectraTankBlock tank && tank.creative()))
         || !LuminaHooks.get().canPack(level, pos, player.getUUID())
         || MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)))
       return fail(player, "denied");
@@ -51,7 +51,7 @@ final class EquipmentPickup {
               && !InfuserBlock.ownsDonor(player, infuser.authority(i))) return fail(player, "donor");
         }
       } else if (!(entity instanceof TankCell) && !(entity instanceof Athanor) && !(entity instanceof ArtisanBench) && !(entity instanceof OpticDevice) && !(entity instanceof SpectraReservoirBlockEntity)) return fail(player, "contents");
-      if (!(entity instanceof Infuser) && !(entity instanceof SpectraTank t && t.amount()==0)) BlockItem.setBlockEntityData(packed, entity.getType(), entity.saveWithoutMetadata());
+      if (!(entity instanceof Infuser) && !(entity instanceof SpectraTank t && (!t.ordinary() || t.amount()==0))) BlockItem.setBlockEntityData(packed, entity.getType(), entity.saveWithoutMetadata());
       if (entity instanceof OpticDevice) OpticMountItem.normalizePackedStack(packed);
     }
 

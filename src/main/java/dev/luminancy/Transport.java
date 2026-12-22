@@ -146,6 +146,8 @@ public final class Transport {
     void restore(int n) {
       if(n==0)return;
       var be=target();
+      // A creative Spectra source never spent anything. It needs no pipe refund.
+      if(line.spectra && be instanceof SpectraTank tank && !tank.ordinary())return;
       if(line.spectra && be instanceof OpticDevice d){
         d.setContents(new SpectraContents(line.color(),d.contents().units()+n));return;
       }

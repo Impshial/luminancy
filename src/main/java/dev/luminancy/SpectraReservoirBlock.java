@@ -26,11 +26,24 @@ public final class SpectraReservoirBlock extends BaseEntityBlock {
     if(!w.isClientSide)p.displayClientMessage(store.contents().label(LuminaConfig.RESERVOIR_SU.get()),true);
     return InteractionResult.sidedSuccess(w.isClientSide);
   }
+  private static boolean allowed(Level world,BlockPos pos,ServerPlayer player){
+    return !player.isSpectator()&&player.mayBuild()&&player.canReach(pos,0)&&world.mayInteract(player,pos)
+        &&LuminaHooks.get().canProcess(player.serverLevel(),pos,player.getUUID())&&!ExtractionCycles.locked(world,pos);
+  }
+  static InteractionResult fillFromSource(Level world,BlockPos pos,Player player,InteractionHand hand,Optics.Color color){
+    if(world.isClientSide)return InteractionResult.SUCCESS;
+    if(!(player instanceof ServerPlayer p)||!allowed(world,pos,p)||!LuminaHooks.get().canDraw(p.serverLevel(),pos,p.getUUID()))
+      return InteractionResult.FAIL;
+    var held=p.getItemInHand(hand);
+    var carried=SpectraContents.of(held);
+    int capacity=SpectraContents.capacity(held);
+    if(!carried.accepts(color)||carried.units()>=capacity)return InteractionResult.FAIL;
+    return replaceOne(p,hand,new SpectraContents(color,capacity));
+  }
   static InteractionResult exchange(Level world,BlockPos pos,Player player,InteractionHand hand,SpectraContents placed,
       int capacity,boolean vial,Consumer<SpectraContents> commit){
     if(world.isClientSide)return InteractionResult.SUCCESS;
-    if(!(player instanceof ServerPlayer p)||p.isSpectator()||!p.mayBuild()||!p.canReach(pos,0)||!world.mayInteract(p,pos)
-        ||!LuminaHooks.get().canProcess(p.serverLevel(),pos,p.getUUID())||ExtractionCycles.locked(world,pos))return InteractionResult.FAIL;
+    if(!(player instanceof ServerPlayer p)||!allowed(world,pos,p))return InteractionResult.FAIL;
     ItemStack held=p.getItemInHand(hand);
     if(!held.is(vial?SpectraEquipment.VIAL.get():SpectraEquipment.CONTAINER.get()))return InteractionResult.FAIL;
     var carried=SpectraContents.of(held);boolean deposit=vial&&carried.units()>0;
@@ -38,13 +51,19 @@ public final class SpectraReservoirBlock extends BaseEntityBlock {
     int n=Math.min(src.units(),(deposit?capacity:SpectraContents.capacity(held))-dst.units());
     if(n<=0||!dst.accepts(src.color()))return InteractionResult.FAIL;
     var remaining=new SpectraContents(src.color(),src.units()-n);var filled=new SpectraContents(src.color(),dst.units()+n);
-    var next=held.copyWithCount(1);(deposit?remaining:filled).set(next);
+    var result=replaceOne(p,hand,deposit?remaining:filled);
+    if(result.consumesAction())commit.accept(deposit?filled:remaining);
+    return result;
+  }
+  private static InteractionResult replaceOne(ServerPlayer p,InteractionHand hand,SpectraContents contents){
+    var held=p.getItemInHand(hand);
+    var next=held.copyWithCount(1);contents.set(next);
     if(held.getCount()==1)p.setItemInHand(hand,next);
     else {
       int slot=p.getInventory().getFreeSlot();if(slot<0)return InteractionResult.FAIL;
       p.getInventory().setItem(slot,next);held.shrink(1);
     }
-    commit.accept(deposit?filled:remaining);p.getInventory().setChanged();p.containerMenu.broadcastChanges();
+    p.getInventory().setChanged();p.containerMenu.broadcastChanges();
     return InteractionResult.CONSUME;
   }
 }

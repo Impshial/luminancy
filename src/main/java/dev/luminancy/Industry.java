@@ -1,5 +1,8 @@
 package dev.luminancy;
 
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.stream.Stream;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.inventory.MenuType;
@@ -17,11 +20,13 @@ public final class Industry {
   public static final RegistryObject<Item> INFUSED_STEEL = material("infused_steel_ingot");
   public static final RegistryObject<Item> CARBON = material("carbonized_iron");
   public static final RegistryObject<SpectraTankBlock> TANK = Luminancy.BLOCKS.register("spectra_tank", SpectraTankBlock::new);
+  public static final Map<Optics.Color,RegistryObject<SpectraTankBlock>> CREATIVE_TANKS=new EnumMap<>(Optics.Color.class);
   public static final RegistryObject<LineBlock> CONDUIT = Luminancy.BLOCKS.register("spectra_conduit", () -> new LineBlock(true));
   public static final RegistryObject<LineBlock> PIPE = Luminancy.BLOCKS.register("luminall_pipe", () -> new LineBlock(false));
   public static final RegistryObject<AthanorBlock> ATHANOR = Luminancy.BLOCKS.register("athanor", AthanorBlock::new);
   public static final RegistryObject<BlockEntityType<SpectraTank>> STORAGE = Luminancy.BES.register("spectra_tank",
-      () -> BlockEntityType.Builder.of(SpectraTank::new,TANK.get()).build(null));
+      () -> BlockEntityType.Builder.of(SpectraTank::new,Stream.concat(Stream.of(TANK),CREATIVE_TANKS.values().stream())
+          .map(RegistryObject::get).toArray(Block[]::new)).build(null));
   public static final RegistryObject<BlockEntityType<Line>> LINE = Luminancy.BES.register("transport",
       () -> BlockEntityType.Builder.of(Line::new,PIPE.get(),CONDUIT.get()).build(null));
   public static final RegistryObject<BlockEntityType<Athanor>> FURNACE = Luminancy.BES.register("athanor",
@@ -51,7 +56,14 @@ public final class Industry {
 
   private static RegistryObject<Item> material(String id) { return Luminancy.ITEMS.register(id, () -> new Item(new Item.Properties())); }
   static void register(IEventBus bus) {
-    Luminancy.ITEMS.register("spectra_tank",SpectraTankItem::new);
+    Luminancy.ITEMS.register("spectra_tank",() -> new SpectraTankItem(TANK.get()));
+    for(var color:Optics.Color.values()){
+      if(color==Optics.Color.WHITE)continue;
+      String id="creative_"+color.id()+"_spectra_tank";
+      var tank=Luminancy.BLOCKS.register(id,()->new SpectraTankBlock(color));
+      CREATIVE_TANKS.put(color,tank);
+      Luminancy.ITEMS.register(id,()->new SpectraTankItem(tank.get()));
+    }
     Luminancy.ITEMS.register("luminall_pipe", () -> new BlockItem(PIPE.get(), new Item.Properties()) {
       @Override public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> out) {
         out.accept(new dev.luminancy.client.SpectraContainerItemRenderer.Extension());

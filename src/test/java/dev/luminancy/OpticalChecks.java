@@ -60,7 +60,10 @@ public final class OpticalChecks {
   }
 
   private static com.google.gson.JsonObject recipe(String id) {
-    try (var stream=OpticalChecks.class.getResourceAsStream("/data/luminancy/recipes/"+id+".json");
+    return resourceJson("/data/luminancy/recipes/"+id+".json");
+  }
+  private static com.google.gson.JsonObject resourceJson(String id) {
+    try (var stream=OpticalChecks.class.getResourceAsStream(id);
          var reader=new java.io.InputStreamReader(java.util.Objects.requireNonNull(stream),java.nio.charset.StandardCharsets.UTF_8)) {
       return com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
     } catch (java.io.IOException ex) { throw new AssertionError(id,ex); }
@@ -169,6 +172,23 @@ public final class OpticalChecks {
   }
 
   private static void storage() {
+    String assets="/assets/luminancy/";
+    var lang=resourceJson(assets+"lang/en_us.json");
+    var names=new java.util.HashSet<String>();
+    for(var color:Optics.Color.values()){
+      String id="creative_"+color.id()+"_spectra_tank";
+      String key="block.luminancy."+id;
+      if(color==WHITE){
+        check(!lang.has(key),"white is not storable Spectra");
+        continue;
+      }
+      var name=lang.get(key).getAsString();
+      check(names.add(name)&&name.contains(lang.get("luminancy.spectra."+color.id()).getAsString()),"named creative tank "+id);
+      check(resourceJson(assets+"models/item/"+id+".json").get("parent").getAsString().equals("luminancy:item/spectra_tank"),"tank item renderer "+id);
+      check(resourceJson(assets+"blockstates/"+id+".json").equals(resourceJson(assets+"blockstates/spectra_tank.json")),"tank model "+id);
+      check(OpticalChecks.class.getResource("/data/luminancy/recipes/"+id+".json")==null,"no survival tank recipe "+id);
+    }
+    check(names.size()==7,"seven creative Spectra tanks");
     for (int[] row : new int[][]{{12000,0,0,0},{6000,0,0,0},{1,0,0},{20001,0},{9,11,10,10,10}}) {
       int[] before=row.clone();
       Distribution.level(row,16000);
