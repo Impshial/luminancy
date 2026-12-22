@@ -1,0 +1,31 @@
+{
+  "type": "luminancy:athanor",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:sugar"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:clay_ball"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "type": "luminancy:brewed_potion"
+      },
+      "count": 1
+    }
+  ],
+  "luminall": 250,
+  "spectra": "violet",
+  "units": 25,
+  "ticks": 300,
+  "result": {
+    "item": "luminancy:catalyst_base",
+    "count": 1
+  }
+}

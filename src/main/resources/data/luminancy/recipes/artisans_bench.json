@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CVC",
+    "PWP",
+    "PTP"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "V": {
+      "type": "luminancy:empty_vial"
+    },
+    "P": {
+      "item": "minecraft:dark_oak_planks"
+    },
+    "W": {
+      "item": "minecraft:crafting_table"
+    },
+    "T": {
+      "type": "luminancy:empty_tank"
+    }
+  },
+  "result": {
+    "item": "luminancy:artisans_bench",
+    "count": 1
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "OSO",
+    "SCS",
+    "OSO"
+  ],
+  "key": {
+    "O": {
+      "item": "luminancy:polished_crying_obsidian"
+    },
+    "S": {
+      "item": "luminancy:infused_lumite_shard"
+    },
+    "C": {
+      "item": "luminancy:lumina_core"
+    }
+  },
+  "result": {
+    "item": "luminancy:ring_foundation",
+    "count": 8
+  }
+}

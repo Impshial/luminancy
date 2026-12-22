@@ -32,6 +32,22 @@ public final class Industry {
   static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU,Luminancy.MOD_ID);
   public static final RegistryObject<MenuType<AthanorMenu>> MENU = MENUS.register("athanor", () -> IForgeMenuType.create(AthanorMenu::new));
 
+  public static final RegistryObject<ArtisanBlock> ARTISAN = Luminancy.BLOCKS.register("artisans_bench",ArtisanBlock::new);
+  public static final RegistryObject<BlockEntityType<ArtisanBench>> BENCH = Luminancy.BES.register("artisans_bench",
+      () -> BlockEntityType.Builder.of(ArtisanBench::new,ARTISAN.get()).build(null));
+  public static final RegistryObject<MenuType<ArtisanMenu>> ARTISAN_MENU = MENUS.register("artisans_bench", () -> IForgeMenuType.create(ArtisanMenu::new));
+  public static final RegistryObject<RecipeType<ArtisanRecipe>> ARTISAN_TYPE = TYPES.register("artisan",()->RecipeType.simple(Luminancy.id("artisan")));
+  static final RegistryObject<ArtisanRecipe.Serializer> ARTISAN_SERIALIZER = Luminancy.SERIALIZERS.register("artisan",ArtisanRecipe.Serializer::new);
+  public static final RegistryObject<Item> BASE=material("catalyst_base"), ATTRACTION=material("attraction_catalyst"),
+      EXPANSION=material("expansion_catalyst"), COMBUSTION=material("combustion_catalyst");
+
+  public static Optics.Color catalyst(ItemStack stack){
+    if(stack.is(ATTRACTION.get()))return Optics.Color.CYAN;
+    if(stack.is(EXPANSION.get()))return Optics.Color.BLUE;
+    if(stack.is(COMBUSTION.get()))return Optics.Color.ORANGE;
+    return null;
+  }
+
   private static RegistryObject<Item> material(String id) { return Luminancy.ITEMS.register(id, () -> new Item(new Item.Properties())); }
   static void register(IEventBus bus) {
     Luminancy.ITEMS.register("spectra_tank",SpectraTankItem::new);
@@ -40,7 +56,7 @@ public final class Industry {
         out.accept(new dev.luminancy.client.SpectraContainerItemRenderer.Extension());
       }
     });
-    for (var block : java.util.List.of(CONDUIT,ATHANOR))
+    for (var block : java.util.List.of(CONDUIT,ATHANOR,ARTISAN))
       Luminancy.ITEMS.register(block.getId().getPath(), () -> new BlockItem(block.get(),new Item.Properties()));
     MENUS.register(bus);
     TYPES.register(bus);

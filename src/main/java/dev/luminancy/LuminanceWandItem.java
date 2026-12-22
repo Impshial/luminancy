@@ -48,7 +48,7 @@ public final class LuminanceWandItem extends Item {
         return line.configure(player,context.getClickLocation());
       return InteractionResult.PASS;
     }
-    if (context.getClickedFace() == net.minecraft.core.Direction.UP && level.getBlockState(pos).is(Ritual.PLATFORM.get()))
+    if (context.getClickedFace() == net.minecraft.core.Direction.UP && (level.getBlockState(pos).is(Ritual.PLATFORM.get()) || level.getBlockState(pos).is(Ritual.CORNERSTONE.get())))
       return player instanceof ServerPlayer server ? RitualAreas.get(server.serverLevel()).designate(server,pos)
           : InteractionResult.SUCCESS;
     if (modes != null && !modes.isWrench(stack)) return InteractionResult.PASS;

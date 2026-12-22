@@ -25,18 +25,22 @@ public final class SpectraReservoirRenderer implements BlockEntityRenderer<Spect
         fill.color(),(float)Math.min(1,fill.units()/fill.capacity()),true);
   }
   static void renderFill(PoseStack pose,MultiBufferSource buffers,long ticks,long offset,Optics.Color c,float fill,boolean chamber){
+    renderFill(pose,buffers,ticks,offset,c,fill,chamber,255);
+  }
+  static void renderFill(PoseStack pose,MultiBufferSource buffers,long ticks,long offset,Optics.Color c,float fill,boolean chamber,int alpha){
+    int tint=c.rgb|(alpha<<24);
     float phase=frame(ticks,offset)/(float)FRAMES;
     pose.pushPose();pose.translate(.5,0,.5);pose.scale(1/16f,1/16f,1/16f);
     var out=buffers.getBuffer(ENERGY);
     if(chamber){
       // Reveal the same animated tile on every wall, anchored at the bottom as the level rises.
-      band(pose,out,1.96f,1.96f+5.78f*fill,2.38f,2.38f,c.rgb,phase,true,1,1-fill,1);
+      band(pose,out,1.96f,1.96f+5.78f*fill,2.38f,2.38f,tint,phase,true,1,1-fill,1);
     }else{
       float top=1+12.8f*fill;
       // Start the slope below the first glass step so the fluid stays inside both shoulders.
-      reservoirBand(pose,out,1,Math.min(top,10),5.7f,5.7f,c.rgb,phase,top<=10);
-      if(top>10)reservoirBand(pose,out,10,Math.min(12,top),5.7f,5.7f-((Math.min(12,top)-10)*1.02f),c.rgb,phase,top<=12);
-      if(top>12)reservoirBand(pose,out,12,top,3.66f,3.66f,c.rgb,phase,true);
+      reservoirBand(pose,out,1,Math.min(top,10),5.7f,5.7f,tint,phase,top<=10);
+      if(top>10)reservoirBand(pose,out,10,Math.min(12,top),5.7f,5.7f-((Math.min(12,top)-10)*1.02f),tint,phase,top<=12);
+      if(top>12)reservoirBand(pose,out,12,top,3.66f,3.66f,tint,phase,true);
     }
     pose.popPose();
   }
@@ -58,7 +62,7 @@ public final class SpectraReservoirRenderer implements BlockEntityRenderer<Spect
     }
   }
   private static void v(PoseStack pose,VertexConsumer v,float x,float y,float z,float u,float w,int rgb,float phase){
-    v.vertex(pose.last().pose(),x,y,z).color(rgb>>16,rgb>>8&255,rgb&255,255).uv(u,phase+Mth.clamp(w,0,.999f)/FRAMES).overlayCoords(OverlayTexture.NO_OVERLAY)
+    v.vertex(pose.last().pose(),x,y,z).color(rgb>>16&255,rgb>>8&255,rgb&255,rgb>>>24).uv(u,phase+Mth.clamp(w,0,.999f)/FRAMES).overlayCoords(OverlayTexture.NO_OVERLAY)
       .uv2(LightTexture.FULL_BRIGHT).normal(0,1,0).endVertex();
   }
 }

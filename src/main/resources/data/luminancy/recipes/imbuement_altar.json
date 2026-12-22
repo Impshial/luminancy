@@ -1,0 +1,32 @@
+{
+  "type": "luminancy:artisan",
+  "pattern": [
+    "SGS",
+    "DCD",
+    "OOO"
+  ],
+  "key": {
+    "S": {
+      "item": "luminancy:infused_steel_ingot"
+    },
+    "G": {
+      "item": "luminancy:infused_glowstone"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "C": {
+      "item": "luminancy:lumina_core"
+    },
+    "O": {
+      "item": "luminancy:polished_crying_obsidian"
+    }
+  },
+  "result": {
+    "item": "luminancy:imbuement_altar",
+    "count": 1
+  },
+  "luminall": 500,
+  "spectra": "violet",
+  "units": 100
+}

@@ -8,8 +8,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.registries.RegistryObject;
 
 public final class Ritual {
-  public enum Part { PLATFORM, ALTAR, FOUNDATION, PYLON }
+  public enum Part { PLATFORM, CORNERSTONE, ALTAR, FOUNDATION, PYLON }
   public static final RegistryObject<RitualBlock> PLATFORM = block("ritual_platform", Part.PLATFORM);
+  public static final RegistryObject<RitualBlock> CORNERSTONE = Luminancy.BLOCKS.register("ritual_cornerstone",RitualBlock.Corner::new);
   public static final RegistryObject<RitualBlock> ALTAR = Luminancy.BLOCKS.register("imbuement_altar", () -> new RitualBlock.WithEntity(Part.ALTAR));
   public static final RegistryObject<RitualBlock> FOUNDATION = block("ring_foundation", Part.FOUNDATION);
   public static final RegistryObject<RitualBlock> PYLON = Luminancy.BLOCKS.register("pylon", () -> new RitualBlock.WithEntity(Part.PYLON));
@@ -23,7 +24,7 @@ public final class Ritual {
     return Luminancy.BLOCKS.register(id, () -> new RitualBlock(part));
   }
   static void register() {
-    for (var entry : List.of(PLATFORM, ALTAR, FOUNDATION, PYLON))
+    for (var entry : List.of(PLATFORM, CORNERSTONE, ALTAR, FOUNDATION, PYLON))
       Luminancy.ITEMS.register(entry.getId().getPath(), () -> new BlockItem(entry.get(), new Item.Properties()));
   }
   private static List<BlockPos> layout() {

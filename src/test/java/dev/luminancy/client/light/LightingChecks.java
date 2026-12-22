@@ -20,6 +20,7 @@ public final class LightingChecks {
     OpticalChecks.run();
     dev.luminancy.client.OpticVisualChecks.run();
     dev.luminancy.client.ConduitChecks.run();
+    dev.luminancy.client.RitualChecks.run();
     int incoming=(144<<16)|112;
     require(LightField.visualLight(incoming,60)==incoming,"Incoming light was reduced");
     require(LightField.visualLight(incoming,224)==((144<<16)|224),"Packed skylight changed");

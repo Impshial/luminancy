@@ -13,16 +13,33 @@ import net.minecraft.world.phys.shapes.*;
 
 public class RitualBlock extends Block {
   private static final VoxelShape HALF = box(0,0,0,16,8,16);
+  private static final VoxelShape COLUMN = box(2,0,2,14,16,14);
+  private static final VoxelShape BODY=box(2,0,2,14,12,14);
+  private static final VoxelShape CAP=box(2,12,2,14,16,14);
   final Ritual.Part part;
-  RitualBlock(Ritual.Part part) {
-    super(BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).requiresCorrectToolForDrops()
+  private static Properties properties(Ritual.Part part){
+    var properties=BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).requiresCorrectToolForDrops()
         .isViewBlocking((s,w,p) -> part != Ritual.Part.PYLON && part != Ritual.Part.FOUNDATION)
         .isSuffocating((s,w,p) -> part != Ritual.Part.PYLON && part != Ritual.Part.FOUNDATION)
-        .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
+        .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK);
+    if(part==Ritual.Part.PYLON)properties.dynamicShape().noOcclusion();
+    if(part==Ritual.Part.CORNERSTONE)properties.lightLevel(s->s.getValue(Corner.LIT)?7:0);
+    return properties;
+  }
+  RitualBlock(Ritual.Part part) {
+    super(properties(part));
     this.part = part;
   }
   @Override public VoxelShape getShape(BlockState s, BlockGetter w, BlockPos p, CollisionContext ctx) {
-    return part == Ritual.Part.FOUNDATION ? HALF : Shapes.block();
+    if(part!=Ritual.Part.PYLON)return part==Ritual.Part.FOUNDATION?HALF:Shapes.block();
+    if(w instanceof Level level && level.getBlockEntity(p) instanceof RitualEntity mount && mount.participant()){
+      long now=level.getGameTime();
+      var state=level instanceof ServerLevel server ? RitualAreas.get(server).runningAt(p,now)
+          :dev.luminancy.client.RitualView.forPylon(p);
+      if(state!=null && state.running(now))
+        return Shapes.or(BODY,CAP.move(0,RitualAreas.State.capLift(now-state.start()),0));
+    }
+    return COLUMN;
   }
   @Override public RenderShape getRenderShape(BlockState s) {
     return part == Ritual.Part.PYLON ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.MODEL;
@@ -33,17 +50,36 @@ public class RitualBlock extends Block {
   }
   @Override public void onRemove(BlockState s, Level w, BlockPos p, BlockState next, boolean moving) {
     if (!s.is(next.getBlock()) && w instanceof ServerLevel level) {
-      if (part == Ritual.Part.ALTAR && level.getBlockEntity(p) instanceof RitualEntity altar) altar.drop();
+      if (s.hasBlockEntity() && level.getBlockEntity(p) instanceof RitualEntity entity) entity.drop();
       RitualAreas.changed(level,p);
     }
     super.onRemove(s,w,p,next,moving);
   }
+  @Override public void neighborChanged(BlockState s,Level w,BlockPos p,Block other,BlockPos at,boolean moving){
+    if(part==Ritual.Part.PYLON&&!w.isClientSide&&at.equals(p.above()))w.scheduleTick(p,this,1);
+    super.neighborChanged(s,w,p,other,at,moving);
+  }
+  @Override public void tick(BlockState s,ServerLevel w,BlockPos pos,net.minecraft.util.RandomSource rng){
+    if(w.getBlockEntity(pos) instanceof RitualEntity mount && mount.pylon()&&!mount.stack().isEmpty()
+        && !w.getBlockState(pos.above()).isAir())mount.eject();
+  }
   @Override public InteractionResult use(BlockState s, Level w, BlockPos pos, Player p, InteractionHand hand, BlockHitResult hit) {
-    if (part != Ritual.Part.ALTAR || p.isShiftKeyDown()) return InteractionResult.PASS;
+    if(part==Ritual.Part.PYLON){
+      var held=p.getItemInHand(hand);
+      if(held.is(Luminancy.LUMINANCE_WAND.get()) || held.is(Industry.CONDUIT.get().asItem()) && hit.getDirection().getAxis().isHorizontal())
+        return InteractionResult.PASS;
+      if(!RitualEntity.mountable(held) && !(p.isShiftKeyDown()&&held.isEmpty()))return InteractionResult.FAIL;
+    }else if (part != Ritual.Part.ALTAR || p.isShiftKeyDown()) return InteractionResult.PASS;
     if (w.isClientSide) return InteractionResult.SUCCESS;
     if (!(p instanceof ServerPlayer player) || !(w.getBlockEntity(pos) instanceof RitualEntity altar)) return InteractionResult.FAIL;
     if (!RitualAreas.mayUse(player,pos)) return InteractionResult.FAIL;
     return altar.interact(player,hand);
+  }
+  static final class Corner extends RitualBlock {
+    static final net.minecraft.world.level.block.state.properties.BooleanProperty LIT =
+        net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;
+    Corner(){super(Ritual.Part.CORNERSTONE);registerDefaultState(defaultBlockState().setValue(LIT,false));}
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder){builder.add(LIT);}
   }
   static final class WithEntity extends RitualBlock implements EntityBlock {
     WithEntity(Ritual.Part part) { super(part); }

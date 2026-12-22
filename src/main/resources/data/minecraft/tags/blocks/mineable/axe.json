@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "luminancy:vestments_bench"
+    "luminancy:vestments_bench",
+    "luminancy:artisans_bench"
   ]
 }

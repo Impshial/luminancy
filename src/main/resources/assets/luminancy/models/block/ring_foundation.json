@@ -1,77 +1,11 @@
 {
-  "parent": "block/block",
+  "parent": "minecraft:block/block",
   "textures": {
-    "particle": "luminancy:block/polished_crying_obsidian",
-    "stone": "luminancy:block/polished_crying_obsidian"
+    "foundation_side": "luminancy:block/foundation_side",
+    "foundation_top": "luminancy:block/foundation_top",
+    "particle": "luminancy:block/foundation_side"
   },
   "elements": [
-    {
-      "from": [
-        0,
-        0,
-        0
-      ],
-      "to": [
-        16,
-        8,
-        16
-      ],
-      "faces": {
-        "north": {
-          "texture": "#stone",
-          "uv": [
-            0,
-            8,
-            16,
-            16
-          ]
-        },
-        "east": {
-          "texture": "#stone",
-          "uv": [
-            0,
-            8,
-            16,
-            16
-          ]
-        },
-        "south": {
-          "texture": "#stone",
-          "uv": [
-            0,
-            8,
-            16,
-            16
-          ]
-        },
-        "west": {
-          "texture": "#stone",
-          "uv": [
-            0,
-            8,
-            16,
-            16
-          ]
-        },
-        "up": {
-          "texture": "#stone",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
-        "down": {
-          "texture": "#stone",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        }
-      }
-    }
+    {"from": [0, 0, 0], "to": [16, 8, 16], "faces": {"north": {"texture": "#foundation_side", "uv": [0, 0, 16, 8]}, "east": {"texture": "#foundation_side", "uv": [0, 0, 16, 8]}, "south": {"texture": "#foundation_side", "uv": [0, 0, 16, 8]}, "west": {"texture": "#foundation_side", "uv": [0, 0, 16, 8]}, "up": {"texture": "#foundation_top", "uv": [0, 0, 16, 16]}, "down": {"texture": "#foundation_top", "uv": [0, 0, 16, 16]}}}
   ]
 }

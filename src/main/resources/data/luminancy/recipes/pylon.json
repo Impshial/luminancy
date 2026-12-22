@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GMG",
+    "OCO",
+    "DSD"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "M": {
+      "item": "luminancy:platform_socket"
+    },
+    "O": {
+      "item": "luminancy:polished_crying_obsidian"
+    },
+    "C": {
+      "item": "luminancy:lumina_core"
+    },
+    "D": {
+      "item": "minecraft:polished_deepslate"
+    },
+    "S": {
+      "item": "luminancy:infused_steel_ingot"
+    }
+  },
+  "result": {
+    "item": "luminancy:pylon",
+    "count": 2
+  }
+}

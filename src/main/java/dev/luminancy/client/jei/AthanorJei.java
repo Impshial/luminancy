@@ -5,6 +5,7 @@ import dev.luminancy.client.*;
 import java.util.*;
 import mezz.jei.api.*;
 import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
@@ -26,6 +27,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 public final class AthanorJei implements IModPlugin {
   private static final RecipeType<AthanorRecipe> TYPE =
       RecipeType.create(Luminancy.MOD_ID, "athanor", AthanorRecipe.class);
+  private static final RecipeType<ArtisanRecipe> ARTISAN =
+      RecipeType.create(Luminancy.MOD_ID,"artisan",ArtisanRecipe.class);
+  private List<ArtisanRecipe> artisan=List.of();
   private List<AthanorRecipe> loaded=List.of();
   private IJeiRuntime runtime;
 
@@ -34,7 +38,9 @@ public final class AthanorJei implements IModPlugin {
   @Override public void registerCategories(IRecipeCategoryRegistration registration) {
     var icon=registration.getJeiHelpers().getGuiHelper().createDrawableIngredient(
         VanillaTypes.ITEM_STACK,new ItemStack(Industry.ATHANOR.get()));
-    registration.addRecipeCategories(new Category(icon));
+    var bench=registration.getJeiHelpers().getGuiHelper().createDrawableIngredient(
+        VanillaTypes.ITEM_STACK,new ItemStack(Industry.ARTISAN.get()));
+    registration.addRecipeCategories(new Category(icon),new Bench(bench));
   }
 
   @Override public void registerRecipes(IRecipeRegistration registration) {
@@ -42,6 +48,8 @@ public final class AthanorJei implements IModPlugin {
     if(level==null) return;
     loaded=level.getRecipeManager().getAllRecipesFor(Industry.TYPE.get());
     registration.addRecipes(TYPE,loaded);
+    artisan=level.getRecipeManager().getAllRecipesFor(Industry.ARTISAN_TYPE.get());
+    registration.addRecipes(ARTISAN,artisan);
   }
 
   @Override public void onRuntimeAvailable(IJeiRuntime runtime) {
@@ -52,12 +60,19 @@ public final class AthanorJei implements IModPlugin {
   @Override public void onRuntimeUnavailable() {
     MinecraftForge.EVENT_BUS.unregister(this);
     runtime=null;
+    artisan=List.of();
     loaded=List.of();
   }
 
   @SubscribeEvent public void recipesChanged(RecipesUpdatedEvent event) {
     if(runtime==null) return;
     var recipes=event.getRecipeManager().getAllRecipesFor(Industry.TYPE.get());
+    var updated=event.getRecipeManager().getAllRecipesFor(Industry.ARTISAN_TYPE.get());
+    if(!artisan.equals(updated)){
+      runtime.getRecipeManager().hideRecipes(ARTISAN,artisan.stream().filter(r->!updated.contains(r)).toList());
+      runtime.getRecipeManager().addRecipes(ARTISAN,updated.stream().filter(r->!artisan.contains(r)).toList());
+      artisan=updated;
+    }
     if(loaded.equals(recipes)) return;
     var manager=runtime.getRecipeManager();
     manager.hideRecipes(TYPE,loaded.stream().filter(r -> !recipes.contains(r)).toList());
@@ -67,11 +82,44 @@ public final class AthanorJei implements IModPlugin {
 
   @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
     registration.addRecipeCatalyst(new ItemStack(Industry.ATHANOR.get()),TYPE);
+    registration.addRecipeCatalyst(new ItemStack(Industry.ARTISAN.get()),ARTISAN,RecipeTypes.CRAFTING);
   }
 
   @Override public void registerGuiHandlers(IGuiHandlerRegistration registration) {
+    registration.addRecipeClickArea(ArtisanScreen.class,142,44,23,16,ARTISAN,RecipeTypes.CRAFTING);
     registration.addRecipeClickArea(AthanorScreen.class,HearthPanel.ARROW_X,HearthPanel.ARROW_Y,
         HearthPanel.ARROW_W,HearthPanel.ARROW_H,TYPE);
+  }
+
+  private record Bench(IDrawable icon) implements IRecipeCategory<ArtisanRecipe> {
+    public RecipeType<ArtisanRecipe> getRecipeType(){return ARTISAN;}
+    public Component getTitle(){return Industry.ARTISAN.get().getName();}
+    public int getWidth(){return Walnut.WIDTH;}
+    public int getHeight(){return 103;}
+    public IDrawable getIcon(){return icon;}
+    public void setRecipe(IRecipeLayoutBuilder builder,ArtisanRecipe r,IFocusGroup focuses){
+      var ingredients=r.getIngredients();
+      for(int i=0;i<ingredients.size();i++)if(!ingredients.get(i).isEmpty())
+        builder.addSlot(RecipeIngredientRole.INPUT,38+18*(i%r.width()),26+18*(i/r.width())).addIngredients(ingredients.get(i));
+      builder.addSlot(RecipeIngredientRole.INPUT,12,26).setFluidRenderer(r.fluid(),false,16,52)
+          .addFluidStack(Luminall.SOURCE.get(),r.fluid());
+      var vial=new ItemStack(SpectraEquipment.VIAL.get());
+      new SpectraContents(r.color(),r.units()).set(vial);
+      builder.addSlot(RecipeIngredientRole.INPUT,103,44).addItemStack(vial);
+      builder.addSlot(RecipeIngredientRole.OUTPUT,150,44).addItemStack(r.getResultItem(net.minecraft.core.RegistryAccess.EMPTY).copy());
+    }
+    public void draw(ArtisanRecipe r,IRecipeSlotsView slots,GuiGraphics g,double x,double y){
+      var font=Minecraft.getInstance().font;
+      Walnut.panel(g,0,0,getWidth(),getHeight());
+      g.drawString(font,getTitle(),12,10,Walnut.TEXT);
+      Walnut.inset(g,11,25,18,54);
+      for(int i=0;i<9;i++)Walnut.inset(g,37+18*(i%3),25+18*(i/3),18,18);
+      Walnut.inset(g,102,43,18,18); Walnut.inset(g,145,39,26,26);
+      g.drawString(font,Component.translatable("luminancy.artisan.vial"),102,29,Walnut.GOLD);
+      g.drawString(font,">",130,48,Walnut.GOLD);
+      g.drawString(font,r.fluid()+" mB",12,84,Walnut.TEXT);
+      g.drawString(font,Component.translatable("luminancy.athanor.cost",r.units(),r.color().spectrumName()),75,84,Walnut.TEXT);
+    }
   }
 
   private record Category(IDrawable icon) implements IRecipeCategory<AthanorRecipe> {

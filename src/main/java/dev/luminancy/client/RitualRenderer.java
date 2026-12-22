@@ -3,6 +3,7 @@ package dev.luminancy.client;
 import com.mojang.blaze3d.vertex.*;
 import com.mojang.math.Axis;
 import dev.luminancy.*;
+import static dev.luminancy.client.RitualMotion.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.blockentity.*;
@@ -10,7 +11,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.*;
-import net.minecraft.world.level.block.RenderShape;
+
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.*;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -20,28 +21,12 @@ import net.minecraftforge.fml.common.Mod;
 public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
   private static final int SIDES=64, TUBE=8;
   private static final float[][] MESH={torus(23),torus(20),torus(17)};
-  private static final float[] SPEED={45,-70,100};
-  private static final float REST=9.04f/16, TOP=44f/16;
   public RitualRenderer(BlockEntityRendererProvider.Context context) {}
   @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers e) {
     e.registerBlockEntityRenderer(Ritual.ENTITY.get(),RitualRenderer::new);
   }
   @SubscribeEvent public static void models(ModelEvent.RegisterAdditional e) {
-    for(String name:new String[]{"pylon_body","pylon_cap","pylon"}) e.register(Luminancy.id("block/"+name));
-  }
-  private static float ease(float value) {float x=Mth.clamp(value,0,1); return x*x*(3-2*x);}
-  static float lift(float t) {return ease((t-10)/20)*ease((150-t)/20);}
-  static float cap(float t) {return .5f*ease(t/10)*ease((160-t)/10);}
-  static float angle(int ring,float t) {
-    if(t<=30 || t>=130) return 0;
-    float speed=SPEED[ring]/20;
-    float spinning=Math.min(t-30,80);
-    // Ease in for six ticks, then maintain the ring's own angular speed.
-    float rotation=spinning<6 ? speed*spinning*spinning/12 : speed*(spinning-3);
-    if(t<=110) return rotation;
-    float u=(t-110)/20;
-    float target=180*Math.round((rotation+speed*10)/180);
-    return Mth.lerp(ease(u),rotation,target)+speed*20*u*(1-u)*(1-u);
+    for(String name:new String[]{"pylon_body","pylon_cap","pylon","pylon_glow","pylon_body_glow","pylon_cap_glow"}) e.register(Luminancy.id("block/"+name));
   }
   private static float[] torus(float radius) {
     var result=new float[SIDES*TUBE*4*3]; int k=0;
@@ -66,13 +51,15 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
     // The component itself is opaque. Sample the exposed space occupied by its model.
     light=LevelRenderer.getLightColor(level,pos.above());
     if(entity.getBlockState().is(Ritual.PYLON.get())) {
-      float height=cap(time(RitualView.forPylon(pos),level.getGameTime(),partial));
+      float elapsed=entity.participant()?time(RitualView.forPylon(pos),level.getGameTime(),partial):0;
+      float height=cap(elapsed);
       if(height<=0) model("pylon",entity,pose,buffers,light,overlay);
       else {
         model("pylon_body",entity,pose,buffers,light,overlay);
         pose.pushPose(); pose.translate(0,height,0);
         model("pylon_cap",entity,pose,buffers,light,overlay); pose.popPose();
       }
+      RitualEffects.mount(entity,elapsed,partial,pose,buffers,light,overlay);
       return;
     }
     var area=RitualView.at(pos.below());
@@ -92,21 +79,24 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
         pose.popPose();
       }
       pose.popPose();
+      if(t>=40&&t<125)RitualEffects.transfer(entity,t,partial,pose,buffers);
     }
     var stack=entity.stack();
     if(stack.isEmpty()) return;
     light=LevelRenderer.getLightColor(level,pos.above(lift>.5f ? 2 : 1));
     boolean block=stack.getItem() instanceof BlockItem;
     pose.pushPose(); pose.translate(.5,Mth.lerp(lift,block ? 1.52f : 1.4f,TOP),.5);
-    if(block && ((BlockItem)stack.getItem()).getBlock().defaultBlockState().getRenderShape()==RenderShape.MODEL) {
-      pose.translate(-.5,-.5,-.5);
-      mc.getBlockRenderer().renderSingleBlock(((BlockItem)stack.getItem()).getBlock().defaultBlockState(),pose,buffers,light,overlay);
-    } else mc.getItemRenderer().renderStatic(stack,ItemDisplayContext.FIXED,light,overlay,pose,buffers,level,0);
+    pose.mulPose(Axis.YP.rotationDegrees(((level.getGameTime()%360)+partial)*2));
+    if(block)pose.scale(1.45f,1.45f,1.45f);
+    mc.getItemRenderer().renderStatic(stack,ItemDisplayContext.FIXED,Math.max(light,LightTexture.pack(10,0)),overlay,pose,buffers,level,0);
     pose.popPose();
   }
   private static void model(String name,RitualEntity entity,PoseStack pose,MultiBufferSource buffers,int light,int overlay) {
     var mc=Minecraft.getInstance(); var m=mc.getModelManager().getModel(Luminancy.id("block/"+name));
     mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(),buffers.getBuffer(RenderType.entitySolid(InventoryMenu.BLOCK_ATLAS)),
         entity.getBlockState(),m,1,1,1,light,overlay);
+    var glow=mc.getModelManager().getModel(Luminancy.id("block/"+name+"_glow"));
+    mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(),buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS)),
+        entity.getBlockState(),glow,1,1,1,LightTexture.FULL_BRIGHT,overlay);
   }
 }

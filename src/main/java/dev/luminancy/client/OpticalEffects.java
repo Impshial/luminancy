@@ -292,6 +292,39 @@ public final class OpticalEffects {
     crackle(sparks,matrix,leg,start,time,colors);
   }
 
+  private static double singleTurn(double angle,double distance,double time,double motion){
+    return angle+distance*1.15-time*.061+.2*Math.sin(distance*.82+time*.037+motion);
+  }
+
+  // Bend the extraction surface along the ritual path. Edge modulation vanishes at both
+  // ends so the center of the final cross-section follows the actual torus contact.
+  static void transfer(PoseStack pose,MultiBufferSource buffers,Vec3 from,Vec3 to,Optics.Color color,
+                       int lane,float t,float strength){
+    if(strength<=0)return;
+    var out=buffers.getBuffer(SpectraBeamMaterial.TYPE);
+    var matrix=pose.last().pose();
+    var delta=to.subtract(from);
+    Vec3 side=new Vec3(-delta.z,0,delta.x).normalize();
+    double length=delta.length(), time=t*STRAND_MOTION_RATE;
+    int rgb=beamColor(color),frame=SpectraReservoirRenderer.frame((long)t,lane+color.ordinal()*23L);
+    Ring previous=null;
+    for(int k=0;k<=36;k++){
+      double u=k/36d, distance=length*u;
+      double turn=singleTurn(lane,distance,time,color.ordinal()*4.19);
+      double sway=.052*Math.sin(Math.PI*u);
+      double roll=lane+distance*1.4-time*.075;
+      var point=RitualMotion.arc(from,to,u).add(side.scale(sway*Math.cos(turn))).add(0,sway*Math.sin(turn),0);
+      // Orient each cross-section perpendicular to the slope, including the steep rise at the lid.
+      var up=side.cross(delta.add(0,6.2*(1-2*u),0)).normalize();
+      var ring=new Ring(point,side,.066*strength,distance*.76-t*.025,Math.sin(roll),Math.cos(roll),0,up);
+      if(previous!=null)for(int i=0;i<SIDES;i+=3){
+        strandFace(out,matrix,previous,ring,frame,i,i+3,1,rgb,255);
+        strandFace(out,matrix,previous,ring,frame,i,i+3,1.23,rgb,26);
+      }
+      previous=ring;
+    }
+  }
+
   record Strand(double angle, double motion, double radius, boolean single, Ring entryRing) {
     private static Strand pattern(BeamLeg leg,Optics.Color color,Ring entry){
       var colors=leg.colors();long seed=leg.seed();
@@ -315,7 +348,7 @@ public final class OpticalEffects {
       double across,up;
       if(single){
         // Pure beams use a broader, slower coil than the individual strands in a bundle.
-        double turn=angle+distance*1.15-time*.061+.2*Math.sin(distance*.82+time*.037+motion);
+        double turn=singleTurn(angle,distance,time,motion);
         across=.052*Math.cos(turn);
         up=.052*Math.sin(turn);
       }else{
@@ -329,7 +362,11 @@ public final class OpticalEffects {
     }
   }
 
-  record Ring(Vec3 center,Vec3 side,double radius,double u,double sinRoll,double cosRoll,int absorption) {
+  record Ring(Vec3 center,Vec3 side,double radius,double u,double sinRoll,double cosRoll,int absorption,Vec3 up) {
+    private static final Vec3 VERTICAL=new Vec3(0,1,0);
+    Ring(Vec3 center,Vec3 side,double radius,double u,double sinRoll,double cosRoll,int absorption){
+      this(center,side,radius,u,sinRoll,cosRoll,absorption,VERTICAL);
+    }
     static Ring at(Strand strand,Vec3 start,BeamLeg leg,double local,double time){
       double distance=leg.offset()+local;
       double absorption=leg.absorption(local);
@@ -391,11 +428,11 @@ public final class OpticalEffects {
     // U repeats along the ray. Roll the sample around the tube, staying inside a single 16x16 frame.
     float u=(float)(ring.u+edge/(double)SIDES);
     float v=(float)((frame+.5+.46875*(SIN[i]*ring.cosRoll+COS[i]*ring.sinRoll))/SpectraReservoirRenderer.FRAMES);
-    var p=ring.center;var side=ring.side;
-    out.vertex(matrix,(float)(p.x+side.x*across),(float)(p.y+y),(float)(p.z+side.z*across))
+    var p=ring.center;var side=ring.side;var up=ring.up;
+    out.vertex(matrix,(float)(p.x+side.x*across+up.x*y),(float)(p.y+up.y*y),(float)(p.z+side.z*across+up.z*y))
         .color(rgb>>16,rgb>>8&255,rgb&255,alpha).uv(u,v)
         .overlayCoords(ring.absorption,0).uv2(LightTexture.FULL_BRIGHT)
-        .normal((float)(side.x*COS[i]),(float)SIN[i],(float)(side.z*COS[i])).endVertex();
+        .normal((float)(side.x*COS[i]+up.x*SIN[i]),(float)(up.y*SIN[i]),(float)(side.z*COS[i]+up.z*SIN[i])).endVertex();
   }
   private static final double[] ARC_HEIGHT={0,.044,.023,.073,.031,0};
   private static final double[] ARC_TURN={0,.24,-.17,.11,-.19,0};

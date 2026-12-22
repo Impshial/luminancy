@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "luminancy:block/ritual_cornerstone"
+    },
+    "lit=true": {
+      "model": "luminancy:block/ritual_cornerstone_lit"
+    }
+  }
+}

@@ -148,6 +148,7 @@ public final class Luminancy {
     bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
       Blocks.CRYING_OBSIDIAN.defaultBlockState().lightEmission = 0;
       SpectraIngredient.register();
+      WorkshopIngredient.register();
       CraftingHelper.register(id("empty_tank"), EmptyTankIngredient.SERIALIZER);
     }));
     MinecraftForge.EVENT_BUS.register(LuminaHarvest.class);

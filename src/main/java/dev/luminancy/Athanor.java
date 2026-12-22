@@ -107,11 +107,18 @@ public final class Athanor extends BlockEntity implements MenuProvider {
     if(++a.progress<r.ticks)return;
     var current=w.getRecipeManager().byKey(r.id).orElse(null);
     if(current!=r||!a.select(r)){a.progress=0;a.changed=true;return;}
-    for(int i=0;i<6;i++)if(a.costs[i]>0)a.items.extractItem(i,a.costs[i],false);
+    int bottles=0;
+    for(int i=0;i<6;i++)if(a.costs[i]>0){
+      var used=a.items.extractItem(i,a.costs[i],false);
+      if(used.getItem() instanceof PotionItem)bottles+=used.getCount();
+    }
     var out=a.items.getStackInSlot(6);
     a.items.setStackInSlot(6,r.result.copyWithCount(out.getCount()+r.result.getCount()));
     a.tank.setFluid(new FluidStack(a.tank.getFluid(),a.tank.getFluidAmount()-r.fluid));
     a.setContents(new SpectraContents(r.color,a.spectra.units()-r.units));
+    // Eject only after committing a batch. Never occupy an input or the output-only port.
+    if(bottles>0)net.minecraft.world.Containers.dropItemStack(w,pos.getX()+.5,pos.getY()+1.05,pos.getZ()+.5,
+        new ItemStack(Items.GLASS_BOTTLE,bottles));
     a.progress=0;a.refresh();a.setFlame(a.active==null?null:a.active.color);
     w.playSound(null,pos,SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.BLOCKS,.42f,1.3f);
   }

@@ -13,7 +13,7 @@ import net.minecraftforge.event.level.BlockEvent;
 
 final class EquipmentPickup {
   static boolean supports(BlockState state) {
-    return state.getBlock() instanceof LineBlock || state.getBlock() instanceof AthanorBlock || state.getBlock() instanceof SpectraTankBlock
+    return state.getBlock() instanceof LineBlock || state.getBlock() instanceof AthanorBlock || state.getBlock() instanceof ArtisanBlock || state.getBlock() instanceof SpectraTankBlock
         || state.getBlock() instanceof OpticBlock || state.getBlock() instanceof RitualBlock || state.is(Optics.PLATFORM.get())
         || state.is(SpectraEquipment.RESERVOIR.get()) || state.is(Luminancy.INFUSER.get())
         || state.is(Luminall.COLLECTOR.get()) || state.is(Luminall.TANK.get())
@@ -50,7 +50,7 @@ final class EquipmentPickup {
           if (!infuser.shards[i].isEmpty() && !player.hasPermissions(2)
               && !InfuserBlock.ownsDonor(player, infuser.authority(i))) return fail(player, "donor");
         }
-      } else if (!(entity instanceof TankCell) && !(entity instanceof Athanor) && !(entity instanceof OpticDevice) && !(entity instanceof SpectraReservoirBlockEntity)) return fail(player, "contents");
+      } else if (!(entity instanceof TankCell) && !(entity instanceof Athanor) && !(entity instanceof ArtisanBench) && !(entity instanceof OpticDevice) && !(entity instanceof SpectraReservoirBlockEntity)) return fail(player, "contents");
       if (!(entity instanceof Infuser) && !(entity instanceof SpectraTank t && t.amount()==0)) BlockItem.setBlockEntityData(packed, entity.getType(), entity.saveWithoutMetadata());
       if (entity instanceof OpticDevice) OpticMountItem.normalizePackedStack(packed);
     }

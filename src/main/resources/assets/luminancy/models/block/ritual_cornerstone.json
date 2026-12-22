@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "ritual_cornerstone": "luminancy:block/ritual_cornerstone",
+    "particle": "luminancy:block/ritual_cornerstone"
+  },
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#ritual_cornerstone"}, "east": {"texture": "#ritual_cornerstone"}, "south": {"texture": "#ritual_cornerstone"}, "west": {"texture": "#ritual_cornerstone"}, "up": {"texture": "#ritual_cornerstone"}, "down": {"texture": "#ritual_cornerstone"}}}
+  ]
+}

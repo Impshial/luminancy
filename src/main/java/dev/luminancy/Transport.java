@@ -95,7 +95,7 @@ public final class Transport {
     }
   }
   static boolean spectraTarget(BlockEntity be){
-    return be instanceof SpectraTank||be instanceof SpectraReservoirBlockEntity||be instanceof Athanor
+    return be instanceof RitualEntity mount && mount.reservoir() || be instanceof SpectraTank||be instanceof SpectraReservoirBlockEntity||be instanceof Athanor
         ||be instanceof OpticDevice d&&d.kind()==Optics.Kind.SPECTRA_COLLECTOR;
   }
   record End(Line line,Direction side){
@@ -105,7 +105,7 @@ public final class Transport {
       var w=(ServerLevel)line.getLevel();var p=pos();
       if(line.isRemoved()||!w.hasChunkAt(p)||ExtractionCycles.locked(w,p))return null;
       var be=w.getBlockEntity(p);
-      if(be instanceof SpectraReservoirBlockEntity && w.getBlockEntity(p.below()) instanceof RitualEntity && RitualAreas.get(w).active(p.below(2),w.getGameTime()))return null;
+      if(be instanceof RitualEntity mount && mount.locked())return null;
       if(be==null||be.isRemoved()||be instanceof Line||line.spectra&&!spectraTarget(be))return null;
       if(line.owner!=null && (!LuminaHooks.get().canProcess(w,p,line.owner)
           ||pull()&&!LuminaHooks.get().canDraw(w,p,line.owner)))return null;
@@ -131,7 +131,9 @@ public final class Transport {
       int capacity;
       java.util.function.Consumer<SpectraContents> save;
       if(be instanceof Athanor a){stored=a.contents();capacity=Athanor.SU;save=a::setContents;}
-      else if(be instanceof SpectraReservoirBlockEntity r){
+      else if(be instanceof RitualEntity mount && mount.reservoir()){
+        stored=SpectraContents.of(mount.stack());capacity=SpectraContents.capacity(mount.stack());save=mount::setContents;
+      }else if(be instanceof SpectraReservoirBlockEntity r){
         stored=r.contents();capacity=LuminaConfig.RESERVOIR_SU.get();save=r::set;
       }else if(be instanceof OpticDevice d&&take){
         stored=d.contents();capacity=0;save=d::setContents;

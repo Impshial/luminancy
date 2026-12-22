@@ -1,0 +1,18 @@
+{
+  "type": "luminancy:artisan",
+  "ingredients": [
+    {
+      "item": "luminancy:catalyst_base"
+    },
+    {
+      "item": "minecraft:iron_block"
+    }
+  ],
+  "luminall": 25,
+  "spectra": "cyan",
+  "units": 10,
+  "result": {
+    "item": "luminancy:attraction_catalyst",
+    "count": 1
+  }
+}

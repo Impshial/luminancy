@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.5.1 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.5 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.6.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.5 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -85,15 +85,34 @@ Carrying a light-emitting block or a container of luminous fluid in either hand 
 
 Single-color Spectra beams are one texture pixel narrower than the white source beam. A thin black circle around a black dot marks the splitter input. Each output leaves the glass at its full diameter, and mixed strands keep their relative positions. Colored beams tint nearby surfaces out to 5.5 blocks. The standard Forge terrain renderer applies and removes this light on the same frame as the beam. The white beam dissolves into the sample beneath a compact, pulsing white flare.
 
+## Artisan's Bench
+
+Craft the Bench at a crafting table. Place an empty Transference Vial between two Copper Ingots in the top row, a Crafting Table between Dark Oak Planks in the middle, and an empty Luminall Tank between Dark Oak Planks in the bottom row.
+
+The Bench supports ordinary 3×3 crafting without a cost. Each player has a separate grid. The installed vial and 1,000 mB Luminall supply are shared. Use a container or a pipe on any face to supply Luminall. Taking a special result spends the listed resources and leaves the vial installed.
+
+| Result | Ingredients | Luminall | Spectra |
+|---|---|---:|---|
+| Imbuement Altar | Infused Glowstone between two Infused Steel Ingots, Lumina Core between two Diamonds, three Polished Crying Obsidian on the bottom | 500 mB | 100 SU Essentia |
+| Attraction Catalyst | Catalyst Base and Block of Iron | 25 mB | 10 SU Nexus |
+| Expansion Catalyst | Catalyst Base and TNT | 25 mB | 10 SU Spatium |
+| Combustion Catalyst | Catalyst Base and Fire Charge | 25 mB | 10 SU Ignis |
+
+Make each Catalyst Base in the Athanor with four Sugar, four Clay Balls, one brewed potion, 250 mB Luminall and 25 SU Essentia. The 15-second cycle returns one Glass Bottle. Water Bottles do not work.
+
 ## Ritual setup
 
-Craft eight Stone Bricks around Infused Glowstone Dust to make nine Ritual Platforms. Build a flat 9×9 square. White ghosts mark missing components, red marks an obstruction, and green briefly marks a successful placement. Hold an Altar, Ring Foundation, Pylon or Luminance Wand to see the guide again.
+Craft eight Stone Bricks around Infused Glowstone Dust nine times for 81 Ritual Platform Bricks. Place four of those bricks in a cross around an Infused Lumite Shard to make four Ritual Cornerstones. Build a 9×9 floor with the Cornerstones at the corners and 77 bricks elsewhere. For an existing floor, replace just its four corners. All four glyphs brighten when the floor is complete.
 
-Before placing components, Shift-right-click the top of a floor tile with the Wand to move the center. Shift-right-click the side of a tile in Wrench mode to remove it. Place the Imbuement Altar in the center, eight Ring Foundations around it, and two Pylons along each edge at the marked positions. The Altar, Foundations and Pylons are available in the Luminancy creative tab.
+Place the Imbuement Altar in the center, eight Ring Foundations around it, and Pylons in positions three and seven along each edge. White ghosts mark missing components, red marks an obstruction, and green briefly confirms placement. Hold an Altar, Ring Foundation, Pylon or Luminance Wand to see the guide again. Three white rings appear when the structure is complete.
 
-Right-click the Altar to deposit one item or block. Use an empty hand to retrieve it.
+Right-click the Altar with a target item or block. Retrieve it with an empty hand. Mount one Reservoir or finished Catalyst on any Pylon and leave two blocks clear above it. Shift-right-click with an empty hand to recover the attachment. A Spectra Conduit can refill a mounted Reservoir.
 
-Point a hopper into the side of a Platform or connect a Forge item pipe to its side or underside. Leave the block above it clear for the sample and beam. The Platform accepts one item, keeps it on display, and can accept the next sample when the extraction cycle ends. Once the three white rings appear, right-click with the Wand to run the eight-second simulation. The Altar returns the deposited stack with its original name, enchantments and durability.
+Right-click the Altar with the Luminance Wand to run the eight-second preview. Loaded Reservoirs and finished Catalysts rise with their caps. Empty and bare Pylons stay down. The preview leaves the target, stored Spectra, Catalysts and wand charge unchanged. No Imbuement is applied in this pass.
+
+## Extraction Platform
+
+Point a hopper into the side of a Platform or connect a Forge item pipe to its side or underside. Leave the block above it clear for the sample and beam. The Platform accepts one item, keeps it on display, and can accept the next sample when the extraction cycle ends.
 
 ## Luminance Wand
 
@@ -155,9 +174,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.5.1.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.6.0.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.5.1`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.5.1`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.6.0`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.6.0`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

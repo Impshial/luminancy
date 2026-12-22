@@ -2,6 +2,9 @@ package dev.luminancy.client;
 
 import com.mojang.blaze3d.vertex.*;
 import dev.luminancy.*;
+import dev.luminancy.client.light.LightSources.Moving;
+import net.minecraft.world.phys.Vec3;
+import static dev.luminancy.client.RitualMotion.*;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -23,6 +26,7 @@ public final class RitualView {
   private static final class Preview {
     RitualAreas.State state;
     long showUntil;
+    boolean burst;
     final long[] flash=new long[Ritual.OFFSETS.size()];
     Preview(RitualAreas.State s,long now) { state=s; showUntil=now+100; }
   }
@@ -35,12 +39,17 @@ public final class RitualView {
     if(state.floor() && !preview.state.floor() || !state.formed() && preview.state.formed()) preview.showUntil=now+100;
     int added=state.installed() & ~preview.state.installed();
     for(int i=0;i<preview.flash.length;i++) if((added & 1<<i)!=0) preview.flash[i]=now+12;
+    if(preview.state.start()!=state.start() || !preview.burst)
+      preview.burst=state.start()>=0 && now-state.start()<120;
     preview.state=state;
+  }
+  static boolean showBurst(BlockPos floor){
+    var p=previews.get(floor);return p!=null&&p.burst;
   }
   public static RitualAreas.State at(BlockPos floor) {
     var preview=previews.get(floor); return preview==null ? null : preview.state;
   }
-  static RitualAreas.State forPylon(BlockPos pos) {
+  public static RitualAreas.State forPylon(BlockPos pos) {
     for(int i=9;i<Ritual.OFFSETS.size();i++) {
       var s=at(pos.subtract(Ritual.OFFSETS.get(i))); if(s!=null && s.formed()) return s;
     }
@@ -51,19 +60,31 @@ public final class RitualView {
     if(e.getLevel() instanceof ClientLevel) previews.keySet().removeIf(p->new ChunkPos(p).equals(e.getChunk().getPos()));
   }
   private record Emitter(BlockPos floor,int index){}
-  static void lights(ClientLevel w,Map<Object,dev.luminancy.client.light.LightSources.Moving> out){
+  static void lights(ClientLevel w,Map<Object,Moving> out){
     for(var preview:previews.values()){
-      var s=preview.state;if(!s.running(w.getGameTime()))continue;
-      float t=w.getGameTime()-s.start();var floor=s.center();float lift=RitualRenderer.lift(t);
-      var pivot=net.minecraft.world.phys.Vec3.atBottomCenterOf(floor.above()).add(0,(9.04+(44-9.04)*lift)/16,0);
+      var s=preview.state;
+      if(!s.running(w.getGameTime()))continue;
+      float t=w.getGameTime()-s.start();
+      var floor=s.center();var origin=Vec3.atLowerCornerOf(floor.above());
+      var pivot=origin.add(.5,REST+(TOP-REST)*lift(t),.5);
       for(int i=0;i<3;i++){
-        double tilt=Math.toRadians(RitualRenderer.angle(i,t));double axis=i*Math.PI/3, radius=(23-3*i)/16.0;
-        var dir=new net.minecraft.world.phys.Vec3(Math.sin(axis)*Math.cos(tilt),Math.sin(tilt),Math.cos(axis)*Math.cos(tilt)).scale(radius);
-        out.put(new Emitter(floor,i),new dev.luminancy.client.light.LightSources.Moving(pivot.subtract(dir),pivot.add(dir),0xf9f3ff,3,5));
+        var span=point(i,t,Math.PI/2,0);
+        out.put(new Emitter(floor,i),new Moving(pivot.subtract(span),pivot.add(span),0xffffff,3,5));
       }
-      float gap=RitualRenderer.cap(t);if(gap>.02f)for(int i=9;i<Ritual.OFFSETS.size();i++){
-        var at=net.minecraft.world.phys.Vec3.atBottomCenterOf(floor.offset(Ritual.OFFSETS.get(i))).add(0,1,0);
-        out.put(new Emitter(floor,i),new dev.luminancy.client.light.LightSources.Moving(at,at.add(0,gap,0),0xfff8ff,2.5,4));
+      if(t>=120&&t<125&&preview.burst)
+        out.put(new Emitter(floor,3),Moving.point(pivot,0xffffff,3,15*(125-t)/5));
+      float gap=cap(t);
+      if(gap<.001f)continue;
+      for(int i=9;i<Ritual.OFFSETS.size();i++){
+        var pos=floor.offset(Ritual.OFFSETS.get(i));
+        if(!w.hasChunkAt(pos)||!(w.getBlockEntity(pos) instanceof RitualEntity be)||!be.participant())continue;
+        var at=Vec3.atBottomCenterOf(pos).add(0,.75,0);
+        out.put(new Emitter(floor,i),new Moving(at,at.add(0,gap,0),0xffffff,2.5,8*gap));
+        if(!be.reservoir()||flow(t)<=0)continue;
+        var from=origin.add(source(i,t));var to=origin.add(contact(i,t));
+        int rgb=SpectraContents.of(be.stack()).color().rgb;
+        for(int k=0;k<4;k++)out.put(new Emitter(floor,i*4+k),
+            new Moving(arc(from,to,k*.25),arc(from,to,(k+1)*.25),rgb,2.25,7*flow(t),true));
       }
     }
   }

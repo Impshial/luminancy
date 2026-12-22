@@ -1,0 +1,51 @@
+package dev.luminancy.client;
+
+import dev.luminancy.Ritual;
+import dev.luminancy.RitualAreas;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import static dev.luminancy.client.RitualMotion.*;
+
+public final class RitualChecks {
+  private static void check(boolean ok,String message){
+    if(!ok)throw new AssertionError(message);
+  }
+  private static void near(double actual,double expected,String message){
+    check(Math.abs(actual-expected)<.00001,message+" "+actual);
+  }
+
+  public static void run(){
+    var state=new RitualAreas.State(BlockPos.ZERO,true,Ritual.COMPLETE,1000);
+    check(!state.running(999)&&state.running(1000)&&state.running(1159)&&!state.running(1160),"simulation duration");
+    check(!new RitualAreas.State(BlockPos.ZERO,false,Ritual.COMPLETE,1000).running(1001),"missing floor");
+    check(!new RitualAreas.State(BlockPos.ZERO,true,65535,1000).running(1001),"missing pylon");
+    near(TOP,2.75,"pivot height");
+    near(cap(5),.25,"half lift");
+    near(cap(150),.25,"half descent");
+    near(lift(20),.5,"ring lift");
+    near(lift(150),.5,"ring descent");
+    for(float t=0;t<=160;t+=.25f){
+      check(cap(t)>=0&&cap(t)<=.5&&lift(t)>=0&&lift(t)<=1,"lift range");
+      if(t>=10&&t<=140)near(cap(t),.5,"eight-pixel gap");
+      if(t>=30&&t<=140)near(lift(t),1,"raised pivot");
+      if(t<40||t>=120)near(flow(t),0,"inactive stream");
+      if(t<=40||t==160)near(fill(t),1,"full vessel");
+      if(t>=105&&t<=140)near(fill(t),0,"simulated drain");
+      for(int ring=0;ring<3;ring++){
+        var point=point(ring,t,Math.PI/2,0);
+        near(point.length()*32+2,48-6*ring,"outside diameter");
+        if(t<=30||t>=140)near(point.y,0,"level ring");
+        if(t>=40&&t<=120){
+          var start=new Vec3(-1.5,2.5,4.5);
+          var end=PIVOT.add(point);
+          near(arc(start,end,0).distanceTo(start),0,"outlet");
+          near(arc(start,end,1).distanceTo(end),0,"contact");
+          check(arc(start,end,.5).y>Math.max(start.y,end.y),"rising arc");
+        }
+      }
+    }
+    near(cap(160),0,"cap reset");
+    near(lift(160),0,"rings reset");
+    System.out.println("Ritual checks passed: duration, lift, torus geometry, arc contact and reset.");
+  }
+}

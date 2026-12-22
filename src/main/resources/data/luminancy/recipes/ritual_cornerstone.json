@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "BSB",
+    " B "
+  ],
+  "key": {
+    "B": {
+      "item": "luminancy:ritual_platform"
+    },
+    "S": {
+      "item": "luminancy:infused_lumite_shard"
+    }
+  },
+  "result": {
+    "item": "luminancy:ritual_cornerstone",
+    "count": 4
+  }
+}

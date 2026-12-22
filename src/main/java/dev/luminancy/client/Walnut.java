@@ -60,7 +60,7 @@ public final class Walnut {
     diamond(g,w/2,split);
     for(var s:menu.slots) if(s.isActive()) {
       int pad=s.index<menu.slots.size()-36 && !(menu instanceof dev.luminancy.BenchMenu)
-          && (menu instanceof dev.luminancy.OpticMenu || s.index==6) ? 5 : 1;
+          && (menu instanceof dev.luminancy.OpticMenu || (menu instanceof dev.luminancy.ArtisanMenu ? s.index==0 : s.index==6)) ? 5 : 1;
       inset(g,s.x-pad,s.y-pad,16+2*pad,16+2*pad);
     }
   }

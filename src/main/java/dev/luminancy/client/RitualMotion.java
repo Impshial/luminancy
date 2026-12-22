@@ -1,0 +1,39 @@
+package dev.luminancy.client;
+
+import dev.luminancy.Ritual;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+
+/** Positions are relative to the altar's lower corner, in blocks. */
+final class RitualMotion {
+  static final float REST=9.04f/16, TOP=44f/16;
+  static final Vec3 PIVOT=new Vec3(.5,TOP,.5);
+  static float ease(float x){x=Mth.clamp(x,0,1);return x*x*(3-2*x);}
+  static float lift(float t){return ease((t-10)/20)*ease((160-t)/20);}
+  static float cap(float t){return dev.luminancy.RitualAreas.State.capLift(t);}
+  static float flow(float t){return ease((t-40)/4)*ease((120-t)/20);}
+  static float fill(float t){return 1-ease((t-40)/65)+ease((t-140)/20);}
+  static float angle(int ring,float t){
+    if(t<=30||t>=140)return 0;
+    // Integrate two linear velocity ramps. 97.5 full-speed ticks give whole half-turns.
+    float elapsed=t<40?(t-30)*(t-30)/20:t<125?t-35:97.5f-(140-t)*(140-t)/30;
+    return elapsed/97.5f*(ring==0?360:ring==1?-540:720);
+  }
+  static Vec3 point(int ring,float t,double theta,double offset){
+    double yaw=ring*Math.PI/3,tilt=Math.toRadians(angle(ring,t));
+    double radius=(23-ring*3)/16d+offset;
+    double x=Math.cos(theta)*radius, z=Math.sin(theta)*radius;
+    return new Vec3(x*Math.cos(yaw)+z*Math.cos(tilt)*Math.sin(yaw),-z*Math.sin(tilt),
+        -x*Math.sin(yaw)+z*Math.cos(tilt)*Math.cos(yaw));
+  }
+  static Vec3 source(int index,float t){
+    var off=Ritual.OFFSETS.get(index);
+    return new Vec3(off.getX()+.5,2+cap(t),off.getZ()+.5);
+  }
+  static double longitude(int index){
+    var off=Ritual.OFFSETS.get(index);
+    return Math.atan2(off.getZ(),off.getX())+(index%3)*Math.PI/3;
+  }
+  static Vec3 contact(int index,float t){return PIVOT.add(point(index%3,t,longitude(index),0));}
+  static Vec3 arc(Vec3 start,Vec3 end,double u){return start.lerp(end,u).add(0,6.2*u*(1-u),0);}
+}

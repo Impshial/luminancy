@@ -1,0 +1,18 @@
+{
+  "type": "luminancy:artisan",
+  "ingredients": [
+    {
+      "item": "luminancy:catalyst_base"
+    },
+    {
+      "item": "minecraft:fire_charge"
+    }
+  ],
+  "luminall": 25,
+  "spectra": "orange",
+  "units": 10,
+  "result": {
+    "item": "luminancy:combustion_catalyst",
+    "count": 1
+  }
+}
