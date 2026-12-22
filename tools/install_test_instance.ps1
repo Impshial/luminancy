@@ -18,6 +18,7 @@ if ($profile.gameVersion -ne $settings.minecraft_version -or
 
 $artifact = Join-Path $repo "build\libs\$($settings.mod_id)-$($settings.mod_version).jar"
 if (!(Test-Path -LiteralPath $artifact -PathType Leaf)) { throw "Build the production JAR first: $artifact" }
+$testedHash = (Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash
 $python = Get-Command py.exe, python.exe -ErrorAction SilentlyContinue | Select-Object -First 1
 if (!$python) { throw 'Install Python 3.11 or later to read Forge TOML metadata.' }
 $pythonArgs = @()
@@ -30,13 +31,13 @@ try {
 } finally { $sha.Dispose() }
 $mutex = [Threading.Mutex]::new($false, "Local\LuminancyInstall-$key")
 $locked = $false
+$pending = $null
 try {
     try { $locked = $mutex.WaitOne(0) }
     catch [Threading.AbandonedMutexException] { $locked = $true }
     if (!$locked) { throw "Another Luminancy installer is using $instance." }
 
     $instancePattern = [regex]::Escape($instance) + '(?=["\\]|$|\s+--)'
-    $waiting = $false
     while ($true) {
         $java = @(Get-CimInstance Win32_Process -Filter "Name='java.exe' OR Name='javaw.exe'")
         $running = $false
@@ -47,13 +48,30 @@ try {
             }
         }
         if (!$running) { break }
-        if (!$waiting) { Write-Host "Waiting for Minecraft to exit $instance."; $waiting = $true }
+        if (!$pending) {
+            # A clean build can replace build/libs while the player is still in the game.
+            $pending = New-Item -ItemType Directory -Path (Join-Path $repo "run\pending-install-$([guid]::NewGuid().ToString('N'))")
+            $snapshot = Join-Path $pending.FullName (Split-Path -Leaf $artifact)
+            Copy-Item -LiteralPath $artifact -Destination $snapshot
+            if ((Get-FileHash -LiteralPath $snapshot -Algorithm SHA256).Hash -ne $testedHash) {
+                throw 'Queued JAR differs from the tested build.'
+            }
+            $artifact = $snapshot
+            Write-Host "Waiting for Minecraft to exit $instance. Queued SHA-256: $testedHash"
+        }
         Start-Sleep -Seconds 3
     }
 
+    if ((Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash -ne $testedHash) {
+        throw 'JAR changed before installation.'
+    }
     & $python.Source @pythonArgs (Join-Path $PSScriptRoot 'install_jar.py') $instance $artifact $settings.mod_id $settings.mod_version
     if ($LASTEXITCODE -ne 0) { throw 'Luminancy installation did not complete.' }
 } finally {
     if ($locked) { $mutex.ReleaseMutex() }
     $mutex.Dispose()
+    if ($pending) {
+        if ($snapshot -and (Test-Path -LiteralPath $snapshot -PathType Leaf)) { Remove-Item -LiteralPath $snapshot }
+        [System.IO.Directory]::Delete($pending.FullName, $false)
+    }
 }
