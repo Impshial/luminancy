@@ -222,7 +222,29 @@ public final class OpticalChecks {
     check(java.util.Arrays.equals(Distribution.divide(1,new int[]{0,5,5},2),new int[]{0,0,1}),"trickle");
   }
 
+  private static void checkPylonFootprint(){
+    String models="/assets/luminancy/models/block/";
+    var reservoir=resourceJson(models+"reservoir.json").getAsJsonArray("elements");
+    for(int axis:new int[]{0,2}){
+      double min=16,max=0;
+      for(var element:reservoir){
+        var box=element.getAsJsonObject();
+        min=Math.min(min,box.getAsJsonArray("from").get(axis).getAsDouble());
+        max=Math.max(max,box.getAsJsonArray("to").get(axis).getAsDouble());
+      }
+      for(String id:List.of("pylon","pylon_body","pylon_cap")){
+        for(var element:resourceJson(models+id+".json").getAsJsonArray("elements")){
+          var box=element.getAsJsonObject();
+          check(box.getAsJsonArray("from").get(axis).getAsDouble()==min-2
+              && box.getAsJsonArray("to").get(axis).getAsDouble()==max+2,
+              id+" needs a two-pixel border around the Reservoir on axis "+axis);
+        }
+      }
+    }
+  }
+
   public static void run(){
+    checkPylonFootprint();
     storage();
     interference();
     var librum = new net.minecraft.nbt.CompoundTag();

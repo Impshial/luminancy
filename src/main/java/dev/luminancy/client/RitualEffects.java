@@ -33,8 +33,10 @@ final class RitualEffects {
     if(band!=0){
       var out=buffers.getBuffer(SpectraBeamMaterial.PYLON_BAND);
       var side=new Vec3(0,.017,0);
-      var a=new Vec3(.123,.68,.123);
-      for(var b:new Vec3[]{new Vec3(.877,.68,.123),new Vec3(.877,.68,.877),new Vec3(.123,.68,.877),a}){
+      // Offset the band just beyond the full-block faces to avoid depth flicker.
+      double lo=-.002,hi=1.002;
+      var a=new Vec3(lo,.68,lo);
+      for(var b:new Vec3[]{new Vec3(hi,.68,lo),new Vec3(hi,.68,hi),new Vec3(lo,.68,hi),a}){
         ribbon(out,pose.last().pose(),a,b,side,band,255);a=b;
       }
     }

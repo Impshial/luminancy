@@ -42,7 +42,7 @@ class RitualSprites {
       return shade(0x40364f,noise(x,y,8));
     return 0x21192f;
   }
-  // Each face samples a different 12-pixel window. Rows 0-3 stay with the lifting cap.
+  // Each face spans the full texture width. Rows 0-3 stay with the lifting cap.
   static final int[] PYLON_COLORS={0x07070b,0x0c0b12,0x12111b,0x1a1825,0x242130,
       0x20132f,0x341c52,0x522984};
   static final String[] PYLON={

@@ -13,9 +13,8 @@ import net.minecraft.world.phys.shapes.*;
 
 public class RitualBlock extends Block {
   private static final VoxelShape HALF = box(0,0,0,16,8,16);
-  private static final VoxelShape COLUMN = box(2,0,2,14,16,14);
-  private static final VoxelShape BODY=box(2,0,2,14,12,14);
-  private static final VoxelShape CAP=box(2,12,2,14,16,14);
+  private static final VoxelShape BODY=box(0,0,0,16,12,16);
+  private static final VoxelShape CAP=box(0,12,0,16,16,16);
   final Ritual.Part part;
   private static Properties properties(Ritual.Part part){
     var properties=BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).requiresCorrectToolForDrops()
@@ -39,7 +38,7 @@ public class RitualBlock extends Block {
       if(state!=null && state.running(now) && state.lane(p)!=0)
         return Shapes.or(BODY,CAP.move(0,RitualAreas.State.capLift(state.frame(now,0)),0));
     }
-    return COLUMN;
+    return Shapes.block();
   }
   @Override public RenderShape getRenderShape(BlockState s) {
     return part == Ritual.Part.PYLON ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.MODEL;
