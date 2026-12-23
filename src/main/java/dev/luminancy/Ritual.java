@@ -21,7 +21,9 @@ public final class Ritual {
   public static final int DURATION = 12 * 20;
   // Ring, mist and lightning keyframes share a single animation clock.
   public static final int FRAMES = 160;
-  public static final int PAYMENT_TICK = DURATION - 1; // The final active tick, before the Altar unlocks.
+  // Spend at impact, leaving one second of rotation and 1.5 seconds for the descent.
+  public static final int PAYMENT_TICK = DURATION - 50;
+  public static final float IMPACT_FRAME = (float)PAYMENT_TICK * FRAMES / DURATION;
 
   private static RegistryObject<RitualBlock> block(String id, Part part) {
     return Luminancy.BLOCKS.register(id, () -> new RitualBlock(part));

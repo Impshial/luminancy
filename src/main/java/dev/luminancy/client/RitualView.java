@@ -44,12 +44,12 @@ public final class RitualView {
     for(int i=0;i<preview.flash.length;i++) if((added & 1<<i)!=0) preview.flash[i]=now+12;
     if(state.paid() && !preview.state.paid() && preview.state.start()==state.start()){
       int lane=state.lanes().indexOf(-1);
-      if(lane>=0)preview.burst=new Burst(now,catalystPosition(Ritual.OFFSETS.get(lane+9),Ritual.FRAMES));
+      if(lane>=0)preview.burst=new Burst(now,catalystImpact(Ritual.OFFSETS.get(lane+9)));
     }
     preview.sampled=-1;
     preview.state=state;
   }
-  // The impact outlives the final paid tick. Only clients that saw the flight play it.
+  // Only clients that saw the flight play the impact.
   record Burst(long start,Vec3 center){
     float progress(long now,float partial){return (now-start+partial)/6f;}
   }
@@ -57,6 +57,24 @@ public final class RitualView {
     var p=previews.get(floor);
     if(p==null || p.burst==null || now-p.burst.start()>=6)return null;
     return p.burst;
+  }
+  @SubscribeEvent public static void impactShake(ViewportEvent.ComputeCameraAngles event){
+    var mc=Minecraft.getInstance();
+    if(mc.level==null || previews.isEmpty())return;
+    long now=mc.level.getGameTime();
+    float strongest=0,phase=0;
+    for(var floor:previews.keySet()){
+      var flash=burst(floor,now);
+      if(flash==null)continue;
+      var at=Vec3.atLowerCornerOf(floor.above()).add(flash.center());
+      float u=flash.progress(now,(float)event.getPartialTick());
+      float amount=shake(u,event.getCamera().getPosition().distanceTo(at));
+      if(amount>strongest){strongest=amount;phase=u;}
+    }
+    if(strongest==0)return;
+    strongest*=mc.options.screenEffectScale().get();
+    event.setPitch(event.getPitch()+strongest*(float)Math.sin(phase*14));
+    event.setRoll(event.getRoll()+strongest*.5f*(float)Math.sin(phase*21));
   }
   public static RitualAreas.State at(BlockPos floor) {
     var preview=previews.get(floor); return preview==null ? null : preview.state;
@@ -139,15 +157,22 @@ public final class RitualView {
           if(color!=null)out.put(new Emitter(floor,4),Moving.point(origin.add(catalystPosition(Ritual.OFFSETS.get(i),t)),color.rgb,5,15));
           continue;
         }
-        if(!be.reservoir() || t<40 || t>=120)continue;
+        if(!be.reservoir() || t<40 || t>=Ritual.IMPACT_FRAME)continue;
         var color=SpectraContents.of(be.stack()).color();
         if(color==null)continue;
-        var from=origin.add(source(i,t));var to=origin.add(contact(i,t));
+        var from=origin.add(source(i,t));var to=origin.add(orbitEntry(i));
         // A few short segments follow the mist front and tail, including the vertical rise.
         for(int k=0;k<4;k++){
           float strength=flow(t,(k+.5)*.25);
           if(strength>0)out.put(new Emitter(floor,i*4+k),
               new Moving(plume(from,to,k*.25),plume(from,to,(k+1)*.25),color.rgb,6*strength,15,true));
+        }
+        // Follow the leading mist until it has wrapped around the Altar.
+        float age=Math.min(36,Math.max(0,t-59));
+        float strength=orbitStrength(t,age);
+        if(strength>0){
+          var p=origin.add(orbit(azimuth(Ritual.OFFSETS.get(i)),age,0));
+          out.put(new Emitter(floor,100+i),new Moving(p,p,color.rgb,5*strength,15,true));
         }
       }
     }

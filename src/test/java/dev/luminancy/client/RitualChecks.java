@@ -39,20 +39,45 @@ public final class RitualChecks {
     check(!nameFacesAway(pose),"full turn restores Imbuement title");
     var state=new RitualAreas.State(BlockPos.ZERO,true,Ritual.COMPLETE,1000);
     check(!state.running(999)&&state.running(1000)&&state.running(1239)&&!state.running(1240),"12 second ritual");
-    check(Ritual.PAYMENT_TICK==239,"pay on the last tick");
+    near(state.frame(1000+Ritual.PAYMENT_TICK,0),Ritual.IMPACT_FRAME,"pay on impact");
+    near(lift(Ritual.IMPACT_FRAME),1,"impact before descent");
+    for(int ring=0;ring<3;ring++){
+      check(travel(ring,Ritual.IMPACT_FRAME,Math.PI/2).length()>.04,"spinning at impact");
+      check(travel(ring,state.frame(1000+Ritual.PAYMENT_TICK+10,0),Math.PI/2).length()>.015,
+          "still spinning after the impact flash");
+    }
+    near(shake(0,0),0,"no shake before impact");
+    near(shake(1,0),0,"shake settles");
+    near(shake(.2f,12),0,"no distant shake");
+    check(shake(.2f,3)>.1 && shake(.2f,3)<=.16 && shake(.2f,9)<shake(.2f,3),"subtle local impact");
     for(int dx:new int[]{-4,-2,2,4})for(int sign:new int[]{-1,1}){
       var lane=new BlockPos(dx,1,sign*(6-Math.abs(dx)));
       var start=catalystPosition(lane,0);
       near(start.distanceTo(Vec3.atBottomCenterOf(lane).add(0,CATALYST_HEIGHT,0)),0,"starts on cap");
       double last=Double.POSITIVE_INFINITY;
-      for(int tick=0;tick<Ritual.DURATION;tick++){
+      for(int tick=0;tick<=Ritual.PAYMENT_TICK;tick++){
         var at=catalystPosition(lane,state.frame(1000+tick,0));
         double radius=at.subtract(PIVOT).horizontalDistance();
         check(radius<last,"continuous inward Catalyst flight");
         last=radius;
       }
-      near(last,ringRadius(0),"arrive on the outer ring");
-      near(catalystPosition(lane,Ritual.FRAMES).y,REST,"contact as rings settle");
+      var hit=catalystPosition(lane,Ritual.IMPACT_FRAME);
+      near(hit.distanceTo(PIVOT),ringRadius(0),"arrive on the outer ring");
+      near(hit.distanceTo(ringCenterline(0,Ritual.IMPACT_FRAME,azimuth(lane))),0,"meet tilted ring");
+      near(hit.distanceTo(catalystImpact(lane)),0,"burst at contact");
+      double entry=azimuth(lane);
+      var inlet=orbit(entry,0,0).subtract(PIVOT);
+      check(inlet.dot(Vec3.atLowerCornerOf(lane).multiply(1,0,1))>0,"mist enters from its own Pylon");
+      double sweep=0;
+      for(float age=0;age<=ORBIT_LIFETIME;age+=.25f){
+        var at=orbit(entry,age,age*3).subtract(PIVOT);
+        check(at.length()-.29>ringRadius(0)+RING_RADIUS/16,"entire mist orbit clears every ring");
+        var next=orbit(entry,age+.25,age*3).subtract(PIVOT);
+        sweep+=Math.atan2(at.x*next.z-at.z*next.x,at.x*next.x+at.z*next.z);
+        near(orbitStrength(55,age),0,"no orbit ahead of plume");
+        near(orbitStrength(Ritual.IMPACT_FRAME,age),0,"mist fades at impact");
+      }
+      check(sweep>2*Math.PI,"Spectra circle the entire assembly");
     }
     near(state.frame(1225,0),150,"item descent");
     near(state.frame(1240,0),0,"animation reset");

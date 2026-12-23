@@ -29,7 +29,7 @@ final class RitualMotion {
     return ease(age/4)*ease((64-age)/5);
   }
   static Vec3 plume(Vec3 from,Vec3 to,double u){
-    // Leave the neck vertically, turn into the arc and meet the moving ring.
+    // Leave the neck vertically and arc into the orbit around the entire assembly.
     double along=u*u*(2-u);
     return new Vec3(Mth.lerp(along,from.x,to.x),Mth.lerp(u,from.y,to.y)+5.3*u*(1-u),Mth.lerp(along,from.z,to.z));
   }
@@ -75,18 +75,30 @@ final class RitualMotion {
     var off=Ritual.OFFSETS.get(index);
     return new Vec3(off.getX()+.5,2+cap(t),off.getZ()+.5);
   }
-  static double longitude(int index){
-    var off=Ritual.OFFSETS.get(index);
-    return Math.atan2(off.getZ(),off.getX())+(index%3)*Math.PI/3;
+  static double azimuth(BlockPos off){return Math.atan2(off.getZ(),off.getX());}
+  static final float ORBIT_LIFETIME=44;
+  static float orbitStrength(float t,float age){
+    return flow(t-age,1)*ease((ORBIT_LIFETIME-age)/8)*ease((Ritual.IMPACT_FRAME-t)/7);
   }
-  static Vec3 contact(int index,float t){return PIVOT.add(point(index%3,t,longitude(index),0));}
+  // Each plume enters on its own side. Its mist circles the common pivot, independent of ring tilt.
+  static Vec3 orbit(double entry,double age,double seed){
+    double turn=age*.17, spread=ease((float)age/5);
+    double latitude=-.43*Math.sin(turn)+spread*(.16*Math.sin(2*turn+entry)+.06*Math.sin(seed+turn*3));
+    double radius=1.90+spread*.085*Math.cos(seed+turn*2);
+    double horizontal=radius*Math.cos(latitude);
+    return PIVOT.add(horizontal*Math.cos(entry+turn),radius*Math.sin(latitude),horizontal*Math.sin(entry+turn));
+  }
+  static Vec3 orbitEntry(int index){return orbit(azimuth(Ritual.OFFSETS.get(index)),0,0);}
   static final double CATALYST_HEIGHT=.305;
+  static Vec3 catalystImpact(BlockPos off){
+    return ringCenterline(0,Ritual.IMPACT_FRAME,azimuth(off));
+  }
+  static float shake(float progress,double distance){
+    return .16f*ease((float)(12-distance)/8)*ease(progress*8)*ease(1-progress);
+  }
   static Vec3 catalystPosition(BlockPos off,float t){
-    var direction=new Vec3(off.getX(),0,off.getZ()).normalize();
     var from=new Vec3(.5+off.getX(),1+cap(t)+CATALYST_HEIGHT,.5+off.getZ());
-    var to=direction.scale(ringRadius(0)).add(.5,Mth.lerp(lift(t),REST,TOP),.5);
-    double progress=Math.min(1,t*Ritual.DURATION/(Ritual.FRAMES*Ritual.PAYMENT_TICK));
-    return arc(from,to,progress);
+    return arc(from,catalystImpact(off),Math.min(1,t/Ritual.IMPACT_FRAME));
   }
   static Vec3 arc(Vec3 start,Vec3 end,double u){return start.lerp(end,u).add(0,6.2*u*(1-u),0);}
 }

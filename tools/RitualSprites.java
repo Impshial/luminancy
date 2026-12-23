@@ -2,8 +2,7 @@ import java.awt.image.BufferedImage;
 import java.nio.file.*;
 import javax.imageio.ImageIO;
 
-/** Pixel sources for the ritual kit. Run java tools/RitualSprites.java at the repository root.
- * The supplied lit Cornerstone glyph lives in the block atlas source directory. */
+/** Pixel sources for the ritual kit. Run java tools/RitualSprites.java at the repository root. */
 class RitualSprites {
   static final Path ROOT=Path.of("src/main/resources/assets/luminancy/textures");
   interface Pixel { int at(int x,int y); }
@@ -22,6 +21,14 @@ class RitualSprites {
     if(u==0||v==0)return shade(0x27202c,noise(x,y,5));
     return shade(0x483b4e,noise(x,y,8)+noise((x+(y/4%2)*4)/8,y/4,9)
         +(v==1?8:v==3?-7:0)+(u==1?3:u==7?-5:0));
+  }
+  static int cornerstone(int x,int y,boolean lit){
+    // Mirror the diamond and four-point star around the central 2x2 pixels.
+    int u=Math.abs(2*x-15)/2,v=Math.abs(2*y-15)/2;
+    if(u==0 && v==0)return lit?(y==7?0xe1c2fc:0xd8aefc):0x96759d;
+    if(u+v==6 || Math.min(u,v)==0 && Math.max(u,v)<=4 || u==1 && v==1)
+      return lit?0x9e1ffd:0x684572;
+    return brick(x,y);
   }
   static int stone(int x,int y){return shade(0x1b1428,noise(x/2,y/2,14)+noise(x,y,6));}
   static int edge(int x,int y,int size){return Math.min(Math.min(x,y),size-1-Math.max(x,y));}
@@ -85,13 +92,8 @@ class RitualSprites {
       default->-1;
     });
     sprite("block/ritual_platform",16,RitualSprites::brick);
-    var glyph=ImageIO.read(ROOT.resolve("block/ritual_cornerstone_lit.png").toFile());
-    sprite("block/ritual_cornerstone",16,(x,y)->{
-      int rgb=glyph.getRGB(x,y)&0xffffff;
-      int b=rgb&255,g=(rgb>>8)&255;
-      if(b>175)return g>110?0x96759d:0x684572;
-      return rgb;
-    });
+    sprite("block/ritual_cornerstone",16,(x,y)->cornerstone(x,y,false));
+    sprite("block/ritual_cornerstone_lit",16,(x,y)->cornerstone(x,y,true));
     sprite("block/altar_top",32,(x,y)->{
       double a=Math.abs(x-15.5),b=Math.abs(y-15.5),r=Math.hypot(a,b);
       if(edge(x,y,32)==0)return 0x514263;

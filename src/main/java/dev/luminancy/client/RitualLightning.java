@@ -42,7 +42,7 @@ final class RitualLightning {
 
   static void cloud(VertexConsumer out,Matrix4f matrix,int lane,long seed,float t,int rgb){
     // Only light short stretches of the mist. Its leading and trailing edges travel with the flow.
-    Vec3 from=source(lane,t),to=contact(lane,t);
+    Vec3 from=source(lane,t),to=orbitEntry(lane);
     for(int i=0;i<(density()==1?1:2);i++){
       float clock=t+lane*3+i*6;
       int cycle=(int)(clock/13);

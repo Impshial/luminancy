@@ -245,12 +245,10 @@ public final class RitualAreas extends SavedData {
         if(!run.commit(w,center)){data.cancel(w,a);continue;}
         data.update(w,new State(center,true,a.installed,a.start,a.lanes,true));
         w.playSound(null,center.above(3),SoundEvents.ENCHANTMENT_TABLE_USE,SoundSource.BLOCKS,1f,.92f);
-        w.playSound(null,center.above(3),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.BLOCKS,1.25f,1.45f);
+        w.playSound(null,center.above(3),SoundEvents.LIGHTNING_BOLT_THUNDER,SoundSource.BLOCKS,.38f,1.2f);
       }else if(elapsed==60){
         w.playSound(null,center.above(3),SoundEvents.RESPAWN_ANCHOR_CHARGE,SoundSource.BLOCKS,.8f,1.2f);
-      }else if(elapsed>=72 && elapsed<200 && elapsed%18==0){
-        w.playSound(null,center.above(3),SoundEvents.AMETHYST_CLUSTER_HIT,SoundSource.BLOCKS,.8f,.8f+(elapsed-72)/135f);
-      }else if(elapsed==210){
+      }else if(elapsed==Ritual.PAYMENT_TICK-20){
         w.playSound(null,center.above(3),SoundEvents.TRIDENT_RETURN,SoundSource.BLOCKS,.85f,1.2f);
       }
     }

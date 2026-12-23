@@ -114,7 +114,9 @@ Deposit a pickaxe, then right-click the Altar with an empty hand to choose an Im
 | Excavation | 64 Impetus, 128 Spatium | Expansion | Mines a 3×3 plane on the struck face. Sneak for a single block. |
 | Auto Smelt | 128 Ignis | Combustion | Smelts eligible drops after Fortune. Silk Touch takes precedence. |
 
-All three are learned automatically. The second Imbuement on a pickaxe costs 1.5 times its base SU and the third costs twice its base SU. Each requires one Catalyst. Amber rings indicate missing requirements. The selected name rotates above the pickaxe. When the rings turn white, right-click the Altar once with a Luminance Wand without sneaking. The Catalyst floats to the outer ring over 12 seconds. The Altar consumes the required Spectra and Catalyst when it reaches the ring. An interruption before the burst costs nothing. After the burst the result and payment are permanent. Repeat with a new selection for each additional Imbuement.
+All three are learned automatically. The second Imbuement on a pickaxe costs 1.5 times its base SU and the third costs twice its base SU. Each requires one Catalyst. Amber rings indicate missing requirements. The selected name rotates above the pickaxe. When the rings turn white, right-click the Altar once with a Luminance Wand without sneaking.
+
+The ritual lasts 12 seconds. Spectra swirl around all three rings. At 9.5 seconds the Catalyst strikes the spinning outer ring with a flash, quiet thunder and a slight camera shake nearby. The Altar consumes the required Spectra and Catalyst on impact. An interruption before the burst costs nothing. After the burst the result and payment are permanent. The rings spin for another second and then settle. Repeat with a new selection for each additional Imbuement.
 
 ## Extraction Platform
 

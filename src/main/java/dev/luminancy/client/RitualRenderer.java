@@ -129,7 +129,7 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
     pose.popPose();
   }
   static Imbuement displayedImbuement(RitualEntity altar,RitualAreas.State area,long now){
-    // Payment appends the Imbuement and clears the selection on the last tick.
+    // At impact the selection clears. Keep the installed name through spin-down and descent.
     if(area!=null && area.paid() && area.running(now))return Imbuement.lastInstalled(altar.stack());
     return altar.selected();
   }

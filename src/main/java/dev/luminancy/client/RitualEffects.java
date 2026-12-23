@@ -75,11 +75,10 @@ final class RitualEffects {
       var pos=floor.offset(Ritual.OFFSETS.get(i));
       if(!level.hasChunkAt(pos)||!(level.getBlockEntity(pos) instanceof RitualEntity be)||state.lane(pos)==0||be.stack().isEmpty())continue;
       if(be.reservoir()){
-        if(t<40 || t>=120)continue;
+        if(t<40 || t>=Ritual.IMPACT_FRAME)continue;
         var color=SpectraContents.of(be.stack()).color();
         if(color==null)continue;
         mist(buffers.getBuffer(SpectraBeamMaterial.RITUAL_MIST),matrix,i,t,color.rgb);
-        if(t>=55)wisps(buffers.getBuffer(SpectraBeamMaterial.GUIDE),matrix,i,t,color.rgb);
         RitualLightning.cloud(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),matrix,i,
             floor.asLong()^state.start(),t,color.rgb);
       }else if(state.lane(pos)<0){
@@ -93,7 +92,7 @@ final class RitualEffects {
     }
   }
   private static void mist(VertexConsumer out,Matrix4f m,int lane,float t,int rgb){
-    Vec3 from=source(lane,t),to=contact(lane,t),delta=to.subtract(from);
+    Vec3 from=source(lane,t),to=orbitEntry(lane),delta=to.subtract(from);
     var sideways=new Vec3(-delta.z,0,delta.x).normalize();
     var camera=Minecraft.getInstance().gameRenderer.getMainCamera();
     var right=new Vec3(camera.getLeftVector()).scale(-1);
@@ -122,35 +121,31 @@ final class RitualEffects {
       puff(out,m,p,a,b,rgb,alpha);
       if(n%4==0)puff(out,m,p,a.scale(.12),b.scale(.12),0xfffcef,(int)(176*opacity));
     }
+    if(t<55)return;
+    // Continue the soft plume around the whole set. Stagger ages so the cloud grows
+    // from the inlet and the last puffs keep circulating after the Reservoir drains.
+    double entry=azimuth(Ritual.OFFSETS.get(lane));
+    int count=40+32*density();
+    for(int n=0;n<count;n++){
+      float age=(t-55+n*ORBIT_LIFETIME/count)%ORBIT_LIFETIME;
+      float strength=orbitStrength(t,age);
+      if(strength<=0)continue;
+      double phase=seed+n*2.39996, spin=phase+t*.09;
+      var p=orbit(entry,age,phase);
+      double size=.23+.055*Math.sin(phase+age*.38);
+      double dx=size*Math.cos(spin),dy=size*Math.sin(spin);
+      var a=right.scale(dx).add(up.scale(dy));
+      var b=up.scale(dx).subtract(right.scale(dy));
+      int alpha=(int)(strength*(.76+.24*Math.cos(phase+age*.22))*14200/count);
+      puff(out,m,p,a,b,rgb,alpha);
+      if(n%4==0)puff(out,m,p,a.scale(.14),b.scale(.14),0xfffcef,(int)(202*strength));
+    }
   }
   private static void puff(VertexConsumer out,Matrix4f m,Vec3 p,Vec3 a,Vec3 b,int rgb,int alpha){
     for(int i=0;i<4;i++){
       int x=i==0||i==3?-1:1,y=i<2?-1:1;
       out.vertex(m,(float)(p.x+x*a.x+y*b.x),(float)(p.y+x*a.y+y*b.y),(float)(p.z+x*a.z+y*b.z))
           .color(rgb>>16&255,rgb>>8&255,rgb&255,alpha).uv(x,y).endVertex();
-    }
-  }
-  private static void wisps(VertexConsumer out,Matrix4f m,int lane,float t,int rgb){
-    int samples=density()*10, ring=lane%3;
-    double collapse=ease((t-100)/20), radius=1-collapse;
-    double spin=(t-40)*.09+Math.pow(Math.max(0,t-100),2)*.014;
-    for(int n=0;n<samples;n++){
-      double strand=n%2==0?1:-1, seed=n*4.718+lane*8.7;
-      double lag=(double)n/samples;
-      if(t<55+lag*27)continue;
-      double theta=longitude(lane)+strand*(spin-lag*3.5)+.045*Math.sin(seed+t*.18);
-      double wiggle=.116+.045*Math.sin(seed+spin*2);
-      var p=point(ring,t,theta,wiggle).add(0,.10*Math.sin(seed+theta*4),0).scale(radius).add(PIVOT);
-      double size=(.017+.010*(1+Math.cos(seed+t*.27)))*Math.sqrt(radius);
-      spark(out,m,p,size,rgb,235);
-      var tail=PIVOT.add(point(ring,t,theta-strand*.057,wiggle).add(0,.10*Math.sin(seed+theta*4),0).scale(radius));
-      line(out,m,p,tail,size*.68,rgb,176);
-    }
-    var hit=contact(lane,t);
-    for(int j=0;j<density()*3;j++){
-      double u=(t*.112+j*.618)%1, a=j*8.8+lane;
-      var p=hit.add(Math.sin(a)*u*.24,u*(.26-u*.19),Math.cos(a)*u*.24);
-      spark(out,m,p,.025*(1-u)*flow(t,1),rgb,(int)(250*flow(t,1)));
     }
   }
   static void burst(Matrix4f m,MultiBufferSource buffers,Vec3 center,float u){
