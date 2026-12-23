@@ -42,20 +42,26 @@ class RitualSprites {
       return shade(0x40364f,noise(x,y,8));
     return 0x21192f;
   }
-  // Hand-routed, branching fissures on a single continuous 12 by 16 shaft.
-  static final int[][] cracks={{14,3,14,7,11,10,12,15,8,19,8,24,5,27,6,31},
-      {11,10,7,9,5,6,2,5},{8,19,13,18,17,14,20,14,23,10},{8,23,5,21,3,21,0,18},
-      {17,14,16,10,18,8},{5,27,10,28,12,31}};
-  static int fissure(int x,int y){
-    if(x>=24||y<3)return -1;
-    double min=100;
-    for(var branch:cracks)for(int i=2;i<branch.length;i+=2){
-      int dx=branch[i]-branch[i-2],dy=branch[i+1]-branch[i-1],a=x-branch[i-2],b=y-branch[i-1];
-      double t=Math.min(1,Math.max(0,(double)(dx*a+dy*b)/(dx*dx+dy*dy)));
-      min=Math.min(min,Math.hypot(a-t*dx,b-t*dy));
-    }
-    return min<.52?(noise(x,y,4)==0?0xffe5ff:0xe896ff):min<1?0xba39fa:min<1.55?0x8421c1:min<2.2?0x501376:-1;
-  }
+  // Each face samples a different 12-pixel window. Rows 0-3 stay with the lifting cap.
+  static final int[] PYLON_COLORS={0x07070b,0x0c0b12,0x12111b,0x1a1825,0x242130,
+      0x20132f,0x341c52,0x522984};
+  static final String[] PYLON={
+    "2222333433222222",
+    "1111222311111111",
+    "0011221111100000",
+    "0000000000000000",
+    "0000000000000000",
+    "1111111222232111",
+    "1111122223421111",
+    "1100125534211100",
+    "1000256732111000",
+    "0002355321100001",
+    "0023162111000112",
+    "0232151100011222",
+    "1221100000156321",
+    "1110000012562110",
+    "0000011121511000",
+    "0000000000000000"};
   static int gold(int x,int y){
     int e=edge(x,y,16);
     return shade(switch(e){case 0->0xba6821;case 1->0xffde81;case 2->0x9e5014;case 3->0xe19728;default->0xe9ac38;},noise(x,y,9)-8);
@@ -106,12 +112,7 @@ class RitualSprites {
     sprite("block/altar_side",16,(x,y)->y<4||y>=12?stone(x,y):carving(x,y-4));
     sprite("block/foundation_side",16,(x,y)->carving(x,y%8));
     sprite("block/foundation_top",16,(x,y)->edge(x,y,16)==0?0x150f20:stone(x,y));
-    sprite("block/pylon_side",32,(x,y)->{
-      if(y<3)return shade(y==0?0xffda71:y==1?0xdf9027:0x7b380d,noise(x,y,9)-8);
-      int f=fissure(x,y);
-      return f>=0?f:shade(stone(x,y),noise(x/3,y/3,11)-10);
-    });
-    sprite("block/pylon_seams",32,RitualSprites::fissure);
+    sprite("block/pylon_side",16,(x,y)->PYLON_COLORS[PYLON[y].charAt(x)-'0']);
     sprite("block/pylon_plate",16,RitualSprites::gold);
     sprite("block/pylon_inner",16,(x,y)->{
       int a=Math.abs(x-8),b=Math.abs(y-8);

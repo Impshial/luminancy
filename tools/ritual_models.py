@@ -35,12 +35,7 @@ model("imbuement_altar", "altar_side", [
     part([0, 0, 0], [16, 16, 16], "altar_side", "altar_top", "foundation_top")])
 model("ring_foundation", "foundation_side", [
     part([0, 0, 0], [16, 8, 16], "foundation_side", "foundation_top", "foundation_top", uv=[0, 0, 16, 8])])
-for name, lo, hi in [("pylon", 0, 16), ("pylon_body", 0, 12), ("pylon_cap", 12, 16)]:
-    uv = [0, 16-hi, 12, 16-lo]
-    model(name, "pylon_side", [part([2, lo, 2], [14, hi, 14], "pylon_side",
-          "pylon_plate" if hi == 16 else "pylon_inner", "pylon_inner", uv=uv)])
-    model(name+"_glow", "pylon_seams", [part([1.99, lo, 1.99], [14.01, hi, 14.01],
-          "pylon_seams", uv=uv, hide=("up", "down"))])
+# The Pylon's per-face UVs and separate gold trim are maintained in block/pylon*.json.
 
 oak, copper, trim = "workshop/oak", "workshop/brass", "workshop/joinery"
 pieces = [part([0, 13, 0], [16, 16, 16], trim, "artisan_top", oak),

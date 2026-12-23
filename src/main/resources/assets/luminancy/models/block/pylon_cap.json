@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "stone": "minecraft:block/crying_obsidian",
+    "stone": "luminancy:block/pylon_side",
     "top": "minecraft:block/black_concrete",
     "inner": "luminancy:block/pylon_inner",
     "particle": "#stone",
