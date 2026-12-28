@@ -14,13 +14,56 @@ import net.minecraft.world.phys.shapes.*;
 
 public final class SpectraReservoirBlock extends BaseEntityBlock {
   private static final VoxelShape SHAPE=Shapes.or(box(2,0,2,14,11,14),box(3,11,3,13,13,13),box(4,13,4,12,14,12),box(3,14,3,13,16,13));
-  SpectraReservoirBlock(){super(Properties.copy(Blocks.GLASS).noOcclusion());}
-  @Override public RenderShape getRenderShape(BlockState s){return RenderShape.MODEL;}
-  @Override public VoxelShape getShape(BlockState s,BlockGetter w,BlockPos p,CollisionContext c){return SHAPE;}
+  // Same block and block entity. Only the moving shell needs a dynamic render pass.
+  static final net.minecraft.world.level.block.state.properties.BooleanProperty MOUNTED=
+      net.minecraft.world.level.block.state.properties.BooleanProperty.create("mounted");
+  SpectraReservoirBlock(){
+    super(Properties.copy(Blocks.GLASS).noOcclusion().dynamicShape().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
+    registerDefaultState(defaultBlockState().setValue(MOUNTED,false));
+  }
+  @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block,BlockState> b){
+    b.add(MOUNTED);
+  }
+  @Override public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext ctx){
+    var level=ctx.getLevel();
+    var pos=ctx.getClickedPos().below();
+    if(!(level.getBlockEntity(pos) instanceof RitualEntity pylon) || !pylon.pylon())return defaultBlockState();
+    if(!pylon.stack().isEmpty() || !pylon.clear() || pylon.locked()
+        || ctx.getPlayer() instanceof ServerPlayer player && !RitualAreas.mayUse(player,pos))return null;
+    return defaultBlockState().setValue(MOUNTED,true);
+  }
+  @Override public void setPlacedBy(Level level,BlockPos pos,BlockState state,net.minecraft.world.entity.LivingEntity placer,ItemStack item){
+    super.setPlacedBy(level,pos,state,placer,item);
+    if(!level.isClientSide && state.getValue(MOUNTED) && level.getBlockEntity(pos) instanceof SpectraReservoirBlockEntity store)
+      store.remember(item);
+  }
+  @Override public BlockState updateShape(BlockState state,net.minecraft.core.Direction side,BlockState neighbor,
+      LevelAccessor level,BlockPos pos,BlockPos other){
+    return side==net.minecraft.core.Direction.DOWN?state.setValue(MOUNTED,neighbor.is(Ritual.PYLON.get())):state;
+  }
+  @Override public RenderShape getRenderShape(BlockState s){
+    return s.getValue(MOUNTED)?RenderShape.ENTITYBLOCK_ANIMATED:RenderShape.MODEL;
+  }
+  @Override public VoxelShape getShape(BlockState s,BlockGetter w,BlockPos p,CollisionContext c){
+    if(!s.getValue(MOUNTED) || !(w instanceof Level level))return SHAPE;
+    var pos=p.below();
+    long now=level.getGameTime();
+    var state=level instanceof net.minecraft.server.level.ServerLevel server?RitualAreas.get(server).runningAt(pos,now)
+        :dev.luminancy.client.RitualView.forPylon(pos);
+    if(state==null || state.lane(pos)<=0 || !state.running(now))return SHAPE;
+    return SHAPE.move(0,RitualAreas.State.capLift(state.frame(now,0)),0);
+  }
   @Override public SpectraReservoirBlockEntity newBlockEntity(BlockPos p,BlockState s){return new SpectraReservoirBlockEntity(p,s);}
   @Override public InteractionResult use(BlockState s,Level w,BlockPos pos,Player p,InteractionHand hand,BlockHitResult hit){
     if(!(w.getBlockEntity(pos) instanceof SpectraReservoirBlockEntity store))return InteractionResult.PASS;
     var held=p.getItemInHand(hand);
+    if(store.mounted() && held.isEmpty() && p.isShiftKeyDown()){
+      if(w.isClientSide)return InteractionResult.SUCCESS;
+      if(!(p instanceof ServerPlayer player) || !allowed(w,pos,player)
+          || !(w.getBlockEntity(pos.below()) instanceof RitualEntity mount))return InteractionResult.FAIL;
+      return mount.retrieve(player,hand);
+    }
+    if(store.locked() && held.is(SpectraEquipment.VIAL.get()))return InteractionResult.FAIL;
     if(held.is(SpectraEquipment.VIAL.get()))return exchange(w,pos,p,hand,store.contents(),LuminaConfig.RESERVOIR_SU.get(),true,store::set);
     if(!held.isEmpty())return InteractionResult.PASS;
     if(!w.isClientSide)p.displayClientMessage(store.contents().label(LuminaConfig.RESERVOIR_SU.get()),true);

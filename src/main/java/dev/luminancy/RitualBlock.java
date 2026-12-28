@@ -59,18 +59,24 @@ public class RitualBlock extends Block {
     super.neighborChanged(s,w,p,other,at,moving);
   }
   @Override public void tick(BlockState s,ServerLevel w,BlockPos pos,net.minecraft.util.RandomSource rng){
-    if(w.getBlockEntity(pos) instanceof RitualEntity mount && mount.pylon()&&!mount.stack().isEmpty()
-        && !w.getBlockState(pos.above()).isAir())mount.eject();
+    if(w.getBlockEntity(pos) instanceof RitualEntity mount && mount.pylon()){
+      mount.migrateReservoir();
+      if(!mount.stack().isEmpty() && !w.getBlockState(pos.above()).isAir())mount.eject();
+      mount.sync(true);
+    }
+  }
+  static boolean deferToOffhand(Player p){
+    return !p.isShiftKeyDown() && p.getMainHandItem().isEmpty()
+        && (p.getOffhandItem().is(Luminancy.LUMINANCE_WAND.get()) || Imbuement.eligible(p.getOffhandItem()));
   }
   @Override public InteractionResult use(BlockState s, Level w, BlockPos pos, Player p, InteractionHand hand, BlockHitResult hit) {
     if(part==Ritual.Part.PYLON){
       var held=p.getItemInHand(hand);
-      if(held.is(Luminancy.LUMINANCE_WAND.get()) || held.is(Industry.CONDUIT.get().asItem()) && hit.getDirection().getAxis().isHorizontal())
+      if(held.is(SpectraEquipment.CONTAINER.get()) || held.is(Luminancy.LUMINANCE_WAND.get()) || held.is(Industry.CONDUIT.get().asItem()) && hit.getDirection().getAxis().isHorizontal())
         return InteractionResult.PASS;
       if(!RitualEntity.mountable(held) && !(p.isShiftKeyDown()&&held.isEmpty()))return InteractionResult.FAIL;
     }else if (part != Ritual.Part.ALTAR || p.isShiftKeyDown() && !p.getItemInHand(hand).isEmpty()) return InteractionResult.PASS;
-    if(part==Ritual.Part.ALTAR && hand==InteractionHand.MAIN_HAND && p.getMainHandItem().isEmpty()
-        && (p.getOffhandItem().is(Luminancy.LUMINANCE_WAND.get()) || Imbuement.eligible(p.getOffhandItem())) && !p.isShiftKeyDown())
+    if(part==Ritual.Part.ALTAR && hand==InteractionHand.MAIN_HAND && deferToOffhand(p))
       return InteractionResult.PASS;
     if (w.isClientSide) return InteractionResult.SUCCESS;
     if (!(p instanceof ServerPlayer player) || !(w.getBlockEntity(pos) instanceof RitualEntity altar)) return InteractionResult.FAIL;

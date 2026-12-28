@@ -113,7 +113,7 @@ public final class RitualAreas extends SavedData {
   private static boolean loaded(ServerLevel w,BlockPos c) {
     return w.hasChunksAt(c.offset(-4,0,-4),c.offset(4,1,4));
   }
-  private static final List<BlockPos> CORNERS=List.of(new BlockPos(-4,0,-4),new BlockPos(-4,0,4),
+  public static final List<BlockPos> CORNERS=List.of(new BlockPos(-4,0,-4),new BlockPos(-4,0,4),
       new BlockPos(4,0,-4),new BlockPos(4,0,4));
   private static boolean tile(ServerLevel w,BlockPos c,BlockPos p) {
     boolean corner=Math.abs(p.getX()-c.getX())==4&&Math.abs(p.getZ()-c.getZ())==4;
@@ -219,7 +219,8 @@ public final class RitualAreas extends SavedData {
   }
   private static boolean reserved(ServerLevel w,BlockPos p){
     for(int dy=1;dy<=2;dy++)
-      if(w.getBlockEntity(p.below(dy)) instanceof RitualEntity mount&&mount.pylon()&&!mount.stack().isEmpty())
+      if(w.getBlockEntity(p.below(dy)) instanceof RitualEntity mount&&mount.pylon()
+          && (!mount.stack().isEmpty() || dy==2 && mount.reservoir()))
         return true;
     return false;
   }

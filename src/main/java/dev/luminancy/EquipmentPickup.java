@@ -41,16 +41,17 @@ final class EquipmentPickup {
       if (result != InteractionResult.PASS) return result;
     }
     var entity = level.getBlockEntity(pos);
-    var packed = new ItemStack(state.getBlock());
+    if(entity instanceof SpectraReservoirBlockEntity store && store.locked())return InteractionResult.FAIL;
+    var packed = entity instanceof SpectraReservoirBlockEntity store ? store.packed() : new ItemStack(state.getBlock());
     // A removed altar drops its deposit through the normal block removal callback.
-    if (state.hasBlockEntity() && !(entity instanceof Line) && !(entity instanceof RitualEntity) && !(entity instanceof PlatformSample)) {
+    if (state.hasBlockEntity() && !(entity instanceof Line) && !(entity instanceof RitualEntity) && !(entity instanceof SpectraReservoirBlockEntity) && !(entity instanceof PlatformSample)) {
       if (state.is(Luminancy.INFUSER.get())) {
         if (!(entity instanceof Infuser infuser)) return fail(player, "contents");
         for (int i = 0; i < infuser.shards.length; i++) {
           if (!infuser.shards[i].isEmpty() && !player.hasPermissions(2)
               && !InfuserBlock.ownsDonor(player, infuser.authority(i))) return fail(player, "donor");
         }
-      } else if (!(entity instanceof TankCell) && !(entity instanceof Athanor) && !(entity instanceof ArtisanBench) && !(entity instanceof OpticDevice) && !(entity instanceof SpectraReservoirBlockEntity)) return fail(player, "contents");
+      } else if (!(entity instanceof TankCell) && !(entity instanceof Athanor) && !(entity instanceof ArtisanBench) && !(entity instanceof OpticDevice)) return fail(player, "contents");
       if (!(entity instanceof Infuser) && !(entity instanceof SpectraTank t && (!t.ordinary() || t.amount()==0))) BlockItem.setBlockEntityData(packed, entity.getType(), entity.saveWithoutMetadata());
       if (entity instanceof OpticDevice) OpticMountItem.normalizePackedStack(packed);
     }

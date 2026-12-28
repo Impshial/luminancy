@@ -23,6 +23,9 @@ import net.minecraftforge.fml.common.Mod;
 public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
   private static final int SIDES=64, TUBE=10;
   private static final float[][] MESH={torus(0),torus(1),torus(2)};
+  // The atlas solid sheet normally waits for the end of the block-entity pass.
+  // Finish just this Pylon before the immediate Spectra batch can write depth.
+  private final MultiBufferSource.BufferSource stone=MultiBufferSource.immediate(new BufferBuilder(4096));
   public RitualRenderer(BlockEntityRendererProvider.Context context) {}
   @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers e) {
     e.registerBlockEntityRenderer(Ritual.ENTITY.get(),RitualRenderer::new);
@@ -59,19 +62,20 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
     if(entity.getBlockState().is(Ritual.PYLON.get())) {
       var state=RitualView.forPylon(pos);
       int lane=state==null?0:state.lane(pos);
-      float elapsed=lane!=0?time(state,level.getGameTime(),partial):0;
+      float elapsed=RitualView.mountFrame(state,pos,level.getGameTime(),partial);
       if(state!=null && state.running(level.getGameTime()))light=LightTexture.FULL_BRIGHT;
       float height=cap(elapsed);
-      if(height<=0) model("pylon",entity,pose,buffers,light,overlay);
+      if(height<=0) model("pylon",entity,pose,stone,light,overlay);
       else {
-        model("pylon_body",entity,pose,buffers,light,overlay);
+        model("pylon_body",entity,pose,stone,light,overlay);
         pose.pushPose(); pose.translate(0,height,0);
-        model("pylon_cap",entity,pose,buffers,light,overlay); pose.popPose();
+        model("pylon_cap",entity,pose,stone,light,overlay); pose.popPose();
       }
+      stone.endBatch();
       var quote=RitualView.quote(state);
       int band=quote==null?(lane==0?0:lane<0?0xffbf32:0x58f597):
           quote.indicator(Ritual.OFFSETS.indexOf(pos.subtract(state.center())),level.getGameTime()%400+partial);
-      RitualEffects.mount(entity,elapsed,partial,pose,buffers,light,overlay,lane,state!=null && state.paid(),band);
+      RitualEffects.mount(entity,elapsed,pose,buffers,lane,band);
       return;
     }
     var area=RitualView.at(pos.below());
@@ -111,7 +115,7 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
       if(t>10&&t<Ritual.FRAMES)blur(buffers.getBuffer(SpectraBeamMaterial.GUIDE),pose.last().pose(),t);
       if(charge(t)>0)RitualLightning.rings(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),pose.last().pose(),
           pos.asLong()^area.start(),t);
-      if(area.running(level.getGameTime()))RitualEffects.transfer(entity,t,pose,buffers,area);
+      if(area.running(level.getGameTime()))RitualEffects.catalystFlight(level,t,pose,buffers,area);
       var burst=RitualView.burst(area.center(),level.getGameTime());
       if(burst!=null)RitualEffects.burst(pose.last().pose(),buffers,burst.center(),burst.progress(level.getGameTime(),partial));
     }
@@ -120,7 +124,7 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
     light=area!=null && area.running(level.getGameTime())?LightTexture.FULL_BRIGHT
         :LevelRenderer.getLightColor(level,pos.above(lift>.5f ? 2 : 1));
     boolean block=stack.getItem() instanceof BlockItem;
-    pose.pushPose(); pose.translate(.5,Mth.lerp(lift,block ? 1.52f : 1.4f,TOP),.5);
+    pose.pushPose(); pose.translate(.5,Mth.lerp(lift,block ? 1.52f : AltarTarget.HEIGHT,TOP),.5);
     pose.mulPose(Axis.YP.rotationDegrees(((level.getGameTime()%360)+partial)*2));
     var ability=displayedImbuement(entity,area,level.getGameTime());
     if(ability!=null)renderName(mc.font,ability,pose,buffers);

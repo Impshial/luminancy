@@ -38,17 +38,18 @@ public record RitualPlan(Imbuement choice, int installed, Map<Color,Integer> ava
       var be=mount(level,center,i);
       int debit=0;
       if(be==null || !be.pylon())formed=false;
-      else if(be.stack().getCount()==1 && choice!=null){
-        if(be.reservoir()){
-          var contents=SpectraContents.of(be.stack());
+      else if(choice!=null){
+        var store=be.vessel();
+        if(store!=null){
+          var contents=store.contents();
           Color color=contents.color();
-          if(color!=null && contents.units()<=SpectraContents.capacity(be.stack()) && remaining.containsKey(color)){
+          if(color!=null && contents.units()<=LuminaConfig.RESERVOIR_SU.get() && remaining.containsKey(color)){
             colors[i-9]=color;
             available.merge(color,contents.units(),(a,b)->(int)Math.min(Integer.MAX_VALUE,(long)a+b));
             debit=Math.min(remaining.get(color),contents.units());
             remaining.put(color,remaining.get(color)-debit);
           }
-        }else if(catalyst<0 && be.stack().is(choice.catalyst()))catalyst=i;
+        }else if(catalyst<0 && be.stack().getCount()==1 && be.stack().is(choice.catalyst()))catalyst=i;
         if((debit>0 || catalyst==i) && !be.clear())clear=false;
       }
       debits.add(debit);

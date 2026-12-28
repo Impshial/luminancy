@@ -1,7 +1,6 @@
 package dev.luminancy.compat.jade;
 
 import dev.luminancy.Luminancy;
-import dev.luminancy.LuminaConfig;
 import dev.luminancy.OpticBlock;
 import dev.luminancy.OpticDevice;
 import dev.luminancy.Optics;
@@ -54,7 +53,7 @@ public final class LuminancyJade implements IWailaPlugin {
 
     @Override public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
       if (accessor.getBlockEntity() instanceof SpectraReservoirBlockEntity reservoir)
-        tooltip.add(reservoir.contents().label(LuminaConfig.RESERVOIR_SU.get()));
+        tooltip.add(dev.luminancy.client.SpectraReservoirRenderer.label(reservoir));
     }
   }
 }

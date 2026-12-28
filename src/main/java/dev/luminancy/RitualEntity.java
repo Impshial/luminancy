@@ -16,8 +16,31 @@ public final class RitualEntity extends BlockEntity {
   public RitualEntity(BlockPos p, BlockState s) { super(Ritual.ENTITY.get(),p,s); }
   public ItemStack stack() { return stack; }
   public boolean pylon(){return getBlockState().is(Ritual.PYLON.get());}
-  public boolean reservoir(){return pylon() && stack.is(SpectraEquipment.CONTAINER.get());}
-  static boolean mountable(ItemStack s){return s.is(SpectraEquipment.CONTAINER.get()) || Industry.catalyst(s)!=null;}
+  public SpectraReservoirBlockEntity vessel(){
+    return pylon() && level!=null && level.getBlockEntity(worldPosition.above()) instanceof SpectraReservoirBlockEntity store
+        && !store.isRemoved()?store:null;
+  }
+  public boolean reservoir(){return vessel()!=null;}
+  @Override public void onLoad(){
+    super.onLoad();
+    if(level instanceof ServerLevel server && pylon() && stack.is(SpectraEquipment.CONTAINER.get()))
+      server.scheduleTick(worldPosition,getBlockState().getBlock(),1);
+  }
+  // Older worlds saved a complete reservoir item on the pylon. Convert once on the
+  // server thread after the chunk loads. Never overwrite an occupied block.
+  void migrateReservoir(){
+    if(!stack.is(SpectraEquipment.CONTAINER.get()))return;
+    var pos=worldPosition.above();
+    if(level.getBlockState(pos).isAir() && level.setBlockAndUpdate(pos,
+        SpectraEquipment.RESERVOIR.get().defaultBlockState().setValue(SpectraReservoirBlock.MOUNTED,true))
+        && vessel()!=null){
+      vessel().remember(stack);
+      vessel().set(SpectraContents.of(stack));
+      stack=ItemStack.EMPTY;
+    }else drop();
+    sync(true);
+  }
+  static boolean mountable(ItemStack s){return Industry.catalyst(s)!=null;}
   private Imbuement selected;
   private long revision;
   public Imbuement selected(){return selected;}
@@ -25,15 +48,10 @@ public final class RitualEntity extends BlockEntity {
   void select(Imbuement ability){selected=ability;revision++;sync(false);}
   void settle(ItemStack next){stack=next;}
   boolean clear(){
-    return level.getBlockState(worldPosition.above()).isAir() && level.getBlockState(worldPosition.above(2)).isAir();
+    return (level.getBlockState(worldPosition.above()).isAir() || reservoir()) && level.getBlockState(worldPosition.above(2)).isAir();
   }
   boolean locked(){
     return level instanceof ServerLevel w && RitualAreas.get(w).locked(worldPosition,w.getGameTime());
-  }
-  void setContents(SpectraContents contents){
-    if(!reservoir()||locked())return;
-    contents.set(stack);
-    sync(false);
   }
   void sync(boolean mountChanged){
     setChanged();
@@ -63,9 +81,11 @@ public final class RitualEntity extends BlockEntity {
     }
     if(pylon()){
       if(held.isEmpty()){
-        if(!p.isShiftKeyDown()||stack.isEmpty())return InteractionResult.PASS;
+        if(!p.isShiftKeyDown())return InteractionResult.PASS;
+        if(reservoir())return retrieve(p,hand);
+        if(stack.isEmpty())return InteractionResult.PASS;
       }else{
-        if(!mountable(held)||!stack.isEmpty())return InteractionResult.FAIL;
+        if(!mountable(held)||!stack.isEmpty()||reservoir())return InteractionResult.FAIL;
         if(!clear())return RitualAreas.message(p,"clearance");
       }
     }
@@ -73,9 +93,29 @@ public final class RitualEntity extends BlockEntity {
       stack = held.copyWithCount(1);
       if (!p.getAbilities().instabuild) held.shrink(1);
     } else if (!stack.isEmpty() && held.isEmpty()) {
-      p.setItemInHand(hand,stack);
-      stack = ItemStack.EMPTY;
+      return retrieve(p,hand);
     } else return InteractionResult.CONSUME;
+    return depositChanged();
+  }
+  InteractionResult retrieve(ServerPlayer p,InteractionHand hand){
+    if(locked() || !p.getItemInHand(hand).isEmpty())return InteractionResult.FAIL;
+    var store=vessel();
+    if(store!=null){
+      var pos=store.getBlockPos();
+      if(!RitualAreas.mayUse(p,pos) || !LuminaHooks.get().canPack(p.serverLevel(),pos,p.getUUID())
+          || net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.BreakEvent(
+              level,pos,store.getBlockState(),p)) || vessel()!=store || locked())return InteractionResult.FAIL;
+      var item=store.packed();
+      if(!level.removeBlock(pos,false))return InteractionResult.FAIL;
+      p.setItemInHand(hand,item);
+      return depositChanged();
+    }
+    if(stack.isEmpty())return InteractionResult.FAIL;
+    p.setItemInHand(hand,stack);
+    stack=ItemStack.EMPTY;
+    return depositChanged();
+  }
+  private InteractionResult depositChanged(){
     selected=null;revision++;
     sync(pylon());
     return InteractionResult.CONSUME;

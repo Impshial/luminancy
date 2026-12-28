@@ -9,6 +9,8 @@ import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BeaconRenderer;
+import net.minecraftforge.client.model.pipeline.VertexConsumerWrapper;
 import net.minecraft.core.*;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
@@ -22,6 +24,18 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID,value=Dist.CLIENT)
 public final class RitualView {
+  @SubscribeEvent public static void takePickaxe(InputEvent.InteractionKeyMappingTriggered event){
+    var mc=Minecraft.getInstance();
+    if(!event.isUseItem() || event.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND
+        || mc.player==null || mc.screen!=null || mc.gameMode==null)return;
+    var altar=AltarTarget.find(mc.player);
+    if(altar==null)return;
+    var state=at(altar.getBlockPos().below());
+    if(state!=null && state.running(mc.level.getGameTime()))return;
+    event.setCanceled(true);
+    event.setSwingHand(true);
+    LuminaNetwork.takePickaxe(altar);
+  }
   private static final Map<BlockPos,Preview> previews=new HashMap<>();
   private static final class Preview {
     RitualAreas.State state;
@@ -158,7 +172,7 @@ public final class RitualView {
           continue;
         }
         if(!be.reservoir() || t<40 || t>=Ritual.IMPACT_FRAME)continue;
-        var color=SpectraContents.of(be.stack()).color();
+        var color=be.vessel().contents().color();
         if(color==null)continue;
         var from=origin.add(source(i,t));var to=origin.add(orbitEntry(i));
         // A few short segments follow the mist front and tail, including the vertical rise.
@@ -192,6 +206,27 @@ public final class RitualView {
     var type=RenderType.debugQuads();
     for(var entry:previews.values()) {
       var s=entry.state; var c=s.center();
+      if(s.running(now)){
+        // The Altar's own render box can leave the frustum while the columns are visible.
+        var beam=RenderType.beaconBeam(BeaconRenderer.BEAM_LOCATION,true);
+        // Use the vanilla translucent pass for both layers. With the vanilla 1/8 halo
+        // the core contributes 3/7, giving 1/8 + (7/8 * 3/7) = 1/2 combined opacity.
+        var translucent=new VertexConsumerWrapper(buffers.getBuffer(beam)){
+          @Override public VertexConsumer color(int r,int g,int b,int a){
+            return super.color(r,g,b,a==255?109:a);
+          }
+        };
+        for(var offset:RitualAreas.CORNERS){
+          var corner=c.offset(offset).above();
+          pose.pushPose();
+          pose.translate(corner.getX()-eye.x,corner.getY()-eye.y,corner.getZ()-eye.z);
+          BeaconRenderer.renderBeaconBeam(pose,layer->translucent,BeaconRenderer.BEAM_LOCATION,
+              event.getPartialTick(),1f,now,0,BeaconRenderer.MAX_RENDER_Y,PURPLE,.2f,.25f);
+          pose.popPose();
+        }
+        buffers.endBatch(beam);
+        continue;
+      }
       if(!s.floor() || s.formed() || !c.closerToCenterThan(eye,48) || !event.getFrustum().isVisible(new AABB(c).inflate(4,2,4))) continue;
       if(holding) entry.showUntil=Math.max(entry.showUntil,now+14);
       float fade=Math.min(1f,Math.max(0,(entry.showUntil-now-event.getPartialTick())/14f));
@@ -224,5 +259,23 @@ public final class RitualView {
       }
     }
     buffers.endBatch(type);
+    // Mist is color-only. Wait for block entities, items and terrain to finish writing
+    // depth so distant geometry cannot overwrite it and nearer objects still occlude it.
+    for(var entry:previews.values()){
+      var state=entry.state;
+      float t=state.frame(now,event.getPartialTick());
+      if(t<40 || t>=Ritual.IMPACT_FRAME)continue;
+      var altar=state.center().above();
+      if(!event.getFrustum().isVisible(new AABB(altar).inflate(5,5,5)))continue;
+      pose.pushPose();
+      pose.translate(altar.getX()-eye.x,altar.getY()-eye.y,altar.getZ()-eye.z);
+      RitualEffects.spectra(mc.level,t,pose.last().pose(),buffers,state);
+      pose.popPose();
+    }
+  }
+  private static final float[] PURPLE={.72f,.30f,1f};
+
+  public static float mountFrame(RitualAreas.State state,BlockPos pos,long now,float partial){
+    return state==null || state.lane(pos)==0?0:state.frame(now,partial);
   }
 }

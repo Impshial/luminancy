@@ -38,6 +38,15 @@ public final class RitualChecks {
     pose.rotateY((float)Math.PI);
     check(!nameFacesAway(pose),"full turn restores Imbuement title");
     var state=new RitualAreas.State(BlockPos.ZERO,true,Ritual.COMPLETE,1000);
+    var tool=dev.luminancy.AltarTarget.bounds(BlockPos.ZERO);
+    check(tool.clip(new Vec3(.5,1.4,4),new Vec3(.5,1.4,-1)).isPresent(),"pickaxe against open air");
+    for(double y:new double[]{.95,2.06})
+      check(tool.clip(new Vec3(.5,y,4),new Vec3(.5,y,-1)).isEmpty(),"Altar or floating label");
+    check(RitualAreas.CORNERS.size()==4 && new java.util.HashSet<>(RitualAreas.CORNERS).size()==4,"four beams");
+    for(var corner:RitualAreas.CORNERS)
+      check(Math.abs(corner.getX())==4 && Math.abs(corner.getZ())==4 && corner.getY()==0,"floor corner");
+    check(!state.running(999) && state.running(1000) && state.running(1000+Ritual.DURATION-1)
+        && !state.running(1000+Ritual.DURATION),"beam lifetime includes descent");
     check(!state.running(999)&&state.running(1000)&&state.running(1239)&&!state.running(1240),"12 second ritual");
     near(state.frame(1000+Ritual.PAYMENT_TICK,0),Ritual.IMPACT_FRAME,"pay on impact");
     near(lift(Ritual.IMPACT_FRAME),1,"impact before descent");

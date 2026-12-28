@@ -2,6 +2,8 @@ package dev.luminancy;
 
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
@@ -12,7 +14,12 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      Luminancy.id("main"), () -> "10", "10"::equals, "10"::equals);
+      Luminancy.id("main"), () -> "11", "11"::equals, "11"::equals);
+
+  private record TakePickaxe(ResourceLocation dimension,BlockPos pos,long revision){}
+  public static void takePickaxe(RitualEntity altar){
+    CHANNEL.sendToServer(new TakePickaxe(altar.getLevel().dimension().location(),altar.getBlockPos(),altar.revision()));
+  }
 
   private record Choose(int menu,long session,long revision,int row){}
   public static void select(AltarMenu menu,long revision,Imbuement choice){
@@ -58,6 +65,13 @@ public final class LuminaNetwork {
   }
 
   static void init() {
+    CHANNEL.registerMessage(13,TakePickaxe.class,
+        (m,b)->b.writeResourceLocation(m.dimension).writeBlockPos(m.pos).writeLong(m.revision),
+        b->new TakePickaxe(b.readResourceLocation(),b.readBlockPos(),b.readLong()),(m,context)->{
+          var ctx=context.get();var player=ctx.getSender();
+          if(player!=null)ctx.enqueueWork(()->AltarTarget.take(player,m.dimension,m.pos,m.revision));
+          ctx.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_SERVER));
     CHANNEL.registerMessage(12,Choose.class,
         (m,b)->b.writeVarInt(m.menu).writeLong(m.session).writeLong(m.revision).writeByte(m.row),
         b->new Choose(b.readVarInt(),b.readLong(),b.readLong(),b.readUnsignedByte()),(m,context)->{

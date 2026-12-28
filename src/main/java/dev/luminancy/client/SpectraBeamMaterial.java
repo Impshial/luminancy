@@ -23,6 +23,7 @@ abstract class SpectraBeamMaterial extends RenderType {
   static final RenderType RITUAL_MIST = create("luminancy_ritual_mist", DefaultVertexFormat.POSITION_COLOR_TEX,
       VertexFormat.Mode.QUADS, 16384, false, true, CompositeState.builder()
           .setShaderState(new ShaderStateShard(() -> mistShader))
+          .setDepthTestState(LEQUAL_DEPTH_TEST)
           .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
           .setWriteMaskState(COLOR_WRITE)
           .setCullState(NO_CULL)

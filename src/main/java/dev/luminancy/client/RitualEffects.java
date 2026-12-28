@@ -7,7 +7,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import static dev.luminancy.client.RitualMotion.*;
@@ -23,10 +22,8 @@ final class RitualEffects {
       default->4;
     };
   }
-  static void mount(RitualEntity be,float t,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay,int debit,boolean paid,int band){
+  static void mount(RitualEntity be,float t,PoseStack pose,MultiBufferSource buffers,int debit,int band){
     var stack=be.stack();
-    var level=be.getLevel();
-    long now=level.getGameTime();
     float y=1+cap(t);
     if(y>1.001)RitualLightning.gap(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),pose.last().pose(),
         be.getBlockPos().asLong(),t,y-1);
@@ -41,56 +38,39 @@ final class RitualEffects {
       }
     }
     if(stack.isEmpty())return;
-    if(be.reservoir()){
-      var stored=SpectraContents.of(stack);
-      pose.pushPose();pose.translate(0,y,0);
-      float amount=Math.min(1,units(t,stored.units(),debit,paid)/(float)SpectraContents.capacity(stack));
-      if(amount>.0001){
-        var glow=buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW);
-        double phase=(now%100+partial)*TAU/100;
-        Vec3 last=null;
-        for(int k=0;k<=32;k++){
-          double u=k/32d, angle=u*TAU*1.8+phase;
-          Vec3 p=new Vec3(.5+.157*Math.cos(angle),.063+amount*.795*u,.5+.157*Math.sin(angle));
-          if(last!=null){
-            line(glow,pose.last().pose(),last,p,.037,stored.color().rgb,114);
-            line(glow,pose.last().pose(),last,p,.013,0xffffff,241);
-          }
-          last=p;
-        }
-        SpectraReservoirRenderer.renderFill(pose,buffers,now,be.getBlockPos().asLong(),stored.color(),amount,false,t>0?255:151);
-      }
-      var mc=Minecraft.getInstance();
-      var model=mc.getModelManager().getModel(Luminancy.id("block/reservoir"));
-      for(var part:model.getRenderPasses(stack,true))for(var layer:part.getRenderTypes(stack,true))
-        mc.getItemRenderer().renderModelLists(part,stack,light,overlay,pose,
-            ItemRenderer.getFoilBufferDirect(buffers,layer,true,stack.hasFoil()));
-      pose.popPose();
-    }else if(debit>=0 && Industry.catalyst(stack)!=null){
+    if(debit>=0 && Industry.catalyst(stack)!=null){
       catalyst(be,pose,buffers,new Vec3(.5,y+CATALYST_HEIGHT,.5));
     }
   }
-  static void transfer(RitualEntity altar,float t,PoseStack pose,MultiBufferSource buffers,RitualAreas.State state){
-    var level=altar.getLevel(); var floor=altar.getBlockPos().below();
-    var matrix=pose.last().pose();
-    for(int i=9;i<Ritual.OFFSETS.size();i++){
-      var pos=floor.offset(Ritual.OFFSETS.get(i));
-      if(!level.hasChunkAt(pos)||!(level.getBlockEntity(pos) instanceof RitualEntity be)||state.lane(pos)==0||be.stack().isEmpty())continue;
-      if(be.reservoir()){
-        if(t<40 || t>=Ritual.IMPACT_FRAME)continue;
-        var color=SpectraContents.of(be.stack()).color();
+  static void catalystFlight(net.minecraft.world.level.Level level,float t,PoseStack pose,MultiBufferSource buffers,RitualAreas.State state){
+    int lane=state.lanes().indexOf(-1);
+    if(lane<0)return;
+    int i=lane+9;
+    var be=RitualPlan.mount(level,state.center(),i);
+    if(be==null)return;
+    var color=Industry.catalyst(be.stack());
+    if(color==null)return;
+    var center=catalystPosition(Ritual.OFFSETS.get(i),t);
+    catalyst(be,pose,buffers,center);
+    RitualLightning.catalyst(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),pose.last().pose(),
+        center,source(i,t).add(0,-1,0),be.getBlockPos().asLong(),t,color.rgb);
+  }
+  static void spectra(net.minecraft.world.level.Level level,float t,Matrix4f matrix,MultiBufferSource.BufferSource buffers,RitualAreas.State state){
+    // Submit all lanes together so their translucent puffs are depth sorted as one cloud.
+    for(int pass=0;pass<2;pass++){
+      var type=pass==0?SpectraBeamMaterial.RITUAL_MIST:SpectraBeamMaterial.SAMPLE_GLOW;
+      var out=buffers.getBuffer(type);
+      for(int lane=0;lane<state.lanes().size();lane++){
+        if(state.lanes().get(lane)<=0)continue;
+        int i=lane+9;
+        var be=RitualPlan.mount(level,state.center(),i);
+        if(be==null || !be.reservoir())continue;
+        var color=be.vessel().contents().color();
         if(color==null)continue;
-        mist(buffers.getBuffer(SpectraBeamMaterial.RITUAL_MIST),matrix,i,t,color.rgb);
-        RitualLightning.cloud(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),matrix,i,
-            floor.asLong()^state.start(),t,color.rgb);
-      }else if(state.lane(pos)<0){
-        var color=Industry.catalyst(be.stack());
-        if(color==null)continue;
-        var center=catalystPosition(Ritual.OFFSETS.get(i),t);
-        catalyst(be,pose,buffers,center);
-        RitualLightning.catalyst(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),matrix,
-            center,source(i,t).add(0,-1,0),pos.asLong(),t,color.rgb);
+        if(pass==0)mist(out,matrix,i,t,color.rgb);
+        else RitualLightning.cloud(out,matrix,i,state.center().asLong()^state.start(),t,color.rgb);
       }
+      buffers.endBatch(type);
     }
   }
   private static void mist(VertexConsumer out,Matrix4f m,int lane,float t,int rgb){

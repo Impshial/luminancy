@@ -15,9 +15,34 @@ public final class SpectraReservoirRenderer implements BlockEntityRenderer<Spect
   static int frame(long ticks,long offset){return (int)((Math.floorMod(ticks,FRAMES*3L)+Math.floorMod(offset,FRAMES*3L))/3%FRAMES);}
   public SpectraReservoirRenderer(BlockEntityRendererProvider.Context c){}
   @Override public void render(SpectraReservoirBlockEntity d,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay){
-    var contents=d.contents();if(contents.units()==0)return;
-    float fill=Mth.clamp(contents.units()/(float)LuminaConfig.RESERVOIR_SU.get(),0,1);
-    renderFill(pose,buffers,d.getLevel().getGameTime(),d.getBlockPos().asLong(),contents.color(),fill,false);
+    var level=d.getLevel();
+    var pos=d.getBlockPos();
+    var contents=d.contents();
+    var state=d.mounted()?RitualView.forPylon(pos.below()):null;
+    float t=RitualView.mountFrame(state,pos.below(),level.getGameTime(),partial);
+    pose.pushPose();
+    if(d.mounted())pose.translate(0,RitualMotion.cap(t),0);
+    reservoir(pose,buffers,level.getGameTime(),pos.asLong(),contents.color(),
+        displayed(d,state,t),LuminaConfig.RESERVOIR_SU.get());
+    if(d.mounted()){
+      net.minecraft.client.Minecraft.getInstance().getBlockRenderer().renderSingleBlock(
+          SpectraEquipment.RESERVOIR.get().defaultBlockState(),pose,buffers,light,overlay,
+          net.minecraftforge.client.model.data.ModelData.EMPTY,null);
+    }
+    pose.popPose();
+  }
+  private static float displayed(SpectraReservoirBlockEntity d,RitualAreas.State state,float t){
+    return RitualMotion.units(t,d.contents().units(),state==null?0:state.lane(d.getBlockPos().below()),state!=null && state.paid());
+  }
+  public static net.minecraft.network.chat.Component label(SpectraReservoirBlockEntity d){
+    var pos=d.getBlockPos().below();
+    var state=d.mounted()?RitualView.forPylon(pos):null;
+    float t=RitualView.mountFrame(state,pos,d.getLevel().getGameTime(),net.minecraft.client.Minecraft.getInstance().getFrameTime());
+    return new SpectraContents(d.contents().color(),Math.round(displayed(d,state,t))).label(LuminaConfig.RESERVOIR_SU.get());
+  }
+  static void reservoir(PoseStack pose,MultiBufferSource buffers,long ticks,long offset,Optics.Color color,float units,int capacity){
+    if(color!=null && units>0 && capacity>0)
+      renderFill(pose,buffers,ticks,offset,color,Math.min(1,units/capacity),false);
   }
   static void chamber(OpticDevice d,float partial,PoseStack pose,MultiBufferSource buffers){
     var fill=OpticalEffects.collectorFill(d,partial);
@@ -25,10 +50,7 @@ public final class SpectraReservoirRenderer implements BlockEntityRenderer<Spect
         fill.color(),(float)Math.min(1,fill.units()/fill.capacity()),true);
   }
   static void renderFill(PoseStack pose,MultiBufferSource buffers,long ticks,long offset,Optics.Color c,float fill,boolean chamber){
-    renderFill(pose,buffers,ticks,offset,c,fill,chamber,255);
-  }
-  static void renderFill(PoseStack pose,MultiBufferSource buffers,long ticks,long offset,Optics.Color c,float fill,boolean chamber,int alpha){
-    int tint=c.rgb|(alpha<<24);
+    int tint=c.rgb|0xff000000;
     float phase=frame(ticks,offset)/(float)FRAMES;
     pose.pushPose();pose.translate(.5,0,.5);pose.scale(1/16f,1/16f,1/16f);
     var out=buffers.getBuffer(ENERGY);
