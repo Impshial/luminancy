@@ -1,5 +1,6 @@
 package dev.luminancy;
 
+import java.util.List;
 import net.minecraft.core.*;
 import net.minecraft.server.level.*;
 import net.minecraft.tags.BlockTags;
@@ -42,12 +43,12 @@ public final class ToolUse {
     var world=p.level();
     var state=world.getBlockState(pos);
     var face=event.getFace();
-    boolean plant=RESOWING.installed(stack) && state.is(Blocks.FARMLAND) && other.getItem() instanceof BlockItem seed
+    boolean plant=RESOWING.enabled(stack) && state.is(Blocks.FARMLAND) && other.getItem() instanceof BlockItem seed
         && seed.getBlock() instanceof CropBlock;
-    boolean grow=POLLINATION.installed(stack) && state.getBlock() instanceof CropBlock && other.is(Items.BONE_MEAL);
-    boolean strip=BARKCRAFT.installed(stack) && state.is(BlockTags.LOGS);
-    boolean path=PATHFINDING.installed(stack) && face!=Direction.DOWN && world.isEmptyBlock(pos.above());
-    boolean till=CULTIVATION.installed(stack) && !plant && !grow && face!=Direction.DOWN;
+    boolean grow=POLLINATION.enabled(stack) && state.getBlock() instanceof CropBlock && other.is(Items.BONE_MEAL);
+    boolean strip=BARKCRAFT.enabled(stack) && state.is(BlockTags.LOGS);
+    boolean path=PATHFINDING.enabled(stack) && face!=Direction.DOWN && world.isEmptyBlock(pos.above());
+    boolean till=CULTIVATION.enabled(stack) && !plant && !grow && face!=Direction.DOWN;
     if(!plant && !grow){
       if(!strip && !path && !till)return;
       var action=strip?ToolActions.AXE_STRIP:path?ToolActions.SHOVEL_FLATTEN:ToolActions.HOE_TILL;
@@ -56,14 +57,15 @@ public final class ToolUse {
     event.setCanceled(true);
     event.setCancellationResult(InteractionResult.sidedSuccess(world.isClientSide));
     if(!(p instanceof ServerPlayer server) || !server.canReach(pos,0) || !allowed(server,pos))return;
+    boolean single=p.isShiftKeyDown();
     if(plant){
-      for(var at:square(pos)){
+      for(var at:single?List.of(pos):square(pos)){
         if(other.isEmpty())break;
         if(allowed(server,at) && world.getBlockState(at).is(Blocks.FARMLAND))plant(server,at.above(),other);
       }
     }else if(grow){
       boolean applied=false;
-      for(var at:square(pos)){
+      for(var at:single?List.of(pos):square(pos)){
         if(!allowed(server,at))continue;
         var crop=world.getBlockState(at);
         if(crop.getBlock() instanceof CropBlock c && !c.isMaxAge(crop)
@@ -77,7 +79,7 @@ public final class ToolUse {
       var direction=p.getDirection();
       var copy=stack.copy();
       copy.getOrCreateTag().putBoolean("Unbreakable",true);
-      for(int i=0;i<ImbuementBalance.PATH;i++){
+      for(int i=0;i<(single?1:ImbuementBalance.PATH);i++){
         var at=pos.relative(direction,i);
         if(!loaded(world,at) || !world.isEmptyBlock(at.above()) ||
             !modify(server,at,face,copy,ToolActions.SHOVEL_FLATTEN)){
@@ -88,7 +90,7 @@ public final class ToolUse {
       stack.hurtAndBreak(1,p,user->user.broadcastBreakEvent(MAIN_HAND));
     }else{
       var action=strip?ToolActions.AXE_STRIP:ToolActions.HOE_TILL;
-      var positions=strip?connected(world,pos,state,ImbuementBalance.LOGS):square(pos);
+      var positions=single?List.of(pos):strip?connected(world,pos,state,ImbuementBalance.LOGS):square(pos);
       for(var at:positions){
         if(stack.isEmpty() || p.getMainHandItem()!=stack)break;
         if(!modify(server,at,face,stack,action) && at.equals(pos))break;

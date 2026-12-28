@@ -15,7 +15,7 @@ public final class VeinOutline {
     var mc=Minecraft.getInstance();
     if(mc.player==null || mc.level==null || mc.player.isShiftKeyDown() || mc.player.isSpectator())return;
     var stack=mc.player.getMainHandItem();
-    if(!Imbuement.VEIN_MINING.installed(stack))return;
+    if(!Imbuement.VEIN_MINING.enabled(stack))return;
     var pos=event.getTarget().getBlockPos();
     var state=mc.level.getBlockState(pos);
     if(!stack.isCorrectToolForDrops(state))return;

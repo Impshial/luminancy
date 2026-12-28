@@ -13,7 +13,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID)
 public final class Compression {
   @SubscribeEvent public static void pickup(PlayerEvent.ItemPickupEvent event){
-    if(event.getEntity() instanceof ServerPlayer p && p.isHolding(Imbuement.COMPRESSION::installed))
+    if(event.getEntity() instanceof ServerPlayer p && p.isHolding(Imbuement.COMPRESSION::enabled))
       pack(p,event.getStack());
   }
   private static ItemStack craft(ServerPlayer p,ItemStack ingredient,int side){

@@ -47,6 +47,15 @@ final class ImbuementChecks {
     var powers=EnumSet.noneOf(Imbuement.class);
     for(var family:Imbuement.Family.values()){
       if(family.choices.size()!=5 || new HashSet<>(family.choices).size()!=5)throw new AssertionError(family);
+      var order=family==Imbuement.Family.PICKAXE
+          ?List.of(Imbuement.EXCAVATION,Imbuement.AUTO_SMELT,Imbuement.MAGNETISM,Imbuement.COMPRESSION,Imbuement.VEIN_MINING)
+          :family.choices;
+      for(int subset=0;subset<32;subset++){
+        var installed=new LinkedHashSet<Imbuement>();
+        for(int i=4;i>=0;i--)if((subset & 1<<i)!=0)installed.add(order.get(i));
+        if(!Imbuement.wheelOrder(family,installed).equals(order.stream().filter(installed::contains).toList()))
+          throw new AssertionError("wheel order "+family+" "+subset);
+      }
       for(var power:family.choices){
         powers.add(power);
         String path=(family==Imbuement.Family.PICKAXE?"":family.path()+"/")+power.path;

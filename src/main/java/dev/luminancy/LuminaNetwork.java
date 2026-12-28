@@ -17,7 +17,18 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      Luminancy.id("main"), () -> "13", "13"::equals, "13"::equals);
+      Luminancy.id("main"), () -> "14", "14"::equals, "14"::equals);
+
+  private record OpenWheel(long id,int slot,int item,int installed){}
+  private record SetWheel(long id,int disabled){}
+  private record DismissWheel(long id){}
+  public static void openWheel(long id,int slot,net.minecraft.world.item.ItemStack held){
+    CHANNEL.sendToServer(new OpenWheel(id,slot,net.minecraft.world.item.Item.getId(held.getItem()),Imbuement.installedMask(held)));
+  }
+  public static void setWheel(long id,int disabled){CHANNEL.sendToServer(new SetWheel(id,disabled));}
+  static void dismissWheel(ServerPlayer p,long id){
+    CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new DismissWheel(id));
+  }
 
   private record ChainStrike(ResourceLocation dimension,long seed,List<Vec3> path){}
   static void chainStrike(ServerLevel level,List<Vec3> path){
@@ -76,6 +87,26 @@ public final class LuminaNetwork {
   }
 
   static void init() {
+    CHANNEL.registerMessage(15,OpenWheel.class,
+        (m,b)->{b.writeLong(m.id).writeByte(m.slot);b.writeVarInt(m.item).writeVarInt(m.installed);},
+        b->new OpenWheel(b.readLong(),b.readUnsignedByte(),b.readVarInt(),b.readVarInt()),(m,c)->{
+          var ctx=c.get();var p=ctx.getSender();
+          if(p!=null)ctx.enqueueWork(()->WheelSession.open(p,m.id,m.slot,m.item,m.installed));
+          ctx.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    CHANNEL.registerMessage(16,SetWheel.class,
+        (m,b)->{b.writeLong(m.id);b.writeVarInt(m.disabled);},b->new SetWheel(b.readLong(),b.readVarInt()),(m,c)->{
+          var ctx=c.get();var p=ctx.getSender();
+          if(p!=null)ctx.enqueueWork(()->WheelSession.edit(p,m.id,m.disabled));
+          ctx.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    CHANNEL.registerMessage(17,DismissWheel.class,
+        (m,b)->b.writeLong(m.id),b->new DismissWheel(b.readLong()),(m,c)->{
+          var ctx=c.get();
+          ctx.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->
+              dev.luminancy.client.ImbuementWheel.dismiss(m.id)));
+          ctx.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     CHANNEL.registerMessage(14,ChainStrike.class,
         (m,b)->{b.writeResourceLocation(m.dimension).writeLong(m.seed);b.writeCollection(m.path,BeamState::vector);},
         b->new ChainStrike(b.readResourceLocation(),b.readLong(),b.readList(BeamState::vector)),(m,context)->{

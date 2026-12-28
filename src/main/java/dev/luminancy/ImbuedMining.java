@@ -64,10 +64,10 @@ public final class ImbuedMining {
     boolean secondary=active!=null && active.contains(p);
     var strike=secondary?null:strikes.remove(p);
     var outer=loot.get();
-    boolean crop=ToolUse.mature(state) && RESOWING.installed(tool);
+    boolean crop=ToolUse.mature(state) && RESOWING.enabled(tool);
     boolean silk=tool.getEnchantmentLevel(Enchantments.SILK_TOUCH)>0;
     try{
-      if(crop || !silk && (AUTO_SMELT.installed(tool) || SIFTING.installed(tool)))
+      if(crop || !silk && (AUTO_SMELT.enabled(tool) || SIFTING.enabled(tool)))
         loot.set(new Harvest(w,p,pos,state,tool));
       else loot.remove();
       block.playerDestroy(level,p,pos,state,be,tool);
@@ -76,23 +76,25 @@ public final class ImbuedMining {
     }
     if(crop && w.isEmptyBlock(pos))ToolUse.plant(p,pos,block.asItem());
     if(secondary || !p.gameMode.isSurvival() || !p.mayBuild() || !p.canReach(pos,0))return;
-    if(!EXCAVATION.installed(tool) && !VEIN_MINING.installed(tool) && !TREE_FELLING.installed(tool)
-        && !REPLANTING.installed(tool) && !HARVEST.installed(tool))return;
+    if(!EXCAVATION.enabled(tool) && !VEIN_MINING.enabled(tool) && !TREE_FELLING.enabled(tool)
+        && !REPLANTING.enabled(tool) && !HARVEST.enabled(tool))return;
     var held=p.getMainHandItem();
     if(held.isEmpty() || !held.is(tool.getItem()) || !ItemStack.isSameItemSameTags(undamaged(held),undamaged(tool)))return;
     var targets=new LinkedHashSet<BlockPos>();
     var family=family(tool);
     var mineable=family==Family.SHOVEL?BlockTags.MINEABLE_WITH_SHOVEL:BlockTags.MINEABLE_WITH_PICKAXE;
-    if(!p.isShiftKeyDown() && state.is(mineable) && held.isCorrectToolForDrops(state)){
-      if(VEIN_MINING.installed(tool))targets.addAll(vein(w,pos,state));
-      if(EXCAVATION.installed(tool) && strike!=null && strike.level==w && strike.pos.equals(pos) && strike.state==state
+    boolean single=p.isShiftKeyDown();
+    if(!single && state.is(mineable) && held.isCorrectToolForDrops(state)){
+      if(VEIN_MINING.enabled(tool))targets.addAll(vein(w,pos,state));
+      if(EXCAVATION.enabled(tool) && strike!=null && strike.level==w && strike.pos.equals(pos) && strike.state==state
           && strike.held==held && w.getGameTime()-strike.tick<=1200)
         for(int u=-1;u<=1;u++)for(int v=-1;v<=1;v++)targets.add(neighbor(pos,strike.face,u,v));
     }
-    if(HARVEST.installed(tool) && ToolUse.mature(state))targets.addAll(square(pos));
-    var tree=family==Family.AXE && (TREE_FELLING.installed(tool) || REPLANTING.installed(tool))
-        ?TreeHarvest.inspect(w,pos,state):null;
-    if(tree!=null && TREE_FELLING.installed(tool))targets.addAll(tree.logs());
+    if(!single && HARVEST.enabled(tool) && ToolUse.mature(state))targets.addAll(square(pos));
+    boolean fell=!single && TREE_FELLING.enabled(tool);
+    var tree=family==Family.AXE && (fell || REPLANTING.enabled(tool))
+        ?TreeHarvest.inspect(w,pos,state,fell):null;
+    if(tree!=null && fell)targets.addAll(tree.logs());
     targets.remove(pos);
     if(active==null){active=new HashSet<>();expanding.set(active);}
     active.add(p);
@@ -110,7 +112,7 @@ public final class ImbuedMining {
         }else if(!adjacent.is(mineable) || !held.isCorrectToolForDrops(adjacent))continue;
         p.gameMode.destroyBlock(next);
       }
-      if(tree!=null && REPLANTING.installed(tool) && !held.isEmpty())tree.replant(p);
+      if(tree!=null && REPLANTING.enabled(tool) && !held.isEmpty())tree.replant(p);
     }finally{
       active.remove(p);if(active.isEmpty())expanding.remove();
     }
@@ -136,18 +138,18 @@ public final class ImbuedMining {
       return drops;
     loot.remove();
     if(drops.isEmpty() || !level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS))return drops;
-    if(ToolUse.mature(state) && RESOWING.installed(tool)){
+    if(ToolUse.mature(state) && RESOWING.enabled(tool)){
       for(var stack:drops)if(stack.is(state.getBlock().asItem())){
         ToolUse.plant(h.player,pos,stack);
         break;
       }
       return drops;
     }
-    if(SIFTING.installed(tool)){
+    if(SIFTING.enabled(tool)){
       var find=Sifting.find(level,state);
       if(!find.isEmpty())return List.of(find);
     }
-    if(!AUTO_SMELT.installed(tool) || family(tool)==Family.AXE && !state.is(BlockTags.LOGS))return drops;
+    if(!AUTO_SMELT.enabled(tool) || family(tool)==Family.AXE && !state.is(BlockTags.LOGS))return drops;
     var result=new ArrayList<ItemStack>(drops.size());
     for(var drop:drops){
       if(drop.isEmpty())continue;

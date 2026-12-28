@@ -19,7 +19,7 @@ record TreeHarvest(List<BlockPos> roots,Set<BlockPos> logs,Item sapling) {
   private static boolean base(ServerLevel w,BlockPos pos){
     return loaded(w,pos.below()) && w.getBlockState(pos.below()).is(BlockTags.DIRT);
   }
-  static TreeHarvest inspect(ServerLevel w,BlockPos start,BlockState state){
+  static TreeHarvest inspect(ServerLevel w,BlockPos start,BlockState state,boolean fell){
     if(!state.is(BlockTags.LOGS) || !upright(state) || !base(w,start))return NONE;
     var id=ForgeRegistries.BLOCKS.getKey(state.getBlock());
     String species=id.getPath().replaceFirst("^stripped_","").replaceFirst("_(log|wood)$","");
@@ -34,6 +34,7 @@ record TreeHarvest(List<BlockPos> roots,Set<BlockPos> logs,Item sapling) {
         roots=group;break outer;
       }
     }
+    if(!fell)return new TreeHarvest(roots,Set.of(),plant);
     var logs=new LinkedHashSet<BlockPos>(roots);
     var queue=new ArrayDeque<>(roots);
     boolean canopy=false;

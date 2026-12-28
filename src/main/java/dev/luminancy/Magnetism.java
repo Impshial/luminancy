@@ -12,7 +12,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID)
 public final class Magnetism {
   private static boolean magnet(ItemStack stack){
-    return Imbuement.MAGNETISM.installed(stack) && Imbuement.eligible(stack);
+    return Imbuement.MAGNETISM.enabled(stack) && Imbuement.eligible(stack);
   }
   private static boolean loose(Entity entity){
     return entity.isAlive() && !entity.isPassenger() && (entity instanceof ExperienceOrb

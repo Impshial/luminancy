@@ -37,18 +37,18 @@ public final class SwordEffects {
     var swing=swings.remove(p);
     if(swing==null || swing.target!=target.getId() || swing.tick!=p.level().getGameTime())return;
     var sword=p.getMainHandItem();
-    if(EXECUTION.installed(sword) && target instanceof Enemy && !target.getType().is(Tags.EntityTypes.BOSSES)
+    if(EXECUTION.enabled(sword) && target instanceof Enemy && !target.getType().is(Tags.EntityTypes.BOSSES)
         && target.getType()!=EntityType.WITHER && target.getType()!=EntityType.ENDER_DRAGON
         && executes(target.getHealth(),target.getMaxHealth()))
       event.setAmount(Math.max(event.getAmount(),target.getHealth()));
-    if(FROSTBIND.installed(sword))target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,FROST_TICKS,FROST_AMPLIFIER),p);
-    if(AFTERIMAGE.installed(sword))Afterimage.cast(p,target);
-    if(CHAIN_LIGHTNING.installed(sword) && p.getRandom().nextFloat()<CHAIN_CHANCE)chain(p,target);
+    if(FROSTBIND.enabled(sword))target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,FROST_TICKS,FROST_AMPLIFIER),p);
+    if(AFTERIMAGE.enabled(sword))Afterimage.cast(p,target);
+    if(CHAIN_LIGHTNING.enabled(sword) && p.getRandom().nextFloat()<CHAIN_CHANCE)chain(p,target);
   }
   @SubscribeEvent(priority=EventPriority.LOWEST)
   public static void kill(LivingDeathEvent event){
     if(event.getEntity() instanceof Enemy && event.getSource().getEntity() instanceof ServerPlayer p
-        && SIPHON.installed(p.getMainHandItem()) && p.isAlive())p.heal(HEAL);
+        && SIPHON.enabled(p.getMainHandItem()) && p.isAlive())p.heal(HEAL);
   }
   static void chain(ServerPlayer p,LivingEntity start){
     var level=p.serverLevel();

@@ -49,6 +49,8 @@ public enum Imbuement {
   }
   public static final List<Imbuement> LEARNED=List.of(values());
   private static final String KEY="luminancy:imbuements";
+  private static final String DISABLED="luminancy:disabled_imbuements";
+  private static final List<Imbuement> PICK_WHEEL=List.of(EXCAVATION,AUTO_SMELT,MAGNETISM,COMPRESSION,VEIN_MINING);
   public final String path,id;
   public final Color accent;
   public final List<Cost> costs;
@@ -101,6 +103,39 @@ public enum Imbuement {
   public boolean installed(ItemStack stack){
     return data(stack) instanceof ListTag list && list.contains(StringTag.valueOf(id)) && applies(stack);
   }
+  public boolean enabled(ItemStack stack){
+    return installed(stack) && !(stack.getTag().get(DISABLED) instanceof ListTag off && off.contains(StringTag.valueOf(id)));
+  }
+  public static List<Imbuement> wheel(ItemStack stack){
+    if(data(stack)==null || !valid(stack))return List.of();
+    return wheelOrder(family(stack),installedOn(stack));
+  }
+  static List<Imbuement> wheelOrder(Family family,Set<Imbuement> installed){
+    var order=family==Family.PICKAXE?PICK_WHEEL:family.choices;
+    return order.stream().filter(installed::contains).toList();
+  }
+  // Network bits use the shared enum order, never the installation or wheel order.
+  public int bit(){return 1<<ordinal();}
+  public static int installedMask(ItemStack stack){
+    int bits=0;
+    for(var power:installedOn(stack))bits|=power.bit();
+    return bits;
+  }
+  public static int disabledMask(ItemStack stack){
+    int bits=0;
+    for(var power:installedOn(stack))if(!power.enabled(stack))bits|=power.bit();
+    return bits;
+  }
+  public static boolean setDisabled(ItemStack stack,int bits){
+    if(!valid(stack) || data(stack)==null)return false;
+    int installed=installedMask(stack);
+    if(installed==0 || (bits & ~installed)!=0)return false;
+    var list=new ListTag();
+    for(var power:LEARNED)if((bits & power.bit())!=0)list.add(StringTag.valueOf(power.id));
+    if(list.isEmpty())stack.removeTagKey(DISABLED);
+    else stack.getOrCreateTag().put(DISABLED,list);
+    return true;
+  }
   public static int count(ItemStack stack){
     return installedOn(stack).size();
   }
@@ -121,5 +156,10 @@ public enum Imbuement {
     var tag=stack.getOrCreateTag();
     var list=tag.getList(KEY,Tag.TAG_STRING);
     list.add(StringTag.valueOf(id));tag.put(KEY,list);
+    // A stale preference for a previously absent ability must not disable a new installation.
+    if(tag.get(DISABLED) instanceof ListTag off){
+      off.removeIf(StringTag.valueOf(id)::equals);
+      if(off.isEmpty())tag.remove(DISABLED);
+    }
   }
 }

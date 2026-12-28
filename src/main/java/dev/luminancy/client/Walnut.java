@@ -11,7 +11,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 /** Shared machine and workbench chrome. Coordinates are in scaled GUI pixels. */
 public final class Walnut {
   public static final int TEXT=0xfff9e8, GOLD=0xffcc76, WIDTH=184, HEIGHT=202;
-  private static final ResourceLocation WOOD=Luminancy.id("textures/gui/walnut.png");
+  static final ResourceLocation WOOD=Luminancy.id("textures/gui/walnut.png");
   private static final int INK=0xff160b07, EDGE=0xff9c5323, LIGHT=0xffdd9348;
 
   private Walnut() {}

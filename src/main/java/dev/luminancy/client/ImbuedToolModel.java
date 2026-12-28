@@ -87,7 +87,7 @@ public final class ImbuedToolModel extends BakedModelWrapper<BakedModel> {
     var base=super.getRenderPasses(stack,fabulous);
     if(!stack.hasTag())return base;
     var result=new ArrayList<>(base);
-    masks.forEach((power,model)->{if(power.installed(stack))result.add(model);});
+    masks.forEach((power,model)->{if(power.enabled(stack))result.add(model);});
     return result;
   }
 

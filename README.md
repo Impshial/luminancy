@@ -140,7 +140,13 @@ Mounted Catalysts float and rotate above the Pylon. Aim at the Catalyst to ident
 
 All five choices are learned automatically. Each ritual installs one ability on that item. The first costs the base SU, the second costs 1.5 times the base and the rest cost twice the base. Each requires one Catalyst. Amber rings indicate missing requirements. The selected name rotates above the item. When the rings turn white, right-click the Altar once with a Luminance Wand without sneaking.
 
-Sneak to mine or dig a single block. Vein Mining joins face-connected ore to the Excavation plane. Silk Touch skips Sifting and Auto Smelt. A Sifting find replaces the ordinary drops. Hold the pickaxe to compress collected materials when both crafting directions match. Cut a trunk at the base to fell a tree and carry matching saplings to replant. Use the Hoe with seeds in your offhand for Resowing or bone meal in your offhand for Pollination.
+### Imbuement Wheel
+
+Hold **V** with an imbued tool or sword in your main hand. Hover for a description and left-click a sector to switch that ability on or off. **Enable All** and **Disable All** affect only the held item. Release the key or press Escape to close. You can change or clear the binding under Options → Controls → Key Binds → Luminancy.
+
+The item keeps its settings when dropped, traded or stored. Disabled abilities stay installed and still count toward ritual costs. New Imbuements start enabled. Each enabled ability adds its own colored layer to the tool.
+
+Sneak to mine, dig, fell, strip, make a path, till, harvest, plant or apply bone meal to a single target. Sneaking leaves saved settings and colors unchanged. Vein Mining joins face-connected ore to the Excavation plane. Silk Touch skips Sifting and Auto Smelt. A Sifting find replaces the ordinary drops. Hold the pickaxe to compress collected materials when both crafting directions match. Cut a trunk at the base to fell a tree and carry matching saplings to replant. Use the Hoe with seeds in your offhand for Resowing or bone meal in your offhand for Pollination.
 
 Chain Lightning has a 20% chance to arc to up to three additional hostiles on a direct sword hit. Each jump deals 4 magic damage within six blocks. The bolts briefly light nearby surfaces and produce one crack per chain.
 
