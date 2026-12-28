@@ -97,7 +97,7 @@ final class WheelFace implements AutoCloseable {
       boolean on=(disabled&power.bit())==0;
       int color=power.accent.rgb;
       // Deepen the stain while keeping the actual Spectra hue for text and rim.
-      int stain=on?stain(color):0x3b2c27;
+      int stain=on?stain(color):0x3c3c3c;
       double start=(i-.5)*slice,end=(i+.5)*slice;
       int glow=hover==i?19:0;
       arc(HUB*r,r,start,end,tint(stain,.83,glow),tint(stain,1.07,glow));
