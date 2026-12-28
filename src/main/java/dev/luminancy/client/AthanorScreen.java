@@ -19,6 +19,7 @@ public final class AthanorScreen extends AbstractContainerScreen<AthanorMenu> {
   private Optics.Color color(){return menu.value(2)>0?Optics.Color.values()[menu.value(2)]:null;}
   @Override protected void renderLabels(GuiGraphics g,int x,int y) {
     g.drawString(font,title,13,8,Walnut.TEXT);
+    g.drawString(font,menu.value(0)+" / "+Athanor.MB+" mB",10,86,Walnut.TEXT);
     g.drawString(font,playerInventoryTitle,11,107,Walnut.TEXT);
   }
   @Override protected void renderBg(GuiGraphics g,float tick,int mx,int my) {

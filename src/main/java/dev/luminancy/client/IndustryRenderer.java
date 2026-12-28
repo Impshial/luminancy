@@ -216,12 +216,15 @@ final class IndustryRenderer {
     new IndustryRenderer(pose,source,light).drawLine(PipeMesh.ITEM,Luminall.COLOR,false,0);
   }
   static void hearth(Athanor a,float partial,PoseStack stack,MultiBufferSource source,int light,int overlay){
-    if(a.flame()==null)return;
     stack.pushPose();
     stack.translate(.5,0,.5);
     stack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180-a.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).toYRot()));
     stack.translate(-.5,0,-.5);
     var r=new IndustryRenderer(stack,source,LightTexture.FULL_BRIGHT);
+    // The atlas keeps the top embers ticking independently of the recipe and its sound.
+    r.material(sprite(Luminancy.id("block/workshop/machines/embers")),0xffffff,255,LightTexture.FULL_BRIGHT);
+    r.plane(1,14.15,5,5,6,6);
+    if(a.flame()==null){stack.popPose();return;}
     long time=a.getLevel().getGameTime()+a.getBlockPos().asLong();
     // Two banks of fire sit behind the jambs, above the recessed hearth floor.
     var fire=sprite(Luminancy.id("block/workshop/fire"));

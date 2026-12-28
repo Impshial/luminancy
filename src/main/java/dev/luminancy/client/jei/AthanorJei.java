@@ -5,6 +5,10 @@ import dev.luminancy.client.*;
 import java.util.*;
 import mezz.jei.api.*;
 import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.forge.ForgeTypes;
+import mezz.jei.api.ingredients.IIngredientRenderer;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraft.world.item.TooltipFlag;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -25,6 +29,17 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 /** Only instantiated by JEI. Common registration and machine screens have no JEI references. */
 @JeiPlugin
 public final class AthanorJei implements IModPlugin {
+  private record FuelGauge(int capacity) implements IIngredientRenderer<FluidStack>{
+    public int getWidth(){return 18;}
+    public int getHeight(){return 54;}
+    public void render(GuiGraphics g,FluidStack fluid){
+      HearthPanel.gauge(g,0,0,getHeight(),fluid.getAmount(),capacity,null);
+    }
+    public List<Component> getTooltip(FluidStack fluid,TooltipFlag flag){
+      return List.of(Component.translatable("luminancy.storage.fluid",fluid.getDisplayName(),fluid.getAmount(),capacity));
+    }
+  }
+
   private static final RecipeType<AthanorRecipe> TYPE =
       RecipeType.create(Luminancy.MOD_ID, "athanor", AthanorRecipe.class);
   private static final RecipeType<ArtisanRecipe> ARTISAN =
@@ -112,7 +127,7 @@ public final class AthanorJei implements IModPlugin {
     public IDrawable getIcon(){return icon;}
     public void setRecipe(IRecipeLayoutBuilder b,MagicRecipe r,IFocusGroup f){
       var wand=r.rank().apply(new ItemStack(Luminancy.LUMINANCE_WAND.get()));
-      b.addSlot(RecipeIngredientRole.INPUT,12,28).setFluidRenderer(r.fluid(),false,14,62).addFluidStack(Luminall.SOURCE.get(),r.fluid());
+      b.addSlot(RecipeIngredientRole.INPUT,11,27).setCustomRenderer(ForgeTypes.FLUID_STACK,new FuelGauge(Station.CAPACITY)).addFluidStack(Luminall.SOURCE.get(),r.fluid());
       b.addSlot(RecipeIngredientRole.INPUT,39,37).addItemStack(wand);
       int i=0;
       for(var e:r.items().entrySet()){
@@ -129,7 +144,7 @@ public final class AthanorJei implements IModPlugin {
       var font=Minecraft.getInstance().font;
       Walnut.panel(g,0,0,getWidth(),getHeight());
       g.drawString(font,r.rank().label().copy().append(" > ").append(r.rank().next().label()),12,11,Walnut.GOLD);
-      Walnut.inset(g,11,27,16,64);Walnut.inset(g,38,36,18,18);Walnut.inset(g,148,36,18,18);
+      Walnut.inset(g,38,36,18,18);Walnut.inset(g,148,36,18,18);
       for(int i=0;i<6;i++)Walnut.inset(g,73+18*(i%3),27+18*(i/3),18,18);
       for(int i=0;i<7;i++)Walnut.inset(g,38+18*i,72,18,18);
       g.drawString(font,r.fluid()+" mB    "+r.ticks()/20f+"s",12,98,Walnut.TEXT);
@@ -146,7 +161,7 @@ public final class AthanorJei implements IModPlugin {
       var ingredients=r.getIngredients();
       for(int i=0;i<ingredients.size();i++)if(!ingredients.get(i).isEmpty())
         builder.addSlot(RecipeIngredientRole.INPUT,38+18*(i%r.width()),26+18*(i/r.width())).addIngredients(ingredients.get(i));
-      builder.addSlot(RecipeIngredientRole.INPUT,12,26).setFluidRenderer(r.fluid(),false,16,52)
+      builder.addSlot(RecipeIngredientRole.INPUT,11,25).setCustomRenderer(ForgeTypes.FLUID_STACK,new FuelGauge(ArtisanBench.CAPACITY))
           .addFluidStack(Luminall.SOURCE.get(),r.fluid());
       var vial=new ItemStack(SpectraEquipment.VIAL.get());
       new SpectraContents(r.color(),r.units()).set(vial);
@@ -157,7 +172,6 @@ public final class AthanorJei implements IModPlugin {
       var font=Minecraft.getInstance().font;
       Walnut.panel(g,0,0,getWidth(),getHeight());
       g.drawString(font,getTitle(),12,10,Walnut.TEXT);
-      Walnut.inset(g,11,25,18,54);
       for(int i=0;i<9;i++)Walnut.inset(g,37+18*(i%3),25+18*(i/3),18,18);
       Walnut.inset(g,102,43,18,18); Walnut.inset(g,145,39,26,26);
       g.drawString(font,Component.translatable("luminancy.artisan.vial"),102,29,Walnut.GOLD);
@@ -190,8 +204,8 @@ public final class AthanorJei implements IModPlugin {
         }
         builder.addSlot(RecipeIngredientRole.INPUT,AthanorMenu.slotX(i),AthanorMenu.slotY(i)).addItemStacks(stacks);
       }
-      builder.addSlot(RecipeIngredientRole.INPUT,HearthPanel.FLUID+1,26)
-          .setFluidRenderer(recipe.luminall(),false,16,52).addFluidStack(Luminall.SOURCE.get(),recipe.luminall());
+      builder.addSlot(RecipeIngredientRole.INPUT,HearthPanel.FLUID,25)
+          .setCustomRenderer(ForgeTypes.FLUID_STACK,new FuelGauge(Athanor.MB)).addFluidStack(Luminall.SOURCE.get(),recipe.luminall());
       builder.addSlot(RecipeIngredientRole.OUTPUT,AthanorMenu.slotX(6),AthanorMenu.slotY(6))
           .addItemStack(recipe.getResultItem(net.minecraft.core.RegistryAccess.EMPTY).copy());
     }
@@ -203,7 +217,6 @@ public final class AthanorJei implements IModPlugin {
         int pad=i==6 ? 5 : 1;
         Walnut.inset(g,AthanorMenu.slotX(i)-pad,AthanorMenu.slotY(i)-pad,16+2*pad,16+2*pad);
       }
-      Walnut.inset(g,HearthPanel.FLUID,25,18,54);
       HearthPanel.gauge(g,HearthPanel.SPECTRA,r.spectra(),r.spectra(),r.color());
       HearthPanel.progress(g,(int)(mc.level.getGameTime()%r.duration()),r.duration(),r.color());
       var duration=java.math.BigDecimal.valueOf(r.duration()*5L,2).stripTrailingZeros().toPlainString();

@@ -12,11 +12,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.network.NetworkHooks;
 
-public final class ArtisanBlock extends BaseEntityBlock {
-  ArtisanBlock(){super(Properties.copy(Blocks.CRAFTING_TABLE).noOcclusion().pushReaction(PushReaction.BLOCK));}
-  @Override public RenderShape getRenderShape(BlockState s){return RenderShape.MODEL;}
+public final class ArtisanBlock extends WorkshopBlock {
+  ArtisanBlock(){super(Properties.copy(Blocks.CRAFTING_TABLE).noOcclusion().pushReaction(PushReaction.BLOCK),box(2,0,.5,14,7,3.7));}
   @Override public ArtisanBench newBlockEntity(BlockPos p,BlockState s){return new ArtisanBench(p,s);}
   @Override public InteractionResult use(BlockState s,Level w,BlockPos pos,Player p,InteractionHand hand,BlockHitResult hit){
+    if(s.getValue(TOP))pos=pos.below();
     var held=p.getItemInHand(hand);
     if(LuminaHooks.get().packingTool(held))return InteractionResult.PASS;
     if(w.isClientSide)return InteractionResult.SUCCESS;

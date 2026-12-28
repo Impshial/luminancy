@@ -1,7 +1,36 @@
 {
   "variants": {
-    "": {
-      "model": "luminancy:block/artisans_bench"
+    "facing=south,upper=false": {
+      "model": "luminancy:block/artisans_bench",
+      "y": 0
+    },
+    "facing=west,upper=false": {
+      "model": "luminancy:block/artisans_bench",
+      "y": 90
+    },
+    "facing=north,upper=false": {
+      "model": "luminancy:block/artisans_bench",
+      "y": 180
+    },
+    "facing=east,upper=false": {
+      "model": "luminancy:block/artisans_bench",
+      "y": 270
+    },
+    "facing=south,upper=true": {
+      "model": "luminancy:block/artisans_bench_upper",
+      "y": 0
+    },
+    "facing=west,upper=true": {
+      "model": "luminancy:block/artisans_bench_upper",
+      "y": 90
+    },
+    "facing=north,upper=true": {
+      "model": "luminancy:block/artisans_bench_upper",
+      "y": 180
+    },
+    "facing=east,upper=true": {
+      "model": "luminancy:block/artisans_bench_upper",
+      "y": 270
     }
   }
 }

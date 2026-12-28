@@ -24,7 +24,7 @@ public final class MagicClient {
       e.enqueueWork(()->MenuScreens.register(Magic.MENU.get(),StationScreen::new));
     }
     @SubscribeEvent public static void stationRenderers(EntityRenderersEvent.RegisterRenderers e){
-      e.registerBlockEntityRenderer(Magic.ENTITY.get(),ctx->new OrreryRenderer());
+      e.registerBlockEntityRenderer(Magic.ENTITY.get(),ctx->new StationRenderer());
     }
   }
   @SubscribeEvent public static void guildKey(TickEvent.ClientTickEvent e){

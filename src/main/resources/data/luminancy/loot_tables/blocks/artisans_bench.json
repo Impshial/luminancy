@@ -30,6 +30,13 @@
       "conditions": [
         {
           "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "luminancy:artisans_bench",
+          "properties": {
+            "upper": "false"
+          }
         }
       ]
     }

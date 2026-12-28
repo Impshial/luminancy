@@ -29,7 +29,15 @@ public final class ArtisanBench extends BlockEntity implements MenuProvider {
   private LazyOptional<IFluidHandler> port=LazyOptional.of(()->tank);
   public ArtisanBench(BlockPos p,BlockState s){super(Industry.BENCH.get(),p,s);}
   @Override public <T> LazyOptional<T> getCapability(Capability<T> cap,Direction side){
-    return cap==ForgeCapabilities.FLUID_HANDLER?port.cast():super.getCapability(cap,side);
+    if(cap!=ForgeCapabilities.FLUID_HANDLER)return super.getCapability(cap,side);
+    if(getBlockState().getValue(WorkshopBlock.TOP))
+      return level!=null && level.getBlockEntity(worldPosition.below()) instanceof ArtisanBench base
+          && !base.getBlockState().getValue(WorkshopBlock.TOP)?base.getCapability(cap,side):LazyOptional.empty();
+    return port.cast();
+  }
+  @Override public void onLoad(){
+    super.onLoad();
+    WorkshopBlock.checkClearance(level,worldPosition,getBlockState());
   }
   @Override public void invalidateCaps(){super.invalidateCaps();port.invalidate();}
   @Override public void reviveCaps(){super.reviveCaps();port=LazyOptional.of(()->tank);}

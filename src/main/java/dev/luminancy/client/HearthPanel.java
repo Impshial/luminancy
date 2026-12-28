@@ -11,28 +11,42 @@ public final class HearthPanel {
   public static final int FLUID=10, SPECTRA=78, ARROW_X=103, ARROW_Y=52, ARROW_W=35, ARROW_H=14;
 
   public static void gauge(GuiGraphics g,int x,int amount,int capacity,Optics.Color type){
+    gauge(g,x,25,54,amount,capacity,type);
+  }
+
+  /** The frame is 18 pixels wide, with one 16-pixel fluid tile inside. */
+  public static void gauge(GuiGraphics g,int x,int y,int height,int amount,int capacity,Optics.Color type){
     var minecraft=Minecraft.getInstance();
-    Walnut.inset(g,x,25,18,54);
-    int height=(int)Math.ceil(52.0*amount/capacity);
-    if(height>0){
-      if(type==null){
-        var sprite=minecraft.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(
-            IClientFluidTypeExtensions.of(Luminall.SOURCE.get()).getStillTexture());
-        int c=Luminall.COLOR;
-        g.setColor((c>>16&255)/255f,(c>>8&255)/255f,(c&255)/255f,1);
-        for(int i=0;i<height;i+=16){
-          int h=Math.min(16,height-i);g.blit(x+1,78-i-h,0,16,h,sprite);
+    Walnut.inset(g,x,y,18,height);
+    int inner=height-2;
+    int filled=(int)Math.ceil(inner*Math.min(1,Math.max(0,amount/(double)capacity)));
+    if(filled>0){
+      int c=type==null?Luminall.COLOR:type.rgb;
+      g.setColor((c>>16&255)/255f,(c>>8&255)/255f,(c&255)/255f,1);
+      try{
+        if(type==null){
+          var sprite=minecraft.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(
+              IClientFluidTypeExtensions.of(Luminall.SOURCE.get()).getStillTexture());
+          // Use a 16px virtual tile even with resource packs. Crop the last row instead of stretching it.
+          int aw=Math.round(16/(sprite.getU1()-sprite.getU0()));
+          int ah=Math.round(16/(sprite.getV1()-sprite.getV0()));
+          for(int i=0;i<filled;i+=16){
+            int h=Math.min(16,filled-i);
+            g.blit(InventoryMenu.BLOCK_ATLAS,x+1,y+height-1-i-h,0,sprite.getU0()*aw,sprite.getV0()*ah+16-h,16,h,aw,ah);
+          }
+        }else{
+          int frame=SpectraReservoirRenderer.frame(minecraft.level.getGameTime(),0);
+          for(int i=0;i<filled;i+=16){
+            int h=Math.min(16,filled-i);
+            g.blit(SpectraReservoirRenderer.TEXTURE,x+1,y+height-1-i-h,0,frame*16,16,h,16,16*SpectraReservoirRenderer.FRAMES);
+          }
         }
-      }else{
-        int c=type.rgb,frame=SpectraReservoirRenderer.frame(minecraft.level.getGameTime(),0);
-        g.setColor((c>>16&255)/255f,(c>>8&255)/255f,(c&255)/255f,1);
-        for(int i=0;i<height;i+=16){
-          int h=Math.min(16,height-i);g.blit(SpectraReservoirRenderer.TEXTURE,x+1,78-i-h,0,frame*16,16,h,16,16*SpectraReservoirRenderer.FRAMES);
-        }
-      }
-      g.setColor(1,1,1,1);
+      }finally{g.setColor(1,1,1,1);}
     }
-    for(int i=1;i<4;i++)g.fill(x+14,26+i*13,x+18,27+i*13,0xff29252d);
+    for(int i=1;i<4;i++){
+      int mark=y+1+inner*i/4;
+      g.fill(x+14,mark,x+18,mark+1,0xff29252d);
+    }
   }
 
   public static void progress(GuiGraphics g, int elapsed, int duration, Optics.Color color) {

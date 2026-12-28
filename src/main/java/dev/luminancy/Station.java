@@ -22,10 +22,11 @@ import net.minecraftforge.registries.ForgeRegistries;
 import static dev.luminancy.Magic.Kind.*;
 
 public final class Station extends BlockEntity implements MenuProvider {
+  public static final int CAPACITY=2000;
   public final Magic.Kind kind;
   public final SimpleContainer inventory;
   public final MiniTanks tanks=new MiniTanks();
-  private final FluidTank fuel=new FluidTank(2000,f->f.getFluid().isSame(Luminall.SOURCE.get())){
+  private final FluidTank fuel=new FluidTank(CAPACITY,f->f.getFluid().isSame(Luminall.SOURCE.get())){
     @Override public FluidStack drain(int n,FluidAction action){return FluidStack.EMPTY;}
     @Override public FluidStack drain(FluidStack f,FluidAction action){return FluidStack.EMPTY;}
     @Override protected void onContentsChanged(){setChanged();}
@@ -34,8 +35,15 @@ public final class Station extends BlockEntity implements MenuProvider {
   private UUID owner;
   private String sample="",work="",status="idle";
   private int ticks,duration,cost,paid;
-  private CompoundTag lastVisual;
-  private boolean hasBook;
+  private int lastMixture;
+  private String lastSample="";
+  private boolean hasBook, running;
+  private ItemStack displayedWand=ItemStack.EMPTY;
+  private long motionStart,rollStart;
+  public boolean running(){return running;}
+  public ItemStack displayedWand(){return displayedWand;}
+  public long motionStart(){return motionStart;}
+  public long rollStart(){return rollStart;}
   public Station(BlockPos pos,BlockState state){
     super(Magic.ENTITY.get(),pos,state);
     kind=((StationBlock)state.getBlock()).kind;
@@ -48,15 +56,19 @@ public final class Station extends BlockEntity implements MenuProvider {
   @Override public <T> LazyOptional<T> getCapability(Capability<T> cap,Direction side){
     if(cap==ForgeCapabilities.FLUID_HANDLER){
       if(getBlockState().getValue(StationBlock.TOP))
-        return level!=null&&level.getBlockEntity(worldPosition.below()) instanceof Station base&&base.kind==ORRERY
+        return level!=null&&level.getBlockEntity(worldPosition.below()) instanceof Station base&&base.kind==kind
             &&!base.getBlockState().getValue(StationBlock.TOP)?base.getCapability(cap,side):LazyOptional.empty();
       return port.cast();
     }
     return super.getCapability(cap,side);
   }
+  @Override public void onLoad(){
+    super.onLoad();
+    WorkshopBlock.checkClearance(level,worldPosition,getBlockState());
+  }
   @Override public void invalidateCaps(){super.invalidateCaps();port.invalidate();}
   @Override public void reviveCaps(){super.reviveCaps();port=LazyOptional.of(()->fuel);}
-  @Override public AABB getRenderBoundingBox(){return new AABB(worldPosition).expandTowards(0,.5,0);}
+  @Override public AABB getRenderBoundingBox(){return new AABB(worldPosition).expandTowards(0,1,0);}
   @Override public Component getDisplayName(){return getBlockState().getBlock().getName();}
   @Override public StationMenu createMenu(int id,Inventory inv,Player player){return new StationMenu(id,inv,this);}
   public boolean hasBook(){return hasBook;}
@@ -169,12 +181,33 @@ public final class Station extends BlockEntity implements MenuProvider {
     cancel();
   }
   void tick(){
-    if(kind!=ORRERY){process();return;}
-    analyze();
-    var visual=getUpdateTag();
-    if(!visual.equals(lastVisual)){
-      lastVisual=visual;level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),2);
+    if(kind==ORRERY)analyze();
+    else process();
+    // Compare only visible state. Idle machines do not build or send inventory tags every tick.
+    boolean active=busy()&&status.equals("running");
+    boolean changed=running!=active;
+    if(changed){
+      running=active;motionStart=level.getGameTime();
+      if(active)rollStart=motionStart;
     }
+    switch(kind){
+      case ALCHEMY_TABLE -> {
+        changed|=lastMixture!=tanks.revision();
+        lastMixture=tanks.revision();
+      }
+      case ORRERY -> {
+        boolean book=inventory.getItem(0).is(Luminancy.LIBRUM.get());
+        changed=hasBook!=book||!lastSample.equals(sample);
+        hasBook=book;lastSample=sample;
+      }
+      case WANDCRAFTING_CRADLE -> {
+        if(!ItemStack.matches(displayedWand,inventory.getItem(0))){
+          displayedWand=inventory.getItem(0).copy();
+          changed=true;
+        }
+      }
+    }
+    if(changed)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),2);
   }
   CompoundTag view(ServerPlayer p,StationMenu menu){
     var tag=new CompoundTag();tag.putInt("Menu",menu.containerId);tag.putInt("Fuel",amount());
@@ -200,7 +233,21 @@ public final class Station extends BlockEntity implements MenuProvider {
     return tag;
   }
   @Override public CompoundTag getUpdateTag(){
-    var n=new CompoundTag();n.putBoolean("Book",!inventory.isEmpty());n.putString("Sample",sample);n.putInt("Amount",amount());return n;
+    var n=new CompoundTag();
+    n.putBoolean("Visual",true);
+    if(kind==ORRERY){
+      n.putBoolean("Book",inventory.getItem(0).is(Luminancy.LIBRUM.get()));
+      n.putString("Sample",sample);
+    }else{
+      n.putBoolean("Active",running);
+      if(kind==ALCHEMY_TABLE)tanks.write(n);
+      else{
+        n.putLong("Motion",motionStart);n.putLong("Roll",rollStart);
+        var wand=inventory.getItem(0);
+        if(wand.is(Luminancy.LUMINANCE_WAND.get()))n.put("Wand",wand.save(new CompoundTag()));
+      }
+    }
+    return n;
   }
   @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
   @Override protected void saveAdditional(CompoundTag n){
@@ -212,9 +259,12 @@ public final class Station extends BlockEntity implements MenuProvider {
   }
   @Override public void load(CompoundTag n){
     super.load(n);
-    if(n.contains("Amount")){
+    if(n.getBoolean("Visual")){
       sample=n.getString("Sample");hasBook=n.getBoolean("Book");
-      fuel.setFluid(new FluidStack(Luminall.SOURCE.get(),n.getInt("Amount")));return;
+      running=n.getBoolean("Active");motionStart=n.getLong("Motion");rollStart=n.getLong("Roll");
+      if(kind==ALCHEMY_TABLE)tanks.read(n);
+      if(kind==WANDCRAFTING_CRADLE)displayedWand=ItemStack.of(n.getCompound("Wand"));
+      return;
     }
     for(int i=0;i<inventory.getContainerSize();i++)inventory.setItem(i,ItemStack.of(n.getCompound("Slot"+i)));
     fuel.readFromNBT(n.getCompound("Tank"));tanks.read(n);

@@ -25,6 +25,9 @@ final class EquipmentPickup {
     var level = player.serverLevel();
     if (!level.hasChunkAt(pos) || !player.canReach(pos, 0)) return InteractionResult.FAIL;
     var state = level.getBlockState(pos);
+    if (state.getBlock() instanceof ArtisanBlock && state.getValue(WorkshopBlock.TOP))
+      return level.getBlockState(pos.below())==state.setValue(WorkshopBlock.TOP,false)
+          ?pickUp(player,pos.below(),preferInventory):InteractionResult.FAIL;
     if (!supports(state)) return InteractionResult.PASS;
     if (state.is(Optics.PLATFORM.get()) && level.getBlockState(pos.above()).getBlock() instanceof OpticBlock)
       return pickUp(player, pos.above(), preferInventory);

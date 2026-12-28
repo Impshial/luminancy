@@ -202,10 +202,14 @@ final class StationScreen extends AbstractContainerScreen<StationMenu> {
   @Override protected void renderBg(GuiGraphics g,float pt,int mx,int my){
     g.pose().pushPose();g.pose().translate(leftPos,topPos,0);
     inventory(g,menu,WIDTH,HEIGHT,SPLIT);rule(g,10,17,298);
-    inset(g,12,25,14,98);int n=value("Fuel");
-    g.fill(14,121-94*n/2000,23,121,0xff992be0);g.fill(15,28,17,121,0x50ffffff);
-    line(g,""+n,10,127,21,GOLD);
-    if(isHovering(10,23,20,114,mx,my))tooltip=Component.literal(n+" / 2000 mB Luminall");
+    int n=value("Fuel");
+    HearthPanel.gauge(g,10,n,Station.CAPACITY,null);
+    g.drawCenteredString(font,""+n,19,85,TEXT);
+    g.fill(7,96,31,97,0xffa76839);
+    g.drawCenteredString(font,""+Station.CAPACITY,19,101,TEXT);
+    g.drawCenteredString(font,"mB",19,113,GOLD);
+    if(isHovering(10,25,18,54,mx,my))tooltip=Component.translatable("luminancy.storage.fluid",
+        Luminall.SOURCE.get().getFluidType().getDescription(),n,Station.CAPACITY);
     if(menu.kind==ORRERY)orrery(g,mx-leftPos,my-topPos);
     else{
       tanks(g,mx-leftPos,my-topPos);

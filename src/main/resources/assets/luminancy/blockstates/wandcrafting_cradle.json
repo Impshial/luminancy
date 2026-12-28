@@ -1,19 +1,35 @@
 {
   "variants": {
-    "facing=south": {
+    "facing=south,upper=false": {
       "model": "luminancy:block/wandcrafting_cradle",
       "y": 0
     },
-    "facing=west": {
+    "facing=west,upper=false": {
       "model": "luminancy:block/wandcrafting_cradle",
       "y": 90
     },
-    "facing=north": {
+    "facing=north,upper=false": {
       "model": "luminancy:block/wandcrafting_cradle",
       "y": 180
     },
-    "facing=east": {
+    "facing=east,upper=false": {
       "model": "luminancy:block/wandcrafting_cradle",
+      "y": 270
+    },
+    "facing=south,upper=true": {
+      "model": "luminancy:block/wandcrafting_cradle_upper",
+      "y": 0
+    },
+    "facing=west,upper=true": {
+      "model": "luminancy:block/wandcrafting_cradle_upper",
+      "y": 90
+    },
+    "facing=north,upper=true": {
+      "model": "luminancy:block/wandcrafting_cradle_upper",
+      "y": 180
+    },
+    "facing=east,upper=true": {
+      "model": "luminancy:block/wandcrafting_cradle_upper",
       "y": 270
     }
   }
