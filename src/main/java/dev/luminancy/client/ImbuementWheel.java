@@ -3,7 +3,6 @@ package dev.luminancy.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.luminancy.*;
 import java.util.List;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -12,10 +11,8 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
@@ -23,13 +20,6 @@ import static dev.luminancy.client.WheelLayout.*;
 
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID,value=Dist.CLIENT)
 public final class ImbuementWheel extends Screen {
-  static final KeyMapping OPEN=new KeyMapping("key.luminancy.imbuement_wheel",KeyConflictContext.IN_GAME,
-      InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_V,"key.categories.luminancy");
-  @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
-  public static final class Keys {
-    @SubscribeEvent public static void register(RegisterKeyMappingsEvent event){event.register(OPEN);}
-  }
-
   private static long nextSession;
   private final long session=++nextSession;
   private final int slot;
@@ -42,10 +32,10 @@ public final class ImbuementWheel extends Screen {
   private int disabled;
 
   private ImbuementWheel(int slot,ItemStack held,List<Imbuement> entries){
-    super(Component.translatable(OPEN.getName()));
+    super(Component.translatable(LuminancyKeys.WHEEL.getName()));
     this.slot=slot;
     this.entries=entries;
-    binding=OPEN.getKey();
+    binding=LuminancyKeys.WHEEL.getKey();
     preview=held.copy();
     installed=Imbuement.installedMask(held);
     disabled=Imbuement.disabledMask(held);
@@ -64,7 +54,8 @@ public final class ImbuementWheel extends Screen {
   private static boolean open(InputConstants.Key key){
     var mc=Minecraft.getInstance();
     if(mc.screen!=null || mc.getOverlay()!=null || mc.player==null || mc.level==null || !mc.isWindowActive()
-        || !mc.player.isAlive() || mc.player.isSpectator() || OPEN.isUnbound() || !OPEN.isActiveAndMatches(key))return false;
+        || !mc.player.isAlive() || mc.player.isSpectator() || LuminancyKeys.WHEEL.isUnbound()
+        || !LuminancyKeys.WHEEL.isActiveAndMatches(key))return false;
     var stack=mc.player.getMainHandItem();
     var entries=Imbuement.wheel(stack);
     if(entries.isEmpty())return false;

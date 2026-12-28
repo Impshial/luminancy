@@ -1,11 +1,9 @@
 package dev.luminancy.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.*;
 import dev.luminancy.*;
 import java.util.WeakHashMap;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
@@ -21,11 +19,9 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.*;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.lwjgl.glfw.GLFW;
 
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID, value=Dist.CLIENT)
 public final class OculusView {
@@ -55,8 +51,6 @@ public final class OculusView {
       .mapToObj(Window::at).toArray(Window[]::new);
   private static float previous, lift;
   private static boolean fromHat, keyHeld;
-  private static final KeyMapping TOGGLE = new KeyMapping("key.luminancy.hat_lens", KeyConflictContext.IN_GAME,
-      InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_I, "key.categories.luminancy");
   private static final WeakHashMap<LivingEntity, Hinge> hinges = new WeakHashMap<>();
   private record Hinge(boolean down, float start, float position) {
     float at(float now) {
@@ -92,7 +86,6 @@ public final class OculusView {
       event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(Luminancy.HAT.get(),
           Luminancy.id("oculus_lens"), (stack,level,wearer,seed) -> VestmentItem.hasLens(stack) ? 1 : 0));
     }
-    @SubscribeEvent public static void keys(RegisterKeyMappingsEvent event) { event.register(TOGGLE); }
     @SubscribeEvent public static void register(RegisterGuiOverlaysEvent event) {
       event.registerBelow(VanillaGuiOverlay.HOTBAR.id(), "oculus", OculusView::render);
     }
@@ -120,12 +113,12 @@ public final class OculusView {
     if (event.phase != TickEvent.Phase.END) return;
     var mc = Minecraft.getInstance();
     var player = mc.player;
-    while (TOGGLE.consumeClick()) {
+    while (LuminancyKeys.HAT_LENS.consumeClick()) {
       if (!keyHeld && player != null && mc.screen == null && mc.getOverlay() == null && !using(player)
           && VestmentItem.hasLens(player.getItemBySlot(EquipmentSlot.HEAD))) LuminaNetwork.toggleLens();
       keyHeld = true;
     }
-    if (!TOGGLE.isDown()) keyHeld = false;
+    if (!LuminancyKeys.HAT_LENS.isDown()) keyHeld = false;
     if (player == null || !player.isAlive()) {
       reset();
       return;

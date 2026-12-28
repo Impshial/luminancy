@@ -1,10 +1,25 @@
 package dev.luminancy.client;
 
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.KeyMapping;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+
 public final class WheelChecks {
   private static void check(boolean ok,String reason){
     if(!ok)throw new AssertionError(reason);
   }
   public static void run(){
+    var controls=new HashMap<String,String>();
+    LuminancyKeys.register(new RegisterKeyMappingsEvent(null){
+      @Override public void register(KeyMapping key){
+        check(key.getCategory().equals("key.categories.luminancy"),"incorrect key category");
+        check(controls.put(key.getName(),key.getDefaultKey().getName())==null,"duplicate "+key.getName());
+      }
+    });
+    check(controls.equals(Map.of("key.luminancy.imbuement_wheel","key.keyboard.v",
+        "key.luminancy.librum","key.keyboard.k","key.luminancy.hat_lens","key.keyboard.i")),
+        "incorrect Luminancy key bindings "+controls);
     for(int[] dimensions:new int[][]{{558,314},{320,240},{960,270},{400,600},{1672,941}}){
       var wheel=WheelLayout.fit(dimensions[0],dimensions[1],45);
       double x=wheel.x(),y=wheel.y(),r=wheel.radius();
