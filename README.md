@@ -216,14 +216,16 @@ To build Automatons against this release, first run `.\gradlew.bat build publish
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 
-## Install in Rackworks Tester
+## Install in CurseForge
 
-On Windows, the installer requires Python 3.11 or newer to read Forge's TOML metadata. Run it after the build.
+On Windows, the installer requires Python 3.11 or newer to read Forge's TOML metadata. To deliver a tested build to both Rackworks Tester and Luminancy, supply the SHA-256 recorded during testing.
 
 ```powershell
-.\tools\install_test_instance.ps1
+.\tools\install_release.ps1 -TestedHash $testedHash
 ```
 
-It targets the existing CurseForge instance `%USERPROFILE%\curseforge\minecraft\Instances\Rackworks Tester`. Use `-InstanceDirectory 'C:\path\to\instance'` for another instance with the same Minecraft and Forge versions. The installer waits for the game to exit. It identifies older copies by mod ID, moves them to `.luminancy-backups` inside the instance, and verifies the installed JAR's SHA-256 against the build.
+Both instances must already exist under `%USERPROFILE%\curseforge\minecraft\Instances`. Closed profiles update immediately. A running profile gets a separate background installer that waits for the game to exit and logs its result under `run/`. Each installer backs up older copies to `.luminancy-backups` inside its profile, then checks the installed mod count and SHA-256.
+
+For one profile, run `.\tools\install_test_instance.ps1 -InstanceDirectory 'C:\path\to\instance' -TestedHash $testedHash`. Use the instance root containing the `mods` directory. This command waits for that profile to close.
 
 If the instance includes Automatons, replace older standalone versions with 0.23.4 before launching.

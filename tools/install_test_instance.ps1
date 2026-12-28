@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [string]$InstanceDirectory = (Join-Path $env:USERPROFILE 'curseforge\minecraft\Instances\Rackworks Tester')
+    [string]$InstanceDirectory = (Join-Path $env:USERPROFILE 'curseforge\minecraft\Instances\Rackworks Tester'),
+    [ValidatePattern('^[a-fA-F0-9]{64}$')][string]$TestedHash
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,7 +19,8 @@ if ($profile.gameVersion -ne $settings.minecraft_version -or
 
 $artifact = Join-Path $repo "build\libs\$($settings.mod_id)-$($settings.mod_version).jar"
 if (!(Test-Path -LiteralPath $artifact -PathType Leaf)) { throw "Build the production JAR first: $artifact" }
-$testedHash = (Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash
+$buildHash = (Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash
+if ($TestedHash -and $TestedHash -ne $buildHash) { throw 'JAR differs from the tested build.' }
 $python = Get-Command py.exe, python.exe -ErrorAction SilentlyContinue | Select-Object -First 1
 if (!$python) { throw 'Install Python 3.11 or later to read Forge TOML metadata.' }
 $pythonArgs = @()
@@ -53,16 +55,16 @@ try {
             $pending = New-Item -ItemType Directory -Path (Join-Path $repo "run\pending-install-$([guid]::NewGuid().ToString('N'))")
             $snapshot = Join-Path $pending.FullName (Split-Path -Leaf $artifact)
             Copy-Item -LiteralPath $artifact -Destination $snapshot
-            if ((Get-FileHash -LiteralPath $snapshot -Algorithm SHA256).Hash -ne $testedHash) {
+            if ((Get-FileHash -LiteralPath $snapshot -Algorithm SHA256).Hash -ne $buildHash) {
                 throw 'Queued JAR differs from the tested build.'
             }
             $artifact = $snapshot
-            Write-Host "Waiting for Minecraft to exit $instance. Queued SHA-256: $testedHash"
+            Write-Host "Waiting for Minecraft to exit $instance. Queued SHA-256: $buildHash"
         }
         Start-Sleep -Seconds 3
     }
 
-    if ((Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash -ne $testedHash) {
+    if ((Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash -ne $buildHash) {
         throw 'JAR changed before installation.'
     }
     & $python.Source @pythonArgs (Join-Path $PSScriptRoot 'install_jar.py') $instance $artifact $settings.mod_id $settings.mod_version
