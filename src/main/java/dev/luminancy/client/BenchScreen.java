@@ -36,7 +36,7 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
       var icon = new ItemStack(garment.item());
       var button = addRenderableWidget(new Walnut.Control(leftPos+11, topPos+19+id*22, 21, 21,
           Component.empty(), b -> send(id)) {
-        @Override boolean selected() { return menu.garment() == garment; }
+        @Override boolean selected() { return !menu.upgrading()&&menu.garment() == garment; }
         @Override protected void renderWidget(GuiGraphics g, int x, int y, float tick) {
           super.renderWidget(g,x,y,tick);
           g.renderItem(icon,getX()+2,getY()+2);
@@ -44,6 +44,10 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
       });
       button.setTooltip(Tooltip.create(icon.getHoverName()));
     }
+    var upgrade=addRenderableWidget(new Walnut.Control(leftPos+11,topPos+108,21,21,Component.literal("↑"),b->send(BenchMenu.UPGRADE)){
+      @Override boolean selected(){return menu.upgrading();}
+    });
+    upgrade.setTooltip(Tooltip.create(MagicClient.text("upgrade")));
     craft = addRenderableWidget(new Walnut.Control(leftPos+184, topPos+122, 49, 18,
         Component.translatable("luminancy.bench.craft"), b -> send(BenchMenu.CRAFT)));
     craft.active = menu.ready();
@@ -93,7 +97,7 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
     Walnut.inventory(g,menu,imageWidth,imageHeight,BenchMenu.DIVIDER);
     Walnut.inset(g,37,17,111,123);
     Walnut.rule(g,157,119,124);
-    for(int i=0;i<2;i++) {
+    for(int i=0;!menu.upgrading()&&i<2;i++) {
       var slot=menu.getSlot(i);
       if (!slot.hasItem() && (i==0 || menu.garment().gold) && (menu.garment().gold || !menu.getSlot(1).hasItem())) {
         g.renderFakeItem(new ItemStack(functionItem(i)),slot.x,slot.y);
@@ -110,9 +114,19 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
   @Override protected void renderLabels(GuiGraphics g,int mx,int my) {
     g.drawString(font,title,14,7,Walnut.TEXT);
     g.drawString(font,playerInventoryTitle,66,147,Walnut.TEXT);
+    if(menu.upgrading()){
+      var rank=menu.rank();
+      g.drawString(font,MagicClient.text("piece"),157,17,Walnut.TEXT);
+      if(!menu.getSlot(0).hasItem())return;
+      if(rank==Rank.MASTER){g.drawString(font,MagicClient.text("max"),157,72,Walnut.GOLD);return;}
+      g.drawString(font,rank.label().copy().append(" > ").append(rank.next().label()),157,72,Walnut.GOLD);
+      g.drawString(font,menu.threads()+"x "+Magic.THREAD.get(rank.next()).get().getDescription().getString(),157,87,Walnut.TEXT);
+      g.drawString(font,menu.cores()+"x "+Luminancy.LUMINA_CORE.get().getDescription().getString(),157,101,Walnut.TEXT);
+      return;
+    }
     g.drawString(font,Component.translatable("luminancy.bench.function"),162,18,Walnut.TEXT);
     var garment=menu.garment();
-    for(int i=0;i<2;i++) {
+    for(int i=0;!menu.upgrading()&&i<2;i++) {
       var slot=menu.getSlot(i);
       var item=slot.hasItem()?slot.getItem().getItem():functionItem(i);
       if(garment.gold || i==0)
@@ -127,9 +141,11 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
   }
 
   @Override public void render(GuiGraphics g,int mx,int my,float tick) {
+    craft.setMessage(menu.upgrading()?MagicClient.text("upgrade"):Component.translatable("luminancy.bench.craft"));
     craft.active=menu.ready();
     renderBackground(g);
     super.render(g,mx,my,tick);
+    if(menu.upgrading()){renderTooltip(g,mx,my);return;}
     if(hoveredSlot==null || hoveredSlot.index<2 || hoveredSlot.index>=6) renderTooltip(g,mx,my);
     var garment=menu.garment();
     for(int i=0;i<garment.rows.size();i++) {

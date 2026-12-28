@@ -29,6 +29,8 @@ public final class AthanorJei implements IModPlugin {
       RecipeType.create(Luminancy.MOD_ID, "athanor", AthanorRecipe.class);
   private static final RecipeType<ArtisanRecipe> ARTISAN =
       RecipeType.create(Luminancy.MOD_ID,"artisan",ArtisanRecipe.class);
+  private static final RecipeType<MagicRecipe> UPGRADES=RecipeType.create(Luminancy.MOD_ID,"wand_upgrade",MagicRecipe.class);
+  private List<MagicRecipe> upgrades=List.of();
   private List<ArtisanRecipe> artisan=List.of();
   private List<AthanorRecipe> loaded=List.of();
   private IJeiRuntime runtime;
@@ -40,7 +42,9 @@ public final class AthanorJei implements IModPlugin {
         VanillaTypes.ITEM_STACK,new ItemStack(Industry.ATHANOR.get()));
     var bench=registration.getJeiHelpers().getGuiHelper().createDrawableIngredient(
         VanillaTypes.ITEM_STACK,new ItemStack(Industry.ARTISAN.get()));
-    registration.addRecipeCategories(new Category(icon),new Bench(bench));
+    var cradle=registration.getJeiHelpers().getGuiHelper().createDrawableIngredient(
+        VanillaTypes.ITEM_STACK,new ItemStack(Magic.BLOCKS.get(Magic.Kind.WANDCRAFTING_CRADLE).get()));
+    registration.addRecipeCategories(new Category(icon),new Bench(bench),new Cradle(cradle));
   }
 
   @Override public void registerRecipes(IRecipeRegistration registration) {
@@ -50,6 +54,8 @@ public final class AthanorJei implements IModPlugin {
     registration.addRecipes(TYPE,loaded);
     artisan=level.getRecipeManager().getAllRecipesFor(Industry.ARTISAN_TYPE.get());
     registration.addRecipes(ARTISAN,artisan);
+    upgrades=MagicRecipe.all(level,MagicRecipe.Kind.UPGRADE);
+    registration.addRecipes(UPGRADES,upgrades);
   }
 
   @Override public void onRuntimeAvailable(IJeiRuntime runtime) {
@@ -60,6 +66,7 @@ public final class AthanorJei implements IModPlugin {
   @Override public void onRuntimeUnavailable() {
     MinecraftForge.EVENT_BUS.unregister(this);
     runtime=null;
+    upgrades=List.of();
     artisan=List.of();
     loaded=List.of();
   }
@@ -73,6 +80,11 @@ public final class AthanorJei implements IModPlugin {
       runtime.getRecipeManager().addRecipes(ARTISAN,updated.stream().filter(r->!artisan.contains(r)).toList());
       artisan=updated;
     }
+    var next=event.getRecipeManager().getAllRecipesFor(Magic.TYPE.get()).stream().filter(r->r.kind()==MagicRecipe.Kind.UPGRADE).toList();
+    if(!next.equals(upgrades)){
+      runtime.getRecipeManager().hideRecipes(UPGRADES,upgrades);
+      runtime.getRecipeManager().addRecipes(UPGRADES,next);upgrades=next;
+    }
     if(loaded.equals(recipes)) return;
     var manager=runtime.getRecipeManager();
     manager.hideRecipes(TYPE,loaded.stream().filter(r -> !recipes.contains(r)).toList());
@@ -81,6 +93,7 @@ public final class AthanorJei implements IModPlugin {
   }
 
   @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
+    registration.addRecipeCatalyst(new ItemStack(Magic.BLOCKS.get(Magic.Kind.WANDCRAFTING_CRADLE).get()),UPGRADES);
     registration.addRecipeCatalyst(new ItemStack(Industry.ATHANOR.get()),TYPE);
     registration.addRecipeCatalyst(new ItemStack(Industry.ARTISAN.get()),ARTISAN,RecipeTypes.CRAFTING);
   }
@@ -89,6 +102,38 @@ public final class AthanorJei implements IModPlugin {
     registration.addRecipeClickArea(ArtisanScreen.class,142,44,23,16,ARTISAN,RecipeTypes.CRAFTING);
     registration.addRecipeClickArea(AthanorScreen.class,HearthPanel.ARROW_X,HearthPanel.ARROW_Y,
         HearthPanel.ARROW_W,HearthPanel.ARROW_H,TYPE);
+  }
+
+  private record Cradle(IDrawable icon) implements IRecipeCategory<MagicRecipe>{
+    public RecipeType<MagicRecipe> getRecipeType(){return UPGRADES;}
+    public Component getTitle(){return Magic.BLOCKS.get(Magic.Kind.WANDCRAFTING_CRADLE).get().getName();}
+    public int getWidth(){return 184;}
+    public int getHeight(){return 119;}
+    public IDrawable getIcon(){return icon;}
+    public void setRecipe(IRecipeLayoutBuilder b,MagicRecipe r,IFocusGroup f){
+      var wand=r.rank().apply(new ItemStack(Luminancy.LUMINANCE_WAND.get()));
+      b.addSlot(RecipeIngredientRole.INPUT,12,28).setFluidRenderer(r.fluid(),false,14,62).addFluidStack(Luminall.SOURCE.get(),r.fluid());
+      b.addSlot(RecipeIngredientRole.INPUT,39,37).addItemStack(wand);
+      int i=0;
+      for(var e:r.items().entrySet()){
+        b.addSlot(RecipeIngredientRole.INPUT,74+18*(i%3),28+18*(i/3)).addItemStack(new ItemStack(e.getKey(),e.getValue()));i++;
+      }
+      b.addSlot(RecipeIngredientRole.OUTPUT,149,37).addItemStack(r.output(wand));
+      int x=39;
+      for(var e:r.spectra().entrySet())for(int n=e.getValue();n>0;n-=100){
+        var vial=new ItemStack(SpectraEquipment.VIAL.get());new SpectraContents(e.getKey(),Math.min(100,n)).set(vial);
+        b.addSlot(RecipeIngredientRole.INPUT,x,73).addItemStack(vial);x+=18;
+      }
+    }
+    public void draw(MagicRecipe r,IRecipeSlotsView slots,GuiGraphics g,double x,double y){
+      var font=Minecraft.getInstance().font;
+      Walnut.panel(g,0,0,getWidth(),getHeight());
+      g.drawString(font,r.rank().label().copy().append(" > ").append(r.rank().next().label()),12,11,Walnut.GOLD);
+      Walnut.inset(g,11,27,16,64);Walnut.inset(g,38,36,18,18);Walnut.inset(g,148,36,18,18);
+      for(int i=0;i<6;i++)Walnut.inset(g,73+18*(i%3),27+18*(i/3),18,18);
+      for(int i=0;i<7;i++)Walnut.inset(g,38+18*i,72,18,18);
+      g.drawString(font,r.fluid()+" mB    "+r.ticks()/20f+"s",12,98,Walnut.TEXT);
+    }
   }
 
   private record Bench(IDrawable icon) implements IRecipeCategory<ArtisanRecipe> {

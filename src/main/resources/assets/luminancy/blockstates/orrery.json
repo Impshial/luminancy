@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "luminancy:block/orrery",
+      "y": 0
+    },
+    "facing=west": {
+      "model": "luminancy:block/orrery",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "luminancy:block/orrery",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "luminancy:block/orrery",
+      "y": 270
+    }
+  }
+}

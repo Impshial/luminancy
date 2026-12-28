@@ -3,7 +3,7 @@ package dev.luminancy.client;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
-import dev.luminancy.Imbuement;
+import dev.luminancy.WheelEntry;
 import java.io.IOException;
 import java.util.List;
 import java.util.Random;
@@ -79,7 +79,7 @@ final class WheelFace implements AutoCloseable {
     int red=color>>16&255,green=color>>8&255,blue=color&255;
     return (int)(10+red*red*.00162)<<16 | (int)(6+green*green*.00155)<<8 | (int)(6+blue*blue*.00159);
   }
-  void draw(GuiGraphics g,WheelLayout layout,List<Imbuement> entries,int disabled,int hover){
+  void draw(GuiGraphics g,WheelLayout layout,List<WheelEntry> entries,int disabled,int hover){
     g.flush();
     pose=g.pose().last().pose();
     cx=layout.x();cy=layout.y();r=layout.radius();
@@ -95,7 +95,7 @@ final class WheelFace implements AutoCloseable {
     for(int i=0;i<entries.size();i++){
       var power=entries.get(i);
       boolean on=(disabled&power.bit())==0;
-      int color=power.accent.rgb;
+      int color=power.accent().rgb;
       // Deepen the stain while keeping the actual Spectra hue for text and rim.
       int stain=on?stain(color):0x3c3c3c;
       double start=(i-.5)*slice,end=(i+.5)*slice;
@@ -111,7 +111,7 @@ final class WheelFace implements AutoCloseable {
     arc(r-line,r,0,TAU,copper,0xffba79);
     arc(0,HUB*r+line,0,TAU,0x382820,0x21140f);
     arc(HUB*r-.5*line,HUB*r+.5*line,0,TAU,0xffb170,copper);
-    for(boolean enable:new boolean[]{true,false}){
+    if(!entries.get(0).exclusive())for(boolean enable:new boolean[]{true,false}){
       var b=layout.button(enable);
       boolean hot=hover==(enable?ENABLE:DISABLE);
       double x=b.left(),y=b.top(),w=b.width(),h=b.height();

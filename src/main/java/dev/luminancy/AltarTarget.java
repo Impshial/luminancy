@@ -31,7 +31,7 @@ public final class AltarTarget {
     var to=entity==null?end:entity.getLocation();
     return BlockGetter.traverseBlocks(from,to,level,(world,cell)->{
       var pos=cell.below();
-      if(!world.hasChunkAt(pos) || !world.getBlockState(pos).is(Ritual.ALTAR.get())
+      if(!world.hasChunkAt(pos) || Rank.altar(world.getBlockState(pos))==null
           || !(world.getBlockEntity(pos) instanceof RitualEntity altar) || !Imbuement.valid(altar.stack()))return null;
       var box=bounds(pos);
       return box.contains(from) || box.clip(from,to).isPresent()?altar:null;

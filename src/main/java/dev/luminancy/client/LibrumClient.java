@@ -52,7 +52,7 @@ public final class LibrumClient {
   }
 
   @SubscribeEvent public static void screen(ScreenEvent.Opening event) { clear(); }
-  @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { clear(); }
+  @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { clear(); MagicClient.notes=new net.minecraft.nbt.CompoundTag(); }
   @SubscribeEvent public static void unload(LevelEvent.Unload event) {
     if (event.getLevel().isClientSide()) clear();
   }

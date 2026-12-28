@@ -25,20 +25,20 @@ public final class ImbuementWheel extends Screen {
   private final int slot;
   private final int installed;
   private final ItemStack preview;
-  private final List<Imbuement> entries;
+  private final List<WheelEntry> entries;
   private final InputConstants.Key binding;
   private final WheelFace face=new WheelFace();
   private WheelLayout layout;
   private int disabled;
 
-  private ImbuementWheel(int slot,ItemStack held,List<Imbuement> entries){
+  private ImbuementWheel(int slot,ItemStack held,List<WheelEntry> entries){
     super(Component.translatable(LuminancyKeys.WHEEL.getName()));
     this.slot=slot;
     this.entries=entries;
     binding=LuminancyKeys.WHEEL.getKey();
     preview=held.copy();
-    installed=Imbuement.installedMask(held);
-    disabled=Imbuement.disabledMask(held);
+    installed=WheelEntry.installed(held);
+    disabled=WheelEntry.disabled(held);
   }
   @SubscribeEvent public static void itemName(RenderGuiOverlayEvent.Pre event){
     if(event.getOverlay().id().equals(VanillaGuiOverlay.ITEM_NAME.id()) &&
@@ -57,7 +57,7 @@ public final class ImbuementWheel extends Screen {
         || !mc.player.isAlive() || mc.player.isSpectator() || LuminancyKeys.WHEEL.isUnbound()
         || !LuminancyKeys.WHEEL.isActiveAndMatches(key))return false;
     var stack=mc.player.getMainHandItem();
-    var entries=Imbuement.wheel(stack);
+    var entries=WheelEntry.entries(stack);
     if(entries.isEmpty())return false;
     var screen=new ImbuementWheel(mc.player.getInventory().selected,stack,entries);
     mc.setScreen(screen);
@@ -84,7 +84,7 @@ public final class ImbuementWheel extends Screen {
         || p.getInventory().selected!=slot || minecraft.getOverlay()!=null)return false;
     var held=p.getMainHandItem();
     // Inventory sync may replace the client stack after each accepted change.
-    return held.is(preview.getItem()) && held.getCount()==1 && Imbuement.installedMask(held)==installed;
+    return held.is(preview.getItem()) && held.getCount()==1 && WheelEntry.installed(held)==installed;
   }
   @Override public void tick(){if(!current())onClose();}
   @Override public boolean keyReleased(int key,int scan,int mods){
@@ -100,9 +100,9 @@ public final class ImbuementWheel extends Screen {
     if(!current()){onClose();return true;}
     if(button!=GLFW.GLFW_MOUSE_BUTTON_LEFT)return true;
     int hit=layout.hit(mx,my,entries.size());
-    if(hit==NONE)return true;
-    int desired=hit==ENABLE?0:hit==DISABLE?installed:disabled^entries.get(hit).bit();
-    if(desired!=disabled && Imbuement.setDisabled(preview,desired)){
+    if(hit==NONE||hit<0&&entries.get(0).exclusive())return true;
+    int desired=entries.get(0).exclusive()?((disabled&entries.get(hit).bit())==0?installed:installed^entries.get(hit).bit()):hit==ENABLE?0:hit==DISABLE?installed:disabled^entries.get(hit).bit();
+    if(desired!=disabled && WheelEntry.change(preview,desired)){
       disabled=desired;
       LuminaNetwork.setWheel(session,desired);
     }
@@ -140,14 +140,14 @@ public final class ImbuementWheel extends Screen {
     double pitch=Math.min(12*stateSize,r*.128);
     double top=y-lines.size()*pitch*.5;
     for(int k=0;k<lines.size();k++)centered(g,lines.get(k),x,top+k*pitch,size,0xffffff);
-    centered(g,text(on?"on":"off").getVisualOrderText(),x,top+lines.size()*pitch,stateSize,on?ability.accent.rgb:0xaaaaaa);
+    centered(g,text(ability.exclusive()?(on?"active":"prepared"):on?"on":"off").getVisualOrderText(),x,top+lines.size()*pitch,stateSize,on?ability.accent().rgb:0xaaaaaa);
   }
   private void caption(GuiGraphics g,int index){
     boolean above=layout.captionAbove();
     double gap=layout.x()-layout.radius();
     double max=above?width-28:Math.min(gap-22,layout.radius()*1.28);
     float size=scale(Math.max(.84,layout.radius()/125),Math.max(1,layout.radius()/100));
-    var description=entries.get(index).description(preview);
+    var description=entries.get(index).description();
     var lines=font.split(description,Math.max(1,(int)(max/size)));
     if(above && (lines.size()*10*size+9)>layout.y()-layout.radius()){
       size=(float)Math.min(size,(layout.y()-layout.radius()-9)/(lines.size()*10));
@@ -166,7 +166,7 @@ public final class ImbuementWheel extends Screen {
     int hover=layout.hit(mx,my,entries.size());
     face.draw(g,layout,entries,disabled,hover);
     for(int i=0;i<entries.size();i++)label(g,i);
-    for(boolean enable:new boolean[]{true,false}){
+    if(!entries.get(0).exclusive())for(boolean enable:new boolean[]{true,false}){
       var button=layout.button(enable);
       var line=text(enable?"enable_all":"disable_all").getVisualOrderText();
       float size=scale(layout.radius()/142,Math.min(button.height()/11,(button.width()-5)/font.width(line)));
@@ -177,7 +177,7 @@ public final class ImbuementWheel extends Screen {
     double diameter=Imbuement.family(preview)==Imbuement.Family.PICKAXE?.47:.43;
     double side=Math.round(layout.radius()*diameter*gui/16)*16/gui;
     g.pose().pushPose();
-    g.pose().translate(Math.round((layout.x()-side/2)*gui)/gui,Math.round((layout.y()-.16*layout.radius()-side/2)*gui)/gui,0);
+    g.pose().translate(Math.round((layout.x()-side/2)*gui)/gui,Math.round((layout.y()-(entries.get(0).exclusive()?0:.16)*layout.radius()-side/2)*gui)/gui,0);
     g.pose().scale((float)(side/16),(float)(side/16),1);
     g.renderItem(minecraft.player,preview,0,0,0);
     g.pose().popPose();

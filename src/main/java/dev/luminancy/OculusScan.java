@@ -22,13 +22,14 @@ public final class OculusScan {
   // Deployment belongs to this wearing session, never to an item in storage.
   private static final Map<ServerPlayer, ItemStack> deployed = new WeakHashMap<>();
   // A negative mask means scanning. Zero is a completed discovery with no Spectra.
-  public record View(boolean raised, BlockPos target, long started, int mask) {
+  public record View(boolean raised, BlockPos target, long started, int mask, int[] amounts) {
+    public View(boolean r,BlockPos p,long t,int m){this(r,p,t,m,new int[0]);}
     public void write(FriendlyByteBuf b) {
       b.writeBoolean(raised);
-      if (raised) { b.writeNullable(target, FriendlyByteBuf::writeBlockPos); b.writeLong(started); b.writeInt(mask); }
+      if (raised) { b.writeNullable(target, FriendlyByteBuf::writeBlockPos); b.writeLong(started); b.writeInt(mask); b.writeVarIntArray(amounts); }
     }
     public static View read(FriendlyByteBuf b) {
-      return b.readBoolean() ? new View(true,b.readNullable(FriendlyByteBuf::readBlockPos),b.readLong(),b.readInt()) : LOWERED;
+      return b.readBoolean() ? new View(true,b.readNullable(FriendlyByteBuf::readBlockPos),b.readLong(),b.readInt(),b.readVarIntArray(8)) : LOWERED;
     }
   }
   private static final View LOWERED = new View(false,null,0,-1);
@@ -64,7 +65,16 @@ public final class OculusScan {
     active.put(player, scan);
     scan.sync(player);
   }
-  private void sync(ServerPlayer player) { LuminaNetwork.oculus(player, new View(true,pos,started,mask)); }
+  private void sync(ServerPlayer player) {
+    var row=LibrumCatalog.row(Librum.records(player),material);
+    var amounts=new int[8];
+    row.verified().forEach((c,n)->amounts[c.ordinal()]=n);
+    LuminaNetwork.oculus(player,new View(true,pos,started,mask,amounts));
+  }
+  static void changed(ServerPlayer player){
+    var scan=active.get(player);
+    if(scan!=null){scan.mask=Librum.recall(player,scan.material);scan.sync(player);}
+  }
 
   private boolean focused(ServerPlayer player, BlockHitResult hit) {
     if (player.serverLevel() != level) return false;

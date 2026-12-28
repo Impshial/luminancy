@@ -1,0 +1,16 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "apprentice",
+  "items": {
+    "minecraft:kelp": 4,
+    "minecraft:lapis_lazuli": 2
+  },
+  "spectra": {
+    "blue": 80
+  },
+  "luminall": 200,
+  "ticks": 100,
+  "spell": "rain",
+  "lumina": 20
+}

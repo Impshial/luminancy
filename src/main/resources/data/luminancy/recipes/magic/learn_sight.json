@@ -1,0 +1,16 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "novice",
+  "items": {
+    "minecraft:glow_ink_sac": 1,
+    "minecraft:carrot": 1
+  },
+  "spectra": {
+    "yellow": 35
+  },
+  "luminall": 100,
+  "ticks": 60,
+  "spell": "sight",
+  "lumina": 6
+}

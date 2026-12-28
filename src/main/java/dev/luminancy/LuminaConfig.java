@@ -7,6 +7,7 @@ public final class LuminaConfig {
   public static final float INFUSION_VOLUME = .60f;
   public static final int RUNE_LIFETIME = 10, RUNE_LIMIT = 2;
   public static final ForgeConfigSpec SPEC;
+  public static final ForgeConfigSpec.IntValue ANALYSIS_BASE, ANALYSIS_PER_SU, ANALYSIS_DIVISOR, GARMENT_PERCENT;
   public static final ForgeConfigSpec.IntValue PLANT_RESERVE, CROP_RESERVE, INFUSE_INTERVAL, INFUSE_RANGE;
   public static final ForgeConfigSpec.IntValue RESONATOR_CAPACITY, PREVIEW_RANGE, SPECTRA_CAPACITY, RESERVOIR_SU, VIAL_SU;
   public static final ForgeConfigSpec.IntValue COLLECTOR_HEIGHT,
@@ -80,6 +81,12 @@ public final class LuminaConfig {
     VIAL_SU = b.defineInRange("transferenceVialCapacitySu",100,1,1000000000);
     RESONATOR_CAPACITY = b.defineInRange("resonatorCapacityMb", 4000, 1000, 1000000);
     PREVIEW_RANGE = b.defineInRange("alignmentRange", 48, 1, 128);
+    b.pop();
+    b.push("progression");
+    ANALYSIS_BASE=b.defineInRange("analysisBaseTicks",6,1,1200);
+    ANALYSIS_PER_SU=b.defineInRange("analysisTicksPerSU",4,1,200);
+    ANALYSIS_DIVISOR=b.defineInRange("analysisFuelRootDivisor",2,1,100);
+    GARMENT_PERCENT=b.defineInRange("garmentBonusPercentPerRank",5,0,20);
     b.pop();
     SPEC = b.build();
   }

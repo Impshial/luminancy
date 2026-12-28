@@ -1,0 +1,17 @@
+{
+  "type": "luminancy:magic",
+  "kind": "alchemy",
+  "rank": "adept",
+  "items": {
+    "minecraft:quartz": 4,
+    "minecraft:ender_pearl": 1,
+    "minecraft:blaze_powder": 2
+  },
+  "spectra": {
+    "cyan": 120,
+    "violet": 80
+  },
+  "luminall": 300,
+  "ticks": 180,
+  "output": "luminancy:star_salt"
+}

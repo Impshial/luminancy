@@ -183,7 +183,7 @@ public final class OculusView {
       int mask = scan == null ? -1 : scan.mask();
       spectra(g, side, mask, mc.level.getGameTime());
       for (var window:WINDOWS)
-        if (window.lit(mask)) label(g, window.color, side*window.x, window.y, width/(2*scale));
+        if (window.lit(mask)) label(g, window.color, side*window.x, window.y, width/(2*scale),scan.amounts());
       if (scan != null) subjectName(g, mc, scan);
       if (scan != null && mask < 0) {
         float progress = (mc.level.getGameTime()-scan.started()+partialTick)/OculusScan.DURATION;
@@ -279,8 +279,9 @@ public final class OculusView {
         .uv(.5f+.499f*dx,(frame+.5f+.499f*dy)/SpectraReservoirRenderer.FRAMES).endVertex();
   }
 
-  private static void label(GuiGraphics g, Optics.Color color, int x, int y, float halfWidth) {
-    var name = color.spectrumName();
+  private static void label(GuiGraphics g, Optics.Color color, int x, int y, float halfWidth,int[] amounts) {
+    var name = color.spectrumName().copy();
+    if(amounts.length>color.ordinal() && amounts[color.ordinal()]>0)name.append(" "+amounts[color.ordinal()]+" SU");
     float width = Minecraft.getInstance().font.width(name);
     float outerY = y*1.14f;
     float start = (float)Math.sqrt(84*84-outerY*outerY);

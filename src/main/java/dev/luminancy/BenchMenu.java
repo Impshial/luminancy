@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** A personal crafting session, like a vanilla crafting table. Neither half stores inventory. */
 public final class BenchMenu extends AbstractContainerMenu {
-  public static final int OUTPUT = 6, CRAFT = 4;
+  public static final int OUTPUT = 6, CRAFT = 4, UPGRADE = 5;
   public static final int WIDTH = 294, HEIGHT = 238, DIVIDER = 144;
   private final SimpleContainer work = new SimpleContainer(7);
   private final DataSlot selection = DataSlot.standalone();
@@ -23,8 +23,14 @@ public final class BenchMenu extends AbstractContainerMenu {
     for (int i = 0; i < OUTPUT; i++) {
       final int index = i;
       addSlot(new Slot(work, i, i < 2 ? 178 + i * 28 : 262, i < 2 ? 30 : 48 + 18 * (i - 2)) {
-        @Override public boolean isActive() { return index < 2 + garment().rows.size(); }
+        @Override public boolean isActive() { return upgrading()?index<3:index < 2 + garment().rows.size(); }
         @Override public boolean mayPlace(ItemStack stack) {
+          if(upgrading())return switch(index){
+            case 0->stack.getItem() instanceof VestmentItem;
+            case 1->Magic.THREAD.values().stream().anyMatch(t->stack.is(t.get()));
+            case 2->stack.is(Luminancy.LUMINA_CORE.get());
+            default->false;
+          };
           return isActive() && (index < 2 ? garment().accepts(stack) : Fabric.infusedColor(stack) != null);
         }
       });
@@ -37,15 +43,30 @@ public final class BenchMenu extends AbstractContainerMenu {
     for (int i = 0; i < 9; i++) addSlot(new Slot(inv, i, 67 + i * 18, 215));
   }
 
-  public Garment garment() { return Garment.values()[selection.get()]; }
-  public ItemStack preview() { return garment().preview(work); }
-  public boolean ready() { return work.getItem(OUTPUT).isEmpty() && garment().payment(work) != null; }
+  public boolean upgrading(){return selection.get()==UPGRADE;}
+  public Garment garment(){
+    if(!upgrading())return Garment.values()[selection.get()];
+    for(var g:Garment.values())if(work.getItem(0).is(g.item()))return g;
+    return Garment.HAT;
+  }
+  public int threads(){return switch(garment()){case HAT->3;case ROBES->5;default->2;};}
+  public int cores(){return garment()==Garment.ROBES?2:1;}
+  public Rank rank(){return Rank.of(work.getItem(0));}
+  private int[] payment(){
+    if(!upgrading())return garment().payment(work);
+    return rank()!=Rank.MASTER&&work.getItem(0).is(garment().item())&&work.getItem(0).getCount()==1
+        &&work.getItem(1).is(Magic.THREAD.get(rank().next()).get())&&work.getItem(1).getCount()>=threads()
+        &&work.getItem(2).is(Luminancy.LUMINA_CORE.get())&&work.getItem(2).getCount()>=cores()
+        ?new int[]{1,threads(),cores()}:null;
+  }
+  public ItemStack preview() { return upgrading()?rank().next().apply(work.getItem(0)):garment().preview(work); }
+  public boolean ready() { return work.getItem(OUTPUT).isEmpty() && payment() != null; }
 
   @Override public boolean stillValid(Player p) { return VestmentsBench.inReach(p, left); }
 
   @Override public boolean clickMenuButton(Player p, int button) {
     if (p.level().isClientSide || p.isSpectator() || !stillValid(p)) return false;
-    if (button >= 0 && button < Garment.values().length) {
+    if (button==UPGRADE || button >= 0 && button < Garment.values().length) {
       if (selection.get() == button) return false;
       // Return inputs before remapping any rows. Paid output remains available.
       for (int i = 0; i < OUTPUT; i++) {
@@ -54,7 +75,7 @@ public final class BenchMenu extends AbstractContainerMenu {
       }
       selection.set(button);
     } else if (button == CRAFT && work.getItem(OUTPUT).isEmpty()) {
-      int[] costs = garment().payment(work);
+      int[] costs = payment();
       if (costs == null) return false;
       var result = preview();
       for (int i = 0; i < costs.length; i++)
@@ -78,6 +99,8 @@ public final class BenchMenu extends AbstractContainerMenu {
     var original = source.copy();
     if (index <= OUTPUT) {
       if (!moveItemStackTo(source, OUTPUT + 1, slots.size(), true)) return ItemStack.EMPTY;
+    } else if(upgrading()){
+      if(!moveItemStackTo(source,0,3,false))return ItemStack.EMPTY;
     } else {
       boolean cloth = Fabric.infusedColor(source) != null;
       if (!cloth && !garment().accepts(source)) return ItemStack.EMPTY;

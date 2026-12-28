@@ -20,19 +20,21 @@ public final class SpectraReservoirBlockEntity extends BlockEntity {
     contents.set(item);
     return item;
   }
+  private boolean initialized;
+  public boolean initialized(){return initialized;}
   private SpectraContents contents=SpectraContents.EMPTY;
   public SpectraReservoirBlockEntity(BlockPos p,BlockState s){super(SpectraEquipment.STORAGE.get(),p,s);}
   public SpectraContents contents(){return contents;}
   public boolean mounted(){return getBlockState().getValue(SpectraReservoirBlock.MOUNTED);}
   boolean locked(){return mounted() && level instanceof net.minecraft.server.level.ServerLevel server
       && RitualAreas.get(server).locked(worldPosition.below(),server.getGameTime());}
-  void settle(SpectraContents value){contents=value;setChanged();}
+  void settle(SpectraContents value){initialized=true;contents=value;setChanged();}
   void sync(){if(level!=null&&!level.isClientSide)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),2);}
   public void set(SpectraContents value){settle(value);sync();}
   @Override public net.minecraft.world.phys.AABB getRenderBoundingBox(){
     return new net.minecraft.world.phys.AABB(worldPosition).expandTowards(0,mounted()?.5:0,0);
   }
-  @Override public void load(CompoundTag n){super.load(n);contents=SpectraContents.read(n);itemData=n.getCompound("VesselItem").copy();}
+  @Override public void load(CompoundTag n){super.load(n);initialized=true;contents=SpectraContents.read(n);itemData=n.getCompound("VesselItem").copy();}
   @Override protected void saveAdditional(CompoundTag n){super.saveAdditional(n);contents.write(n);if(!itemData.isEmpty())n.put("VesselItem",itemData.copy());}
   @Override public void onLoad(){super.onLoad();
     if(level!=null&&level.isClientSide)net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,

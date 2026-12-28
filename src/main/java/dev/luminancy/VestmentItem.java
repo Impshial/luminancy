@@ -81,6 +81,9 @@ public final class VestmentItem extends ArmorItem {
     return InteractionResultHolder.sidedSuccess(hat, level.isClientSide);
   }
 
+  @Override public Component getName(ItemStack stack){
+    return Component.translatable(getDescriptionId()+"."+Rank.of(stack).id());
+  }
   @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
     lines.add(Component.translatable("luminancy.vestments").withStyle(ChatFormatting.DARK_GREEN));
     if (getType() != Type.HELMET) return;

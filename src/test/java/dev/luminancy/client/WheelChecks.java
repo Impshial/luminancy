@@ -17,7 +17,7 @@ public final class WheelChecks {
         check(controls.put(key.getName(),key.getDefaultKey().getName())==null,"duplicate "+key.getName());
       }
     });
-    check(controls.equals(Map.of("key.luminancy.imbuement_wheel","key.keyboard.v",
+    check(controls.equals(Map.of("key.luminancy.guild","key.keyboard.g","key.luminancy.imbuement_wheel","key.keyboard.v",
         "key.luminancy.librum","key.keyboard.k","key.luminancy.hat_lens","key.keyboard.i")),
         "incorrect Luminancy key bindings "+controls);
     for(int[] dimensions:new int[][]{{558,314},{320,240},{960,270},{400,600},{1672,941}}){

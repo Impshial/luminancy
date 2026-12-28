@@ -2,7 +2,7 @@ package dev.luminancy.client;
 
 import dev.luminancy.LibrumCatalog;
 import dev.luminancy.LuminaNetwork;
-import dev.luminancy.Luminancy;
+import dev.luminancy.*;
 import dev.luminancy.Optics;
 import dev.luminancy.client.LibrumLayout.Rect;
 import java.util.List;
@@ -27,14 +27,17 @@ final class LibrumScreen extends Screen {
   private final UUID lecternOpening;
   private boolean takeBook;
   private List<Material> materials;
-  private List<ResearchPreview.Entry> examples = ResearchPreview.ITEMS;
-  private ResearchPreview.Entry selectedItem = examples.get(0);
-  private ResearchPreview.Category category = ResearchPreview.Category.ALL;
+  private int section;
+  private record Page(Component title,ItemStack icon,List<Component> lines){}
+  private List<Page> pages=List.of();
+  private Page selectedItem;
+  private static final String[] SECTIONS={"catalog","imbuements","alchemy","spells"};
+  private static final int[] COLORS={0xff375b42,0xff72386a,0xff985529,0xff314b86};
   private Optics.Color color;
   private String selectedKey;
-  private String catalogQuery = "", researchQuery = "";
-  private int spread, researchPage;
-  private boolean descending, research, dropdown;
+  private String catalogQuery = "", detailQuery = "";
+  private int spread, detailPage;
+  private boolean descending, detail;
   private LibrumLayout layout;
   private EditBox search;
   private Component tooltip;
@@ -59,7 +62,7 @@ final class LibrumScreen extends Screen {
   LibrumScreen(List<LibrumCatalog.Discovery> discoveries, UUID lecternOpening) {
     super(Component.translatable("item.luminancy.librum"));
     this.lecternOpening = lecternOpening;
-    catalog = discoveries.stream().map(Material::resolve).toList();
+    catalog = new java.util.ArrayList<>(discoveries.stream().map(Material::resolve).toList());
     updateCatalog();
   }
 
@@ -68,9 +71,8 @@ final class LibrumScreen extends Screen {
     layout = LibrumLayout.fit(width, height, minecraft.getWindow().getHeight());
     if (oldRows > 0) {
       spread = Math.min(spread*oldRows/layout.rows(), lastSpread());
-      researchPage = Math.min(researchPage*oldRows/layout.rows(), lastResearchPage());
+      detailPage = Math.min(detailPage*oldRows/layout.rows(), lastDetailsPage());
     }
-    dropdown = false;
     initSearch();
   }
 
@@ -79,17 +81,17 @@ final class LibrumScreen extends Screen {
     return Math.max(1,Math.round(SEARCH_SCALE*pixels))/pixels;
   }
   private void initSearch() {
-    Rect field = layout.search(research);
+    Rect field = layout.search(detail);
     search = new EditBox(font, 0, 0, (int)((field.w()-37)/searchScale()), 12, label("search"));
     search.setBordered(false);
     search.setMaxLength(100);
     search.setTextColor(0xffffff);
     search.setHint(label("search").copy().withStyle(ChatFormatting.GRAY));
-    search.setValue(research ? researchQuery : catalogQuery);
+    search.setValue(detail ? detailQuery : catalogQuery);
     search.setResponder(value -> {
-      if (research) {
-        researchQuery = value;
-        updateResearch();
+      if (detail) {
+        detailQuery = value;
+        updateDetails();
       } else {
         catalogQuery = value;
         updateCatalog();
@@ -97,23 +99,60 @@ final class LibrumScreen extends Screen {
     });
   }
 
+  void refreshNotes(){if(detail)updateDetails();}
+  void discovered(LibrumCatalog.Discovery row){
+    int page=spread;
+    catalog.removeIf(m->m.discovery.key().equals(row.key()));
+    catalog.add(Material.resolve(row));updateCatalog();spread=Math.min(page,lastSpread());
+  }
   private void updateCatalog() {
     materials = LibrumCatalog.browse(catalog, Material::name, Material::discovery, catalogQuery, color, descending);
     spread = 0;
   }
 
-  private void updateResearch() {
-    examples = ResearchPreview.matching(researchQuery, category);
-    researchPage = 0;
-    if (selectedItem == null || !examples.contains(selectedItem)) selectedItem = examples.isEmpty() ? null : examples.get(0);
+  private void updateDetails(){
+    var choices=new java.util.ArrayList<Page>();
+    if(section==1)for(var ability:Imbuement.LEARNED){
+      var lines=new java.util.ArrayList<Component>();
+      lines.add(Rank.required(ability).label());lines.add(ability.description(ItemStack.EMPTY));
+      lines.add(ability.ingredient().getDescription().copy().append(" > ").append(ability.catalyst().getDescription()));
+      lines.add(label("costs"));
+      for(var cost:ability.costs)lines.add(cost.color().spectrumName().copy().append("  "+cost.units(0)+" / "+cost.units(1)+" / "+cost.units(2)+" SU"));
+      choices.add(new Page(ability.title(),new ItemStack(ability.catalyst()),lines));
+    }
+    if(section==2){
+      var recipes=MagicClient.notes.getCompound("ALCHEMY");
+      for(var id:recipes.getAllKeys()){
+        var n=recipes.getCompound(id);var result=ItemStack.of(n.getCompound("Result"));
+        var lines=new java.util.ArrayList<Component>();
+        lines.add(Rank.valueOf(n.getString("Rank")).label());
+        for(var tag:n.getList("Items",10)){
+          var item=ItemStack.of((net.minecraft.nbt.CompoundTag)tag);
+          lines.add(Component.literal(item.getCount()+"x ").append(item.getHoverName()));
+        }
+        lines.add(Component.literal(n.getInt("Fluid")+" mB Luminall"));
+        for(var c:LibrumCatalog.COLORS)if(n.getInt(c.id())>0)lines.add(c.spectrumName().copy().append(" "+n.getInt(c.id())+" SU"));
+        choices.add(new Page(result.getHoverName(),result,lines));
+      }
+    }
+    if(section==3)for(var r:MagicRecipe.all(minecraft.level,MagicRecipe.Kind.LEARN)){
+      var lines=new java.util.ArrayList<Component>();
+      lines.add(r.rank().label().copy().append("   "+r.lumina()+" Lumina"));
+      lines.add(r.spell().description());lines.add(label("cast",Component.keybind("key.luminancy.imbuement_wheel"),Component.keybind("key.use")));
+      if(MagicClient.notes.getCompound("LEARN").contains(r.id().toString()))lines.add(label("learned"));
+      choices.add(new Page(r.spell().title(),new ItemStack(Luminancy.LUMINANCE_WAND.get()),lines));
+    }
+    var order=java.util.Comparator.comparing((Page entry)->entry.title.getString(),String.CASE_INSENSITIVE_ORDER);
+    pages=choices.stream().filter(p->p.title.getString().toLowerCase(java.util.Locale.ROOT).contains(detailQuery.toLowerCase(java.util.Locale.ROOT)))
+        .sorted(descending?order.reversed():order).toList();
+    detailPage=0;selectedItem=pages.isEmpty()?null:pages.get(0);
   }
 
   private int lastSpread() { return LibrumCatalog.lastPage(materials.size(), 2*layout.rows()); }
-  private int sampleRows() { return researchQuery.isBlank() && category == ResearchPreview.Category.ALL ? 12 : examples.size(); }
-  private int lastResearchPage() { return LibrumCatalog.lastPage(sampleRows(), layout.rows()); }
+  private int lastDetailsPage() { return LibrumCatalog.lastPage(pages.size(), layout.rows()); }
   private boolean canTurn(boolean next) {
-    int current = research ? researchPage : spread;
-    return next ? current < (research ? lastResearchPage() : lastSpread()) : current > 0;
+    int current = detail ? detailPage : spread;
+    return next ? current < (detail ? lastDetailsPage() : lastSpread()) : current > 0;
   }
 
   @Override public boolean isPauseScreen() { return false; }
@@ -128,31 +167,33 @@ final class LibrumScreen extends Screen {
   @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
     renderBackground(g);
     tooltip = null;
-    int mx = (int)(mouseX/layout.scale()), my = (int)(mouseY/layout.scale());
+    int mx = (int)(mouseX/layout.scale()), my = (int)(mouseY/layout.scale()-10);
     g.pose().pushPose();
     g.pose().scale(layout.scale(), layout.scale(), 1);
+    g.pose().translate(0,10,0);
     var art = new LibrumArt(font, g);
     art.book(layout);
     header(g,art,mx,my,partialTick);
-    if (research) drawResearch(g,art,mx,my);
+    if (detail) drawDetails(g,art,mx,my);
     else drawCatalog(g,art,mx,my);
     footer(art,mx,my);
-    if (dropdown) drawDropdown(g,art,mx,my);
     g.pose().popPose();
-    if (!dropdown && tooltip != null) g.renderTooltip(font, tooltip, mouseX, mouseY);
+    if (tooltip != null) g.renderTooltip(font, tooltip, mouseX, mouseY);
   }
 
   private void header(GuiGraphics g, LibrumArt art, int mx, int my, float tick) {
     art.item(book,59,42,44);
-    art.text(title.copy().withStyle(ChatFormatting.BOLD),89,41,layout.tab(false).x()-96,2.8f,INK,false);
-    for (int i=0; i<2; i++) {
-      boolean preview = i==1;
-      Rect tab = layout.tab(preview);
-      int accent = preview == research ? (preview ? 0xff9842de : 0xff24ae42) : NEUTRAL;
-      art.button(tab,accent,tab.contains(mx,my));
-      art.text(label(preview ? "research" : "catalog"),tab.cx(),tab.cy(),tab.w()-15,1.68f,INK,true);
+    art.text(label(SECTIONS[section]).copy().withStyle(ChatFormatting.BOLD),89,41,layout.pageWidth()-58,2.8f,INK,false);
+    for(int i=0;i<4;i++){
+      var ribbon=layout.ribbon(i);
+      int c=COLORS[i];
+      art.fill(ribbon,0xff381c17);
+      g.fill(ribbon.x(),ribbon.y()+2,ribbon.right()-2,ribbon.bottom()-2,c);
+      if(i==section||ribbon.contains(mx,my))g.fill(ribbon.x(),ribbon.y()+2,ribbon.right()-2,ribbon.bottom()-2,0x45ffffbb);
+      g.fill(ribbon.x()+5,ribbon.y()+2,ribbon.x()+8,ribbon.bottom()-2,i==section?GOLD:0x44ffeebb);
+      art.text(label(SECTIONS[i]),ribbon.cx()+4,ribbon.cy(),ribbon.w()-21,1.48f,0xfffff1ce,true);
     }
-    Rect field = layout.search(research);
+    Rect field = layout.search(detail);
     art.fill(field, search.isFocused() ? 0xffd79626 : 0xff8c8072);
     g.fill(field.x()+2,field.y()+2,field.right()-2,field.bottom()-2,0xff211c20);
     g.fillGradient(field.x()+3,field.y()+4,field.right()-3,field.bottom()-3,0xff363434,0xff494749);
@@ -169,23 +210,9 @@ final class LibrumScreen extends Screen {
     g.pose().scale(searchScale(),searchScale(),1);
     search.render(g,0,0,tick);
     g.pose().popPose();
-    Rect filter = layout.filter(research);
+    Rect filter = layout.filter(detail);
     art.button(filter,NEUTRAL,filter.contains(mx,my));
-    Component caption = research ? category.label() : label(descending ? "descending" : "ascending");
-    art.text(caption,filter.cx()-(research ? 6 : 0),filter.cy(),filter.w()-(research ? 28 : 12),1.6f,INK,true);
-    if (research) for(int i=0;i<5;i++) g.fill(filter.right()-18+i,filter.cy()-2+i,filter.right()-8-i,filter.cy()-1+i,0xff241925);
-  }
-
-  private void drawDropdown(GuiGraphics g, LibrumArt art, int mx, int my) {
-    g.pose().pushPose();
-    g.pose().translate(0,0,350);
-    for (var option : ResearchPreview.Category.values()) {
-      Rect r = layout.option(option.ordinal());
-      art.fill(r,0xff49253c);
-      g.fill(r.x()+1,r.y()+1,r.right()-1,r.bottom()-1,r.contains(mx,my) || option == category ? GOLD : 0xfffbedd7);
-      art.text(option.label(),r.cx(),r.cy(),r.w()-10,1.5f,INK,true);
-    }
-    g.pose().popPose();
+    art.text(label(descending?"descending":"ascending"),filter.cx(),filter.cy(),filter.w()-12,1.6f,INK,true);
   }
 
   private void drawCatalog(GuiGraphics g, LibrumArt art, int mx, int my) {
@@ -235,38 +262,31 @@ final class LibrumScreen extends Screen {
     }
   }
 
-  private void drawResearch(GuiGraphics g, LibrumArt art, int mx, int my) {
-    int rows = layout.rows();
-    for (int side=0;side<2;side++) art.fill(new Rect(layout.pageX(side),71,layout.pageWidth(),23),0x88f3cd81);
-    art.text(label("items").copy().withStyle(ChatFormatting.BOLD),layout.pageX(0)+10,82,layout.pageWidth()-16,1.8f,INK,false);
-    for (int i=0; i<rows; i++) {
-      int index = researchPage*rows+i;
-      if (index >= sampleRows()) break;
-      Rect r = layout.row(true,0,i);
-      if (index < examples.size()) {
-        var entry = examples.get(index);
-        if (entry == selectedItem || (!dropdown && r.contains(mx,my))) art.fill(r,GOLD);
-        art.item(entry.icon().getDefaultInstance(),r.x()+30,r.cy(),Math.min(24,r.h()-2));
-        art.text(entry.label(),r.x()+59,r.cy(),r.w()-65,1.65f,INK,false);
-      } else {
-        art.text(Component.literal("??????????"),r.x()+15,r.cy(),r.w()-20,1.78f,0x070707,false);
+  private void drawDetails(GuiGraphics g,LibrumArt art,int mx,int my){
+    if(pages.isEmpty()){
+      art.text(label(section==2&&detailQuery.isBlank()?"no_alchemy":"no_results"),layout.pageX(0)+8,103,layout.pageWidth()-12,1.6f,INK,false);return;
+    }
+    for(int i=0;i<layout.rows();i++){
+      int index=detailPage*layout.rows()+i;if(index>=pages.size())break;
+      var page=pages.get(index);var rect=layout.row(true,0,i);
+      if(selectedItem==page||rect.contains(mx,my))art.fill(rect,GOLD);
+      art.item(page.icon,rect.x()+16,rect.cy(),Math.min(25,rect.h()-1));
+      art.text(page.title,rect.x()+35,rect.cy(),rect.w()-39,1.7f,INK,false);
+      g.fill(rect.x(),rect.bottom()-1,rect.right(),rect.bottom(),RULE);
+    }
+    int x=layout.pageX(1)+9,w=layout.pageWidth()-18;
+    art.text(selectedItem.title.copy().withStyle(ChatFormatting.BOLD),x,83,w,2.1f,INK,false);
+    var rows=new java.util.ArrayList<String>();
+    for(var component:selectedItem.lines){
+      String left=component.getString();
+      while(!left.isBlank()){
+        String part=font.plainSubstrByWidth(left,(int)(w/art.textScale(1.6f)));
+        if(part.length()<left.length()&&part.lastIndexOf(' ')>0)part=part.substring(0,part.lastIndexOf(' '));
+        rows.add(part);left=left.substring(part.length()).stripLeading();
       }
-      g.fill(r.x(),r.bottom()-1,r.right(),r.bottom(),RULE);
     }
-    if (selectedItem == null) {
-      empty(art,false);
-      return;
-    }
-    int center = layout.pageX(1)+layout.pageWidth()/2;
-    var title = selectedItem.label().copy().withStyle(ChatFormatting.BOLD);
-    int size = Math.min(layout.pageWidth()-40,(int)(font.width(title)*1.85f));
-    art.item(selectedItem.icon().getDefaultInstance(),center-size/2-6,82,23);
-    art.text(title,center+15,82,size,1.85f,INK,true);
-    for (int slot=0;slot<5;slot++){
-      var rect=layout.card(slot);
-      art.card(rect,selectedItem,slot);
-      if(slot<selectedItem.readable().size() && rect.contains(mx,my))tooltip=label("order_cost");
-    }
+    int step=Math.min(26,(layout.footerY()-138)/Math.max(1,rows.size()));
+    for(int i=0;i<rows.size();i++)art.text(Component.literal(rows.get(i)),x,114+i*step,w,1.6f,INK,false);
   }
 
   private void empty(LibrumArt art, boolean fresh) {
@@ -276,10 +296,10 @@ final class LibrumScreen extends Screen {
   private void footer(LibrumArt art, int mx, int my) {
     for (int i=0;i<2;i++) {
       boolean next = i==1;
-      Rect arrow = layout.arrow(research,next);
+      Rect arrow = layout.arrow(detail,next);
       art.arrow(arrow,next,canTurn(next),arrow.contains(mx,my));
       if (canTurn(next) && arrow.contains(mx,my)) tooltip = label(next ? "next" : "previous");
-      if (!research) {
+      if (!detail) {
         int x = arrow.cx()+(next ? -24 : 24);
         art.text(Component.literal(Integer.toString(spread*2+1+i)),x,layout.footerY(),26,1.75f,INK,true);
         int center = layout.pageX(i)+layout.pageWidth()/2+(next ? -20 : 20);
@@ -287,7 +307,7 @@ final class LibrumScreen extends Screen {
           art.text(label("legend"),center,layout.footerY(),layout.pageWidth()-86,1.21f,INK,true);
       }
     }
-    if (research) art.text(Component.literal(Integer.toString(researchPage+1)),layout.pageX(0)+layout.pageWidth()/2,
+    if (detail) art.text(Component.literal(Integer.toString(detailPage+1)),layout.pageX(0)+layout.pageWidth()/2,
         layout.footerY(),38,1.85f,INK,true);
     if (lecternOpening != null) {
       Rect take = layout.takeBook();
@@ -302,20 +322,8 @@ final class LibrumScreen extends Screen {
   }
 
   @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
-    double x = mouseX/layout.scale(), y = mouseY/layout.scale();
-    if (dropdown && button==0) {
-      dropdown = false;
-      for (var option : ResearchPreview.Category.values()) {
-        if (layout.option(option.ordinal()).contains(x,y)) {
-          press();
-          category = option;
-          updateResearch();
-          return true;
-        }
-      }
-      if (layout.filter(true).contains(x,y)) { press(); return true; }
-    }
-    Rect field = layout.search(research);
+    double x = mouseX/layout.scale(), y = mouseY/layout.scale()-10;
+    Rect field = layout.search(detail);
     search.setFocused(field.contains(x,y));
     if (search.isFocused()) {
       if (button == 1) search.setValue("");
@@ -329,36 +337,30 @@ final class LibrumScreen extends Screen {
       onClose();
       return true;
     }
-    if (layout.tab(!research).contains(x,y)) {
-      press();
-      research = !research;
-      initSearch();
-      return true;
+    for(int i=0;i<4;i++)if(layout.ribbon(i).contains(x,y)){
+      press();section=i;detail=i>0;detailQuery="";
+      if(detail)updateDetails();else updateCatalog();
+      initSearch();return true;
     }
-    if (layout.filter(research).contains(x,y)) {
-      press();
-      if (research) dropdown = true;
-      else {
-        descending = !descending;
-        updateCatalog();
-      }
-      return true;
+    if(layout.filter(detail).contains(x,y)){
+      press();descending=!descending;
+      if(detail)updateDetails();else updateCatalog();return true;
     }
     for (int i=0;i<2;i++) {
       boolean next = i==1;
-      if (layout.arrow(research,next).contains(x,y) && canTurn(next)) {
+      if (layout.arrow(detail,next).contains(x,y) && canTurn(next)) {
         press();
-        if (research) researchPage += next ? 1 : -1;
+        if (detail) detailPage += next ? 1 : -1;
         else spread += next ? 1 : -1;
         return true;
       }
     }
-    if (research) {
+    if (detail) {
       for (int i=0;i<layout.rows();i++) {
-        int index = researchPage*layout.rows()+i;
-        if (index<examples.size() && layout.row(true,0,i).contains(x,y)) {
+        int index = detailPage*layout.rows()+i;
+        if (index<pages.size() && layout.row(true,0,i).contains(x,y)) {
           press();
-          selectedItem = examples.get(index);
+          selectedItem = pages.get(index);
           return true;
         }
       }

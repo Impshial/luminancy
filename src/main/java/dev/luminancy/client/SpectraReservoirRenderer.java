@@ -15,6 +15,7 @@ public final class SpectraReservoirRenderer implements BlockEntityRenderer<Spect
   static int frame(long ticks,long offset){return (int)((Math.floorMod(ticks,FRAMES*3L)+Math.floorMod(offset,FRAMES*3L))/3%FRAMES);}
   public SpectraReservoirRenderer(BlockEntityRendererProvider.Context c){}
   @Override public void render(SpectraReservoirBlockEntity d,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay){
+    if(d.mounted() && !d.initialized())return;
     var level=d.getLevel();
     var pos=d.getBlockPos();
     var contents=d.contents();

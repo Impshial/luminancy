@@ -1,0 +1,16 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "adept",
+  "items": {
+    "minecraft:slime_ball": 2,
+    "minecraft:phantom_membrane": 1
+  },
+  "spectra": {
+    "violet": 80
+  },
+  "luminall": 300,
+  "ticks": 140,
+  "spell": "float",
+  "lumina": 15
+}

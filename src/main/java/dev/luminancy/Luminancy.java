@@ -122,6 +122,7 @@ public final class Luminancy {
     SpectraEquipment.register(bus);
     Fabric.register();
     VestmentsBench.register();
+    Magic.register(bus);
     Industry.register(bus);
     Afterimage.register(bus);
     ITEMS.register("infused_glowstone", () -> new BlockItem(INFUSED_GLOWSTONE.get(), new Item.Properties()));

@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CGC",
+    "CSC",
+    "PTP"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "S": {
+      "item": "luminancy:platform_socket"
+    },
+    "P": {
+      "item": "minecraft:dark_oak_planks"
+    },
+    "T": {
+      "type": "luminancy:empty_tank"
+    },
+    "G": {
+      "item": "luminancy:lumina_core"
+    }
+  },
+  "result": {
+    "item": "luminancy:wandcrafting_cradle"
+  }
+}

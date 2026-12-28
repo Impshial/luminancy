@@ -10,10 +10,12 @@ import net.minecraft.resources.ResourceLocation;
 public final class LibrumCatalog {
   public static final List<Optics.Color> COLORS = Arrays.stream(Optics.Color.values())
       .filter(color -> color != Optics.Color.WHITE).toList();
-  public record Discovery(String key, int mask) {
+  public record Discovery(String key, int mask, Map<Optics.Color,Integer> verified) {
+    public Discovery(String key,int mask){this(key,mask,Map.of());}
+    public Discovery {verified=Map.copyOf(verified);}
     public boolean has(Optics.Color color) { return (mask & 1 << color.ordinal()) != 0; }
 
-    public String cell(Optics.Color color) { return cell(color, Map.of()); }
+    public String cell(Optics.Color color) { return cell(color, verified); }
 
     // Only callers with an explicitly verified, complete analysis can supply amounts.
     public String cell(Optics.Color color, Map<Optics.Color, Integer> verified) {
@@ -25,6 +27,16 @@ public final class LibrumCatalog {
     }
   }
 
+  static Discovery row(CompoundTag entries,String key){
+    var e=entries.getCompound(key);
+    var values=new EnumMap<Optics.Color,Integer>(Optics.Color.class);
+    if(e.getBoolean("Analyzed"))for(var c:COLORS){
+      int n=e.getCompound("Spectra").getInt(c.id());
+      if(n>0)values.put(c,n);
+    }
+    return new Discovery(key,Librum.recall(entries,key),values);
+  }
+
   static List<Discovery> read(CompoundTag entries) {
     var discoveries = new ArrayList<Discovery>();
     for (String key : entries.getAllKeys()) {
@@ -34,7 +46,7 @@ public final class LibrumCatalog {
       var location = ResourceLocation.tryParse(id);
       if (location == null || location.getPath().isEmpty() || !location.toString().equals(id)) continue;
       int mask = Librum.recall(entries, key);
-      if (mask >= 0) discoveries.add(new Discovery(key, mask));
+      if (mask >= 0) discoveries.add(row(entries,key));
     }
     return discoveries;
   }

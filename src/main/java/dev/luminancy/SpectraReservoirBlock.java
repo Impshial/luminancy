@@ -34,10 +34,11 @@ public final class SpectraReservoirBlock extends BaseEntityBlock {
   }
   @Override public void setPlacedBy(Level level,BlockPos pos,BlockState state,net.minecraft.world.entity.LivingEntity placer,ItemStack item){
     super.setPlacedBy(level,pos,state,placer,item);
-    if(!level.isClientSide && state.getValue(MOUNTED) && level.getBlockEntity(pos) instanceof SpectraReservoirBlockEntity store)
-    {
-      store.remember(item);
-      RitualEntity.mountSound(level,pos.below());
+    // BlockItem plays the placement sound for the placer and the other listeners.
+    // Its custom-tag loader runs only on the server, so seed prediction from the same item.
+    if(state.getValue(MOUNTED) && level.getBlockEntity(pos) instanceof SpectraReservoirBlockEntity store){
+      if(!level.isClientSide)store.remember(item);
+      store.set(SpectraContents.of(item));
     }
   }
   @Override public BlockState updateShape(BlockState state,net.minecraft.core.Direction side,BlockState neighbor,

@@ -162,7 +162,7 @@ public final class RitualAreas extends SavedData {
     for (int i=0;i<Ritual.OFFSETS.size();i++) {
       var p=c.offset(Ritual.OFFSETS.get(i));
       if (!w.hasChunkAt(p)) continue;
-      if (w.getBlockState(p).is(Ritual.required(i))) mask |= 1<<i; else mask &= ~(1<<i);
+      if (i==0?Rank.altar(w.getBlockState(p))!=null:w.getBlockState(p).is(Ritual.required(i))) mask |= 1<<i; else mask &= ~(1<<i);
     }
     // A partially loaded footprint may invalidate a known structure but cannot newly form one.
     if (!allLoaded && !old.formed() && mask==Ritual.COMPLETE && intact) return;
@@ -317,12 +317,21 @@ public final class RitualAreas extends SavedData {
     var area=at(c);
     return area!=null && area.formed() && loaded(w,c);
   }
-  InteractionResult activate(ServerPlayer p,BlockPos c,RitualEntity altar) {
+  static InteractionResult requireRank(ServerPlayer p,Rank rank,String type){
+    p.displayClientMessage(net.minecraft.network.chat.Component.translatable("luminancy.rank."+type,rank.label()),true);
+    return InteractionResult.CONSUME;
+  }
+  InteractionResult activate(ServerPlayer p,BlockPos c,RitualEntity altar,net.minecraft.world.InteractionHand hand) {
     var w=p.serverLevel();
-    if(!p.isAlive() || !p.isHolding(Luminancy.LUMINANCE_WAND.get()) || !mayUse(p,c.above())
+    if(!p.isAlive() || !p.getItemInHand(hand).is(Luminancy.LUMINANCE_WAND.get()) || !mayUse(p,c.above())
         || RitualPlan.mount(w,c,0)!=altar || altar.pylon())return InteractionResult.FAIL;
     if(!formed(w,c))return message(p,"incomplete");
     if(runs.containsKey(c))return message(p,"running");
+    if(altar.selected()!=null){
+      var needed=Rank.required(altar.selected());
+      if(!Rank.altar(altar.getBlockState()).meets(needed))return requireRank(p,needed,"altar");
+      if(!Rank.of(p.getItemInHand(hand)).meets(needed))return requireRank(p,needed,"wand");
+    }
     var quote=RitualPlan.quote(altar,altar.selected(),true);
     if(!quote.ready())return message(p,quote.failure());
     var payment=RitualPayment.reserve(p,c,quote);

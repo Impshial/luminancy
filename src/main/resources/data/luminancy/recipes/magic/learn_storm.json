@@ -1,0 +1,17 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "expert",
+  "items": {
+    "minecraft:lightning_rod": 3,
+    "luminancy:star_salt": 1
+  },
+  "spectra": {
+    "blue": 120,
+    "red": 140
+  },
+  "luminall": 400,
+  "ticks": 180,
+  "spell": "storm",
+  "lumina": 50
+}

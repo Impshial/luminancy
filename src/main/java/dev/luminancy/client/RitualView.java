@@ -220,7 +220,7 @@ public final class RitualView {
     }
   }
   private static boolean builds(ItemStack s) {
-    return s.is(Ritual.ALTAR.get().asItem()) || s.is(Ritual.PYLON.get().asItem())
+    return Ritual.ALTARS.values().stream().anyMatch(a->s.is(a.get().asItem())) || s.is(Ritual.PYLON.get().asItem())
         || s.is(Ritual.FOUNDATION.get().asItem()) || s.is(Luminancy.LUMINANCE_WAND.get());
   }
   @SubscribeEvent public static void render(RenderLevelStageEvent event) {

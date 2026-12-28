@@ -1,0 +1,21 @@
+{
+  "type": "luminancy:artisan",
+  "ingredients": [
+    {
+      "item": "luminancy:prismatic_thread"
+    },
+    {
+      "item": "minecraft:nether_star"
+    },
+    {
+      "item": "luminancy:star_salt"
+    }
+  ],
+  "result": {
+    "item": "luminancy:celestial_thread",
+    "count": 4
+  },
+  "luminall": 500,
+  "spectra": "violet",
+  "units": 80
+}

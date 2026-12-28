@@ -87,7 +87,7 @@ public final class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     var area=RitualView.at(be.getBlockPos().below());
     boolean formed=area!=null && area.formed() && !area.running(be.getLevel().getGameTime());
     select.visible=preview!=null && tabs!=null;
-    select.active=formed && preview!=null && !preview.installed(be.stack()) && preview!=be.selected();
+    select.active=formed && preview!=null && dev.luminancy.Rank.altar(be.getBlockState()).meets(dev.luminancy.Rank.required(preview)) && !preview.installed(be.stack()) && preview!=be.selected();
     renderBackground(g);super.render(g,x,y,partial);
     if(preview!=null){
       if(isHovering(120,30,16,16,x,y))g.renderTooltip(font,be.stack(),x,y);
@@ -139,6 +139,8 @@ public final class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     g.drawString(font,ok?"1/1":"0/1",right-18,catalystY+4,ok?GOOD:BAD);
     boolean installed=preview.installed(be.stack());
     Component status=installed?label("installed"):quote.ready()?label(preview==be.selected()?"start":"ready"):label(quote.failure());
+    if(!installed && !dev.luminancy.Rank.altar(be.getBlockState()).meets(dev.luminancy.Rank.required(preview)))
+      status=Component.translatable("luminancy.rank.altar",dev.luminancy.Rank.required(preview).label());
     g.drawWordWrap(font,status,120,imageHeight-31,w-70,installed||quote.ready()?GOOD:BAD);
   }
 }

@@ -6,7 +6,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.network.FriendlyByteBuf;
 
-/** Ordered chunks of one opening, without player NBT or extraction amounts. */
+/** Ordered chunks of one opening, with verified amounts only. */
 public record LibrumSnapshot(UUID opening, int offset, boolean last, boolean canTake, List<LibrumCatalog.Discovery> rows) {
   private static final int MAX_ROWS = 128;
   private static final int MAX_CHARS = 32767;
@@ -31,7 +31,11 @@ public record LibrumSnapshot(UUID opening, int offset, boolean last, boolean can
   void write(FriendlyByteBuf buffer) {
     buffer.writeUUID(opening).writeVarInt(offset).writeBoolean(last).writeBoolean(canTake);
     buffer.writeVarInt(rows.size());
-    for (var row : rows) buffer.writeUtf(row.key(), MAX_CHARS).writeByte(row.mask());
+    for (var row : rows) {
+      // Bit zero is unused by Spectra (white). Old presence-only entries keep their wire format.
+      buffer.writeUtf(row.key(), MAX_CHARS).writeByte(row.mask() | (row.verified().isEmpty()?0:1));
+      if(!row.verified().isEmpty())for(var color:LibrumCatalog.COLORS)if(row.has(color))buffer.writeVarInt(row.verified().get(color));
+    }
   }
 
   static LibrumSnapshot read(FriendlyByteBuf buffer) {
@@ -42,8 +46,12 @@ public record LibrumSnapshot(UUID opening, int offset, boolean last, boolean can
     int count = buffer.readVarInt();
     if (count < 0 || count > MAX_ROWS || offset < 0) throw new IllegalArgumentException("Invalid Librum batch");
     var rows = new ArrayList<LibrumCatalog.Discovery>(count);
-    for (int i = 0; i < count; i++)
-      rows.add(new LibrumCatalog.Discovery(buffer.readUtf(MAX_CHARS), buffer.readUnsignedByte()));
+    for(int i=0;i<count;i++){
+      var key=buffer.readUtf(MAX_CHARS);int mask=buffer.readUnsignedByte();
+      var map=new java.util.EnumMap<Optics.Color,Integer>(Optics.Color.class);
+      if((mask&1)!=0)for(var c:LibrumCatalog.COLORS)if((mask&(1<<c.ordinal()))!=0)map.put(c,buffer.readVarInt());
+      rows.add(new LibrumCatalog.Discovery(key,mask&254,map));
+    }
     return new LibrumSnapshot(id, offset, last, canTake, rows);
   }
 }

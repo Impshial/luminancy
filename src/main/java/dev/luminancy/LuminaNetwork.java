@@ -17,13 +17,13 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      Luminancy.id("main"), () -> "14", "14"::equals, "14"::equals);
+      Luminancy.id("main"), () -> "15", "15"::equals, "15"::equals);
 
   private record OpenWheel(long id,int slot,int item,int installed){}
   private record SetWheel(long id,int disabled){}
   private record DismissWheel(long id){}
   public static void openWheel(long id,int slot,net.minecraft.world.item.ItemStack held){
-    CHANNEL.sendToServer(new OpenWheel(id,slot,net.minecraft.world.item.Item.getId(held.getItem()),Imbuement.installedMask(held)));
+    CHANNEL.sendToServer(new OpenWheel(id,slot,net.minecraft.world.item.Item.getId(held.getItem()),WheelEntry.installed(held)));
   }
   public static void setWheel(long id,int disabled){CHANNEL.sendToServer(new SetWheel(id,disabled));}
   static void dismissWheel(ServerPlayer p,long id){
@@ -83,10 +83,30 @@ public final class LuminaNetwork {
     UUID id = UUID.randomUUID();
     boolean canTake = LibrumLectern.begin(player, id, lectern);
     var target = PacketDistributor.PLAYER.with(() -> player);
+    Knowledge.get(player.server).notes(player);
     LibrumSnapshot.send(id, canTake, Librum.catalog(player), packet -> CHANNEL.send(target, packet));
   }
 
+  private record GuildRequest(String action,String value){}
+  private record MagicUpdate(String kind,net.minecraft.nbt.CompoundTag data){}
+  public static void guild(String action,String value){CHANNEL.sendToServer(new GuildRequest(action,value));}
+  static void update(ServerPlayer player,String kind,net.minecraft.nbt.CompoundTag data){
+    CHANNEL.send(PacketDistributor.PLAYER.with(()->player),new MagicUpdate(kind,data.copy()));
+  }
   static void init() {
+    CHANNEL.registerMessage(18,GuildRequest.class,(m,b)->{b.writeUtf(m.action,16);b.writeUtf(m.value,48);},
+        b->new GuildRequest(b.readUtf(16),b.readUtf(48)),(m,c)->{
+          var ctx=c.get();var p=ctx.getSender();
+          if(p!=null)ctx.enqueueWork(()->Knowledge.get(p.server).guild(p,m.action,m.value));
+          ctx.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    CHANNEL.registerMessage(19,MagicUpdate.class,(m,b)->{b.writeUtf(m.kind);b.writeNbt(m.data);},
+        b->new MagicUpdate(b.readUtf(),b.readNbt()),(m,c)->{
+          var ctx=c.get();
+          ctx.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->
+              dev.luminancy.client.MagicClient.receive(m.kind,m.data)));
+          ctx.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     CHANNEL.registerMessage(15,OpenWheel.class,
         (m,b)->{b.writeLong(m.id).writeByte(m.slot);b.writeVarInt(m.item).writeVarInt(m.installed);},
         b->new OpenWheel(b.readLong(),b.readUnsignedByte(),b.readVarInt(),b.readVarInt()),(m,c)->{

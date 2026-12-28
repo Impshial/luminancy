@@ -37,6 +37,9 @@ public final class AltarMenu extends AbstractContainerMenu {
     var choice=Imbuement.LEARNED.get(row);
     if(!choice.applies(target))return;
     if(choice.installed(target)){RitualAreas.message(player,"duplicate");return;}
+    if(!Rank.altar(original.getBlockState()).meets(Rank.required(choice))){
+      RitualAreas.requireRank(player,Rank.required(choice),"altar");return;
+    }
     var areas=RitualAreas.get(player.serverLevel());
     if(!areas.formed(player.serverLevel(),pos.below())){RitualAreas.message(player,"incomplete");return;}
     original.select(choice);

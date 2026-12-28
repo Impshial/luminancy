@@ -1,0 +1,17 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "expert",
+  "items": {
+    "minecraft:tnt": 2,
+    "minecraft:obsidian": 1
+  },
+  "spectra": {
+    "red": 170,
+    "orange": 80
+  },
+  "luminall": 400,
+  "ticks": 180,
+  "spell": "shatter",
+  "lumina": 25
+}

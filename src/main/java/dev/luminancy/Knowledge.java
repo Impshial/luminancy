@@ -1,0 +1,218 @@
+package dev.luminancy;
+
+import java.util.*;
+import net.minecraft.nbt.*;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.network.chat.Component;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** Overworld storage lets loaded machines work for offline players in any dimension. */
+@Mod.EventBusSubscriber(modid=Luminancy.MOD_ID)
+public final class Knowledge extends SavedData {
+  private final CompoundTag data;
+  private final Map<UUID,List<String>> pending=new HashMap<>();
+  private final Map<String,Long> claimed=new HashMap<>();
+  private final MinecraftServer server;
+  private long serial;
+  private boolean loading;
+  private Knowledge(MinecraftServer server,CompoundTag data){
+    this.server=server;this.data=data;serial=data.getLong("Serial");
+  }
+  static Knowledge get(MinecraftServer server){
+    return server.overworld().getDataStorage().computeIfAbsent(n->new Knowledge(server,n),
+        ()->new Knowledge(server,new CompoundTag()),"luminancy_knowledge");
+  }
+  @Override public CompoundTag save(CompoundTag tag){
+    data.putLong("Serial",serial);
+    return tag.merge(data);
+  }
+  static CompoundTag section(CompoundTag tag,String key){
+    if(!tag.contains(key,Tag.TAG_COMPOUND))tag.put(key,new CompoundTag());
+    return tag.getCompound(key);
+  }
+  private CompoundTag people(){return section(data,"Players");}
+  private CompoundTag groups(){return section(data,"Guilds");}
+  private CompoundTag person(UUID id){return section(people(),id.toString());}
+  private String group(UUID id){return person(id).getString("Guild");}
+  CompoundTag records(UUID id){return section(person(id),"Scans");}
+  CompoundTag records(ServerPlayer p){
+    var id=p.getUUID();var who=person(id);
+    if(!who.getBoolean("Imported")){
+      who.putBoolean("Imported",true);
+      var legacy=Librum.legacy(p);loading=true;
+      // The old compound has no insertion order. Use a stable fallback for that backlog only.
+      for(var row:LibrumCatalog.read(legacy).stream().sorted(Comparator.comparing(LibrumCatalog.Discovery::key)).toList()){
+        var entry=legacy.getCompound(row.key()).copy();
+        entry.putLong("Order",++serial);
+        add(id,row.key(),entry);
+      }
+      loading=false;setDirty();
+    }
+    return records(id);
+  }
+  @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e){
+    if(e.getEntity() instanceof ServerPlayer p){
+      var k=get(p.server);
+      k.person(p.getUUID()).putString("Name",p.getGameProfile().getName());k.setDirty();
+      k.records(p);
+      if(!k.person(p.getUUID()).getString("Invitation").isEmpty())k.notifyInvite(p);
+    }
+  }
+  Set<UUID> members(UUID id){
+    var group=group(id);
+    if(group.isEmpty())return Set.of(id);
+    var ids=new TreeSet<UUID>();
+    for(String key:people().getAllKeys())if(people().getCompound(key).getString("Guild").equals(group))ids.add(UUID.fromString(key));
+    return ids;
+  }
+  private void changed(UUID id,String key){
+    pending.remove(id);setDirty();
+    var p=server.getPlayerList().getPlayer(id);
+    if(p!=null){
+      OculusScan.changed(p);
+      if(!loading){
+        var entry=LibrumCatalog.row(records(id),key);
+        var tag=new CompoundTag();tag.putString("Key",key);tag.putInt("Mask",entry.mask());
+        entry.verified().forEach((color,n)->tag.putInt(color.id(),n));
+        LuminaNetwork.update(p,"discovery",tag);
+      }
+    }
+  }
+  private void add(UUID id,String key,CompoundTag entry){
+    var scans=records(id);
+    var old=scans.getCompound(key);
+    if(scans.contains(key) && (!entry.getBoolean("Analyzed")||old.getBoolean("Analyzed")))return;
+    var copy=entry.copy();
+    if(old.contains("Order"))copy.putLong("Order",old.getLong("Order"));
+    scans.put(key,copy);
+    if(copy.getBoolean("Analyzed"))section(person(id),"Work").remove(key);
+    changed(id,key);
+  }
+  int discover(ServerPlayer p,String key,Map<Optics.Color,Integer> profile){
+    var scans=records(p);
+    if(!scans.contains(key)){
+      Librum.discover(scans,key,profile);
+      var entry=scans.getCompound(key);
+      entry.putLong("Order",++serial);
+      for(var id:members(p.getUUID())){
+        if(id.equals(p.getUUID()))changed(id,key);else add(id,key,entry);
+      }
+    }
+    return Librum.recall(scans,key);
+  }
+  List<String> queue(UUID id){
+    return pending.computeIfAbsent(id,k->{
+      var scans=records(id);
+      return scans.getAllKeys().stream().filter(s->!scans.getCompound(s).getBoolean("Analyzed"))
+          .sorted(Comparator.comparingLong(s->scans.getCompound(s).getLong("Order"))).toList();
+    });
+  }
+  // One tick per material per guild, independent of loaded machine count. No leases on unloaded chunks.
+  CompoundTag job(UUID id,String key){
+    if(records(id).getCompound(key).getBoolean("Analyzed"))return null;
+    String g=group(id);
+    String claim=(g.isEmpty()?id.toString():g)+"/"+key;
+    long tick=server.overworld().getGameTime();
+    if(Objects.equals(claimed.put(claim,tick),tick))return null;
+    if(claimed.size()>512)claimed.values().removeIf(t->t!=tick);
+    // A guild shares the most advanced paid job. Private jobs stay with their original owner on leave.
+    CompoundTag job=section(section(person(id),"Work"),key);
+    if(!g.isEmpty())for(var other:members(id)){
+      var candidate=section(person(other),"Work").getCompound(key);
+      if(candidate.getInt("Ticks")>job.getInt("Ticks"))job=candidate;
+    }
+    return job;
+  }
+  void release(UUID id,String key){
+    String g=group(id);
+    claimed.remove((g.isEmpty()?id.toString():g)+"/"+key);
+  }
+  void complete(UUID id,String key){
+    var e=records(id).getCompound(key).copy();
+    if(e.isEmpty()||e.getBoolean("Analyzed"))return;
+    e.putBoolean("Analyzed",true);
+    for(var member:members(id)){
+      add(member,key,e);
+      person(member).putString("Last",key);
+    }
+  }
+  String last(UUID id){return person(id).getString("Last");}
+  void learn(UUID id,String kind,String key,CompoundTag recipe){
+    section(section(person(id),"Notes"),kind).put(key,recipe.copy());setDirty();
+    var player=server.getPlayerList().getPlayer(id);if(player!=null)notes(player);
+  }
+  void notes(ServerPlayer p){LuminaNetwork.update(p,"notes",section(person(p.getUUID()),"Notes"));}
+  private void notifyInvite(ServerPlayer p){
+    p.sendSystemMessage(Component.translatable("luminancy.guild.invited",groups().getString(person(p.getUUID()).getString("Invitation")),
+        Component.keybind("key.luminancy.guild")));
+  }
+  void guild(ServerPlayer p,String action,String value){
+    UUID id=p.getUUID();var who=person(id);
+    var g=group(id);String invite=who.getString("Invitation");
+    var notify=new HashSet<>(members(id));
+    switch(action){
+      case "create" -> {
+        var name=value.strip();
+        if(g.isEmpty() && name.matches("[\\p{L}\\p{N} _-]{1,24}") &&
+            groups().getAllKeys().stream().noneMatch(k->groups().getString(k).equalsIgnoreCase(name))){
+          String uid=UUID.randomUUID().toString();groups().putString(uid,name);who.putString("Guild",uid);who.remove("Invitation");
+        }else p.displayClientMessage(Component.translatable("luminancy.guild.invalid"),true);
+      }
+      case "invite" -> {
+        var target=server.getPlayerList().getPlayerByName(value);
+        if(!g.isEmpty() && target!=null && group(target.getUUID()).isEmpty()){
+          var recipient=person(target.getUUID());
+          if(!recipient.contains("Invitation")){
+            recipient.putString("Invitation",g);notifyInvite(target);notify.add(target.getUUID());
+          }else p.displayClientMessage(Component.translatable("luminancy.guild.pending"),true);
+        }else p.displayClientMessage(Component.translatable("luminancy.guild.unavailable"),true);
+      }
+      case "accept" -> {
+        if(g.isEmpty() && groups().contains(invite) && invite.equals(value)){
+          who.remove("Invitation");who.putString("Guild",invite);
+          var all=members(id);notify.addAll(all);
+          var union=new HashMap<String,CompoundTag>();
+          for(var member:all)for(var key:records(member).getAllKeys()){
+            var e=records(member).getCompound(key);
+            union.merge(key,e,(a,b)->a.getBoolean("Analyzed")?a:b);
+          }
+          for(var member:all)union.forEach((key,e)->add(member,key,e));
+        }
+      }
+      case "decline" -> {if(invite.equals(value))who.remove("Invitation");}
+      case "leave" -> {
+        if(!g.isEmpty()){
+          who.remove("Guild");
+          if(notify.size()==1){
+            groups().remove(g);
+            for(String k:people().getAllKeys()){
+              var target=people().getCompound(k);
+              if(g.equals(target.getString("Invitation"))){target.remove("Invitation");notify.add(UUID.fromString(k));}
+            }
+          }
+        }
+      }
+      case "open" -> {sendGuild(p,true);return;}
+      default -> {return;}
+    }
+    setDirty();
+    for(var member:notify){
+      var viewer=server.getPlayerList().getPlayer(member);
+      if(viewer!=null)sendGuild(viewer,false);
+    }
+  }
+  private void sendGuild(ServerPlayer p,boolean open){
+    var id=p.getUUID();String invite=person(id).getString("Invitation");
+    var msg=new CompoundTag();
+    msg.putBoolean("Open",open);msg.putString("Guild",groups().getString(group(id)));
+    msg.putString("Invite",invite);msg.putString("From",groups().getString(invite));
+    var list=new ListTag();
+    if(!group(id).isEmpty())for(var m:members(id))list.add(StringTag.valueOf(person(m).getString("Name")));
+    msg.put("Members",list);
+    LuminaNetwork.update(p,"guild",msg);
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CLC",
+    "CSC",
+    "PTP"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "S": {
+      "item": "luminancy:platform_socket"
+    },
+    "P": {
+      "item": "minecraft:dark_oak_planks"
+    },
+    "T": {
+      "type": "luminancy:empty_tank"
+    },
+    "L": {
+      "item": "luminancy:oculus_lens"
+    }
+  },
+  "result": {
+    "item": "luminancy:orrery"
+  }
+}

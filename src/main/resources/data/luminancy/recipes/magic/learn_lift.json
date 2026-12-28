@@ -1,0 +1,15 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "novice",
+  "items": {
+    "minecraft:feather": 3
+  },
+  "spectra": {
+    "green": 30
+  },
+  "luminall": 100,
+  "ticks": 60,
+  "spell": "lift",
+  "lumina": 8
+}

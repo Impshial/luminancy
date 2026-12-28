@@ -1,0 +1,224 @@
+package dev.luminancy;
+
+import java.util.*;
+import net.minecraft.core.*;
+import net.minecraft.nbt.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.player.*;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.common.capabilities.*;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.templates.FluidTank;
+import net.minecraftforge.registries.ForgeRegistries;
+import static dev.luminancy.Magic.Kind.*;
+
+public final class Station extends BlockEntity implements MenuProvider {
+  public final Magic.Kind kind;
+  public final SimpleContainer inventory;
+  public final MiniTanks tanks=new MiniTanks();
+  private final FluidTank fuel=new FluidTank(2000,f->f.getFluid().isSame(Luminall.SOURCE.get())){
+    @Override public FluidStack drain(int n,FluidAction action){return FluidStack.EMPTY;}
+    @Override public FluidStack drain(FluidStack f,FluidAction action){return FluidStack.EMPTY;}
+    @Override protected void onContentsChanged(){setChanged();}
+  };
+  private LazyOptional<IFluidHandler> port=LazyOptional.of(()->fuel);
+  private UUID owner;
+  private String sample="",work="",status="idle";
+  private int ticks,duration,cost,paid;
+  private CompoundTag lastVisual;
+  private boolean hasBook;
+  public Station(BlockPos pos,BlockState state){
+    super(Magic.ENTITY.get(),pos,state);
+    kind=((StationBlock)state.getBlock()).kind;
+    inventory=new SimpleContainer(kind==ORRERY?1:kind==ALCHEMY_TABLE?9:8);
+    inventory.addListener(c->{
+      if(kind==ORRERY&&c.isEmpty())owner=null;
+      setChanged();
+    });
+  }
+  @Override public <T> LazyOptional<T> getCapability(Capability<T> cap,Direction side){
+    if(cap==ForgeCapabilities.FLUID_HANDLER){
+      if(getBlockState().getValue(StationBlock.TOP))
+        return level!=null&&level.getBlockEntity(worldPosition.below()) instanceof Station base&&base.kind==ORRERY
+            &&!base.getBlockState().getValue(StationBlock.TOP)?base.getCapability(cap,side):LazyOptional.empty();
+      return port.cast();
+    }
+    return super.getCapability(cap,side);
+  }
+  @Override public void invalidateCaps(){super.invalidateCaps();port.invalidate();}
+  @Override public void reviveCaps(){super.reviveCaps();port=LazyOptional.of(()->fuel);}
+  @Override public AABB getRenderBoundingBox(){return new AABB(worldPosition).expandTowards(0,.5,0);}
+  @Override public Component getDisplayName(){return getBlockState().getBlock().getName();}
+  @Override public StationMenu createMenu(int id,Inventory inv,Player player){return new StationMenu(id,inv,this);}
+  public boolean hasBook(){return hasBook;}
+  public String sample(){return sample;}
+  public int amount(){return fuel.getFluidAmount();}
+  public static ItemStack material(String key){
+    int split=key.indexOf('/');
+    if(split<0)return ItemStack.EMPTY;
+    var id=ResourceLocation.tryParse(key.substring(split+1));
+    if(id==null)return ItemStack.EMPTY;
+    var item=ForgeRegistries.ITEMS.getValue(id);
+    return item==null?ItemStack.EMPTY:new ItemStack(item);
+  }
+  private void spend(int n){
+    if(n>0)fuel.setFluid(new FluidStack(Luminall.SOURCE.get(),amount()-n));
+  }
+  void insert(ServerPlayer p){
+    if(kind==ORRERY&&inventory.getItem(0).is(Luminancy.LIBRUM.get())){
+      Knowledge.get(p.server).records(p);owner=p.getUUID();setChanged();
+    }
+  }
+  record Analysis(int ticks,int cost){
+    static Analysis quote(CompoundTag profile){
+      int total=LibrumCatalog.COLORS.stream().mapToInt(c->profile.getInt(c.id())).sum();
+      return new Analysis(LuminaConfig.ANALYSIS_BASE.get()+total*LuminaConfig.ANALYSIS_PER_SU.get(),
+          1+(int)(Math.sqrt(total)/LuminaConfig.ANALYSIS_DIVISOR.get()));
+    }
+    int payment(int next){return (int)(((long)cost*next+ticks-1)/ticks);}
+  }
+  private void analyze(){
+    sample="";status="book";ticks=duration=cost=paid=0;
+    if(owner==null||!inventory.getItem(0).is(Luminancy.LIBRUM.get()))return;
+    var k=Knowledge.get(level.getServer());var queue=k.queue(owner);
+    if(queue.isEmpty()){status="idle";return;}
+    String key=queue.get(0);
+    var job=k.job(owner,key);
+    if(job==null){status="shared";return;}
+    if(!job.contains("Duration")){
+      var a=Analysis.quote(k.records(owner).getCompound(key).getCompound("Spectra"));
+      job.putInt("Duration",a.ticks);job.putInt("Cost",a.cost);k.setDirty();
+    }
+    duration=job.getInt("Duration");cost=job.getInt("Cost");
+    ticks=job.getInt("Ticks");paid=job.getInt("Paid");
+    int due=new Analysis(duration,cost).payment(ticks+1)-paid;
+    if(amount()<due){status="fuel";k.release(owner,key);return;}
+    spend(due);paid+=due;
+    job.putInt("Paid",paid);job.putInt("Ticks",++ticks);k.setDirty();
+    status="running";sample=key;
+    if(ticks>=duration){
+      k.complete(owner,key);sample="";status="idle";ticks=duration=cost=paid=0;
+    }
+  }
+  public boolean busy(){return !work.isEmpty();}
+  private record Price(int fluid,int time,Map<Optics.Color,Integer> spectra,int extra){}
+  private int bonus(Player p,Garment g){
+    var s=p.getItemBySlot(g.slot());
+    return s.is(g.item())?Rank.of(s).ordinal()*LuminaConfig.GARMENT_PERCENT.get():0;
+  }
+  private static int reduced(int n,int pct){return (n*(100-pct)+99)/100;}
+  private Price price(Player p,MagicRecipe recipe){
+    if(kind!=ALCHEMY_TABLE)return new Price(recipe.fluid(),recipe.ticks(),recipe.spectra(),0);
+    var need=new EnumMap<Optics.Color,Integer>(Optics.Color.class);
+    recipe.spectra().forEach((c,n)->need.put(c,reduced(n,bonus(p,Garment.LEGGINGS))));
+    return new Price(reduced(recipe.fluid(),bonus(p,Garment.ROBES)),reduced(recipe.ticks(),bonus(p,Garment.HAT)),need,bonus(p,Garment.BOOTS));
+  }
+  private String check(Player p,MagicRecipe r,Price q){
+    if(!inventory.getItem(r.limit()).isEmpty())return "output";
+    if(kind==ALCHEMY_TABLE){
+      var rank=Rank.outfit(p);
+      if(rank==null||!rank.meets(r.rank()))return "rank";
+    }else{
+      var wand=inventory.getItem(0);
+      if(!wand.is(Luminancy.LUMINANCE_WAND.get())||wand.getCount()!=1)return "wand";
+      var rank=Rank.of(wand);
+      if(r.spell()==null?rank!=r.rank():!rank.meets(r.rank()))return "rank";
+      if(r.spell()!=null&&r.spell().known(wand))return "known";
+    }
+    if(!r.matchesInputs(inventory))return "items";
+    if(amount()<q.fluid)return "fuel";
+    if(!tanks.canPay(q.spectra))return "spectra";
+    return "running";
+  }
+  boolean start(ServerPlayer actor,MagicRecipe r){
+    if(busy()||r==null||kind==ORRERY||(kind==ALCHEMY_TABLE)!=(r.kind()==MagicRecipe.Kind.ALCHEMY))return false;
+    var q=price(actor,r);status=check(actor,r,q);
+    if(!status.equals("running"))return false;
+    owner=actor.getUUID();work=r.id().toString();ticks=0;duration=q.time;cost=q.fluid;setChanged();return true;
+  }
+  void cancel(){work="";owner=null;ticks=duration=cost=0;status="idle";setChanged();}
+  private void process(){
+    if(!busy())return;
+    var actor=level.getServer().getPlayerList().getPlayer(owner);
+    if(actor==null||!actor.isAlive()||actor.isSpectator()){status="offline";return;}
+    var found=level.getRecipeManager().byKey(new ResourceLocation(work)).orElse(null);
+    if(!(found instanceof MagicRecipe r)||(kind==ALCHEMY_TABLE)!=(r.kind()==MagicRecipe.Kind.ALCHEMY)){cancel();return;}
+    var q=price(actor,r);status=check(actor,r,q);
+    if(!status.equals("running"))return;
+    duration=q.time;cost=q.fluid;setChanged();
+    if(++ticks<duration)return;
+    var result=r.output(inventory.getItem(0));
+    if(result.isEmpty()||!tanks.pay(q.spectra)){cancel();return;}
+    spend(q.fluid);r.consume(inventory);
+    if(kind==WANDCRAFTING_CRADLE)inventory.removeItem(0,1);
+    if(level.random.nextInt(100)<q.extra){
+      if(result.getMaxStackSize()>1)result.grow(1);
+      else if(!actor.addItem(result.copy()))actor.drop(result.copy(),false);
+    }
+    inventory.setItem(r.limit(),result);
+    if(r.kind()!=MagicRecipe.Kind.UPGRADE)Knowledge.get(actor.server).learn(owner,r.kind().name(),work,r.note());
+    cancel();
+  }
+  void tick(){
+    if(kind!=ORRERY){process();return;}
+    analyze();
+    var visual=getUpdateTag();
+    if(!visual.equals(lastVisual)){
+      lastVisual=visual;level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),2);
+    }
+  }
+  CompoundTag view(ServerPlayer p,StationMenu menu){
+    var tag=new CompoundTag();tag.putInt("Menu",menu.containerId);tag.putInt("Fuel",amount());
+    if(kind==ORRERY&&owner!=null){
+      var k=Knowledge.get(p.server);
+      if(!owner.equals(p.getUUID())&&!k.members(owner).contains(p.getUUID())){
+        tag.putString("Status","private");return tag;
+      }
+      var queue=k.queue(owner);
+      if(menu.queue!=queue){
+        menu.queue=queue;var packet=new CompoundTag();packet.putInt("Menu",menu.containerId);
+        var list=new ListTag();queue.forEach(s->list.add(StringTag.valueOf(s)));packet.put("Queue",list);
+        LuminaNetwork.update(p,"queue",packet);
+      }
+      if(!queue.isEmpty())tag.putInt("Mask",Librum.recall(k.records(owner),queue.get(0)));
+      String last=k.last(owner);tag.putString("Last",last);
+      if(!last.isEmpty())tag.put("Result",k.records(owner).getCompound(last).getCompound("Spectra").copy());
+    }else if(kind!=ORRERY){
+      tanks.write(tag);tag.putString("Work",work);tag.putBoolean("Owner",p.getUUID().equals(owner));
+    }
+    tag.putString("Status",status);tag.putInt("Ticks",ticks);tag.putInt("Duration",duration);
+    tag.putInt("Cost",cost);tag.putInt("Paid",paid);
+    return tag;
+  }
+  @Override public CompoundTag getUpdateTag(){
+    var n=new CompoundTag();n.putBoolean("Book",!inventory.isEmpty());n.putString("Sample",sample);n.putInt("Amount",amount());return n;
+  }
+  @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
+  @Override protected void saveAdditional(CompoundTag n){
+    super.saveAdditional(n);
+    for(int i=0;i<inventory.getContainerSize();i++)n.put("Slot"+i,inventory.getItem(i).save(new CompoundTag()));
+    n.put("Tank",fuel.writeToNBT(new CompoundTag()));tanks.write(n);
+    if(owner!=null)n.putUUID("Owner",owner);
+    n.putString("Work",work);n.putInt("Progress",ticks);n.putInt("Duration",duration);
+  }
+  @Override public void load(CompoundTag n){
+    super.load(n);
+    if(n.contains("Amount")){
+      sample=n.getString("Sample");hasBook=n.getBoolean("Book");
+      fuel.setFluid(new FluidStack(Luminall.SOURCE.get(),n.getInt("Amount")));return;
+    }
+    for(int i=0;i<inventory.getContainerSize();i++)inventory.setItem(i,ItemStack.of(n.getCompound("Slot"+i)));
+    fuel.readFromNBT(n.getCompound("Tank"));tanks.read(n);
+    owner=n.hasUUID("Owner")?n.getUUID("Owner"):null;
+    work=n.getString("Work");ticks=n.getInt("Progress");duration=n.getInt("Duration");
+  }
+}

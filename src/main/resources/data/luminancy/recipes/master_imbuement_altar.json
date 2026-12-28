@@ -1,0 +1,31 @@
+{
+  "type": "luminancy:artisan",
+  "pattern": [
+    "SGS",
+    "DAD",
+    "SCS"
+  ],
+  "key": {
+    "S": {
+      "item": "luminancy:infused_steel_ingot"
+    },
+    "G": {
+      "item": "luminancy:star_salt"
+    },
+    "D": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "A": {
+      "item": "luminancy:expert_imbuement_altar"
+    },
+    "C": {
+      "item": "luminancy:lumina_core"
+    }
+  },
+  "result": {
+    "item": "luminancy:master_imbuement_altar"
+  },
+  "luminall": 1000,
+  "spectra": "violet",
+  "units": 80
+}

@@ -1,0 +1,31 @@
+{
+  "type": "luminancy:artisan",
+  "pattern": [
+    "SGS",
+    "DAD",
+    "SCS"
+  ],
+  "key": {
+    "S": {
+      "item": "luminancy:infused_steel_ingot"
+    },
+    "G": {
+      "item": "minecraft:emerald"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "A": {
+      "item": "luminancy:apprentice_imbuement_altar"
+    },
+    "C": {
+      "item": "luminancy:lumina_core"
+    }
+  },
+  "result": {
+    "item": "luminancy:adept_imbuement_altar"
+  },
+  "luminall": 750,
+  "spectra": "yellow",
+  "units": 40
+}

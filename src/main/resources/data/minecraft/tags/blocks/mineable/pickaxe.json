@@ -30,6 +30,10 @@
     "luminancy:luminall_pipe",
     "luminancy:spectra_conduit",
     "luminancy:athanor",
-    "luminancy:ritual_cornerstone"
+    "luminancy:ritual_cornerstone",
+    "luminancy:apprentice_imbuement_altar",
+    "luminancy:adept_imbuement_altar",
+    "luminancy:expert_imbuement_altar",
+    "luminancy:master_imbuement_altar"
   ]
 }

@@ -2,6 +2,9 @@
   "replace": false,
   "values": [
     "luminancy:vestments_bench",
-    "luminancy:artisans_bench"
+    "luminancy:artisans_bench",
+    "luminancy:orrery",
+    "luminancy:alchemy_table",
+    "luminancy:wandcrafting_cradle"
   ]
 }

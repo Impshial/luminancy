@@ -1,0 +1,17 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "adept",
+  "items": {
+    "minecraft:lightning_rod": 1,
+    "minecraft:redstone": 5
+  },
+  "spectra": {
+    "orange": 100,
+    "red": 60
+  },
+  "luminall": 300,
+  "ticks": 140,
+  "spell": "bolt",
+  "lumina": 24
+}

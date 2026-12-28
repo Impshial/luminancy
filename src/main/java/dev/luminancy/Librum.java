@@ -20,7 +20,7 @@ final class Librum {
   static void unlock(Player player) { persisted(player, true).putBoolean(CRAFTED, true); }
 
   static java.util.List<LibrumCatalog.Discovery> catalog(Player player) {
-    return LibrumCatalog.read(entries(player, false));
+    return LibrumCatalog.read(records(player));
   }
 
   private static CompoundTag entries(Player player, boolean create) {
@@ -29,8 +29,13 @@ final class Librum {
     return persistent.getCompound(KEY);
   }
 
+  static CompoundTag legacy(Player p){return entries(p,false);}
+  static CompoundTag records(Player p){
+    return p instanceof net.minecraft.server.level.ServerPlayer sp ? Knowledge.get(sp.server).records(sp) : legacy(p);
+  }
+
   static int recall(Player player, String material) {
-    return recall(entries(player, false), material);
+    return recall(records(player), material);
   }
 
   static int recall(CompoundTag records, String material) {
@@ -43,7 +48,9 @@ final class Librum {
   }
 
   static int discover(Player player, String material, java.util.Map<Optics.Color,Integer> profile) {
-    return discover(entries(player, true), material, profile);
+    if(player instanceof net.minecraft.server.level.ServerPlayer sp)
+      return Knowledge.get(sp.server).discover(sp,material,profile);
+    return discover(entries(player,true),material,profile);
   }
 
   static int discover(CompoundTag records, String material, java.util.Map<Optics.Color,Integer> profile) {

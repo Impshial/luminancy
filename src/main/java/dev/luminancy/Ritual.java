@@ -12,11 +12,17 @@ public final class Ritual {
   public static final RegistryObject<RitualBlock> PLATFORM = block("ritual_platform", Part.PLATFORM);
   public static final RegistryObject<RitualBlock> CORNERSTONE = Luminancy.BLOCKS.register("ritual_cornerstone",RitualBlock.Corner::new);
   public static final RegistryObject<RitualBlock> ALTAR = Luminancy.BLOCKS.register("imbuement_altar", () -> new RitualBlock.WithEntity(Part.ALTAR));
+  public static final Map<Rank,RegistryObject<RitualBlock>> ALTARS=new EnumMap<>(Rank.class);
+  static {
+    ALTARS.put(Rank.NOVICE,ALTAR);
+    for(var rank:Rank.values())if(rank!=Rank.NOVICE)
+      ALTARS.put(rank,Luminancy.BLOCKS.register(rank.id()+"_imbuement_altar",()->new RitualBlock.WithEntity(Part.ALTAR)));
+  }
   public static final RegistryObject<RitualBlock> FOUNDATION = block("ring_foundation", Part.FOUNDATION);
   public static final RegistryObject<RitualBlock> PYLON = Luminancy.BLOCKS.register("pylon", () -> new RitualBlock.WithEntity(Part.PYLON));
   public static final RegistryObject<Block> MOUNTED_CATALYST=Luminancy.BLOCKS.register("mounted_catalyst",MountedCatalystBlock::new);
   public static final RegistryObject<BlockEntityType<RitualEntity>> ENTITY = Luminancy.BES.register("ritual_component",
-      () -> BlockEntityType.Builder.of(RitualEntity::new, ALTAR.get(), PYLON.get()).build(null));
+      () -> BlockEntityType.Builder.of(RitualEntity::new, java.util.stream.Stream.concat(ALTARS.values().stream(),java.util.stream.Stream.of(PYLON)).map(RegistryObject::get).toArray(Block[]::new)).build(null));
   public static final List<BlockPos> OFFSETS = layout();
   public static final int COMPLETE = (1 << 17) - 1;
   public static final int DURATION = 12 * 20;
@@ -30,6 +36,8 @@ public final class Ritual {
     return Luminancy.BLOCKS.register(id, () -> new RitualBlock(part));
   }
   static void register() {
+    for(var entry:ALTARS.values())if(entry!=ALTAR)
+      Luminancy.ITEMS.register(entry.getId().getPath(),()->new BlockItem(entry.get(),new Item.Properties()));
     for (var entry : List.of(PLATFORM, CORNERSTONE, ALTAR, FOUNDATION, PYLON))
       Luminancy.ITEMS.register(entry.getId().getPath(), () -> new BlockItem(entry.get(), new Item.Properties()));
   }

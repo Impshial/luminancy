@@ -64,6 +64,8 @@ public final class LuminanceWandItem extends Item {
 
   @Override
   public InteractionResult useOn(UseOnContext context) {
+    if(context.getHand()==InteractionHand.MAIN_HAND&&context.getPlayer()!=null&&!context.getPlayer().isShiftKeyDown()
+        &&Spell.active(context.getItemInHand())!=null)return InteractionResult.PASS;
     return modes == null ? InteractionResult.PASS : modes.useOn(context);
   }
 
@@ -74,11 +76,19 @@ public final class LuminanceWandItem extends Item {
 
   @Override
   public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    if(hand==InteractionHand.MAIN_HAND&&!player.isShiftKeyDown()){
+      var stack=player.getMainHandItem();var spell=Spell.active(stack);
+      if(spell!=null)return new InteractionResultHolder<>(player instanceof ServerPlayer sp?spell.cast(sp):InteractionResult.SUCCESS,stack);
+    }
     return modes == null ? super.use(level, player, hand) : modes.use(level, player, hand);
   }
 
+  @Override public Component getName(ItemStack stack){
+    return Component.translatable("item.luminancy.luminance_wand."+Rank.of(stack).id());
+  }
   @Override
   public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+    if(Spell.active(stack)!=null)lines.add(Spell.active(stack).title());
     if (modes != null) modes.appendHoverText(stack, level, lines, flag);
     if (modes == null || modes.isWrench(stack)) lines.add(Component.translatable("tooltip.luminancy.wand.pickup"));
   }

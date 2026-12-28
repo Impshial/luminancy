@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.6.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.5 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.7.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.5 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -63,7 +63,7 @@ Use either half. Select a garment and put the functional materials in either ord
 | Leggings | 2 Leather, Gold Ingot | Legs 4, Waistband 2 |
 | Boots | 2 Leather | Body 2, Cuffs 2 |
 
-A full set costs 25 Infused Fabric, 4 Leather, 3 Gold Ingots, 1 Mechanical Socket and 1 Lumina Core. Each piece is cosmetic and can be worn separately. Older garments retain their original appearance.
+A full set costs 25 Infused Fabric, 4 Leather, 3 Gold Ingots, 1 Mechanical Socket and 1 Lumina Core. Each piece can be worn separately. Existing and newly crafted pieces start at Novice, with their original appearance.
 
 Hold the Hat in your main hand and an Oculus Lens in your offhand. Sneak and right-click in the air to install the lens. Sneak and use the held Hat again to remove it. The Mechanical Socket keeps its original item ID, `luminancy:platform_socket`.
 
@@ -73,7 +73,7 @@ Equip the Hat and press **I** to lower the lens from above. Press **I** again to
 
 With the Oculus in your main hand, hold Use to raise the lens. It follows your aim continuously until you release Use. Moving to a new target starts its scan automatically. A block within reach takes priority over the item in your offhand. Aim into open air to examine the offhand item. With no subject, the lens stays clear and no scan starts. The name of the subject appears above the center of the glass during the scan and remains visible with the result. Keep the same subject in focus for two seconds. The matching circles on the rim brighten and show the names of the Spectra you discovered. Later scans of the same material show the result immediately, including when switching between a placed block and its item form. Discoveries belong to the player and survive rejoining. Scanning leaves the material intact and costs no Lumina.
 
-Craft a Librum with four Leather in the corners, Infused Lumite Shards at the top and bottom center, a Book and Quill on each side, and a Lumina Core in the center. Right-click any copy to view your own discoveries. After you craft one, press K (Open Librum) to open it without a book. Select a gem to filter by Spectra. A colored question mark indicates presence. Research shows interactive examples only.
+Craft a Librum with four Leather in the corners, Infused Lumite Shards at the top and bottom center, a Book and Quill on each side, and a Lumina Core in the center. Right-click any copy to view your own discoveries. After you craft one, press K (Open Librum) to open it without a book. Select a gem to filter by Spectra. A colored question mark indicates presence. The other bookmarks show Imbuements, successful Alchemy recipes and Spells. After analysis the Catalog and both Oculus modes show the exact SU together.
 
 Right-click an empty lectern with a Librum to place it. Right-click again to read your own discoveries, even with an empty hand. Closing the screen leaves the book in place. Select Take Book to retrieve it. Reading a shared copy does not unlock the K shortcut.
 
@@ -84,6 +84,48 @@ To update the built-in yields, download the data pack from the Spectra Catalog, 
 Carrying a light-emitting block or a container of luminous fluid in either hand lights nearby terrain and entities. Dropped items use the same emission. The client reads the block state or Forge fluid level, including for modded items. Mods can supply stack-specific emission for other items through the Forge client event `CarriedLightEvent`. Moving light affects rendering. Placed sources use Minecraft’s gameplay light levels.
 
 Single-color Spectra beams are one texture pixel narrower than the white source beam. A thin black circle around a black dot marks the splitter input. Each output leaves the glass at its full diameter, and mixed strands keep their relative positions. Colored beams tint nearby surfaces out to 5.5 blocks. The standard Forge terrain renderer applies and removes this light on the same frame as the beam. The white beam dissolves into the sample beneath a compact, pulsing white flare.
+
+## Orrery and Guilds
+
+Use matching 0.7.0 builds on client and server. Back up the world before upgrading. The server stores personal discoveries, analysis jobs, Guilds and notes in the overworld's `data/luminancy_knowledge.dat`. Keep this file with the world. On first login, old Oculus records retain their discoveries. Only an explicit completed analysis unlocks the recorded amounts. Older scans lack timestamps, so their initial backlog uses registry key order. New scans use discovery order.
+
+Craft an Orrery in a standard crafting table.
+
+| Left | Middle | Right |
+|---|---|---|
+| Copper Ingot | Oculus Lens | Copper Ingot |
+| Copper Ingot | Mechanical Socket | Copper Ingot |
+| Dark Oak Planks | Empty Luminall Tank | Dark Oak Planks |
+
+Leave space for its upper half. Insert any Librum and supply Luminall through a pipe or compatible container. The Orrery measures the inserter's unverified discoveries in order. The book stays in the slot. The machine works while its chunk ticks, including while the player is offline. Removing the book pauses the job. Reinsert a Librum to resume paid work. Additional machines coordinate the same job.
+
+Press **G** or use **Guild** in the inventory to create a Guild, invite a player or respond to an invitation. Members share material discoveries and completed analyses, including prior knowledge when they join. Leaving retains everything already learned. Alchemy notes and learned spell records are personal.
+
+## Magical progression
+
+Use the Artisan's Bench to upgrade an Altar with its predecessor in the center. The current Altar and the actual initiating Wand each need the ability's minimum rank. Existing installed Imbuements keep working.
+
+| Rank | New abilities | Prepared spells | Thread for clothing |
+|---|---|---:|---|
+| Novice | Barkcraft, Pathfinding, Cultivation | 2 | Base craft |
+| Apprentice | Magnetism, Replanting, Harvest, Siphon, Frostbind | 3 | Infused |
+| Adept | Auto Smelt, Compression, Resowing, Pollination | 4 | Gilded |
+| Expert | Tree Felling, Excavation, Sifting, Execution | 6 | Prismatic |
+| Master | Vein Mining, Afterimage, Chain Lightning | 8 | Celestial |
+
+Craft thread at the Artisan's Bench. Select the up arrow at the Vestments Bench and supply a garment, the next thread and Lumina Cores. The Hat costs 3 thread and 1 core, Robes 5 and 2, Leggings 2 and 1, Boots 2 and 1. A full step costs 12 thread and 5 cores. Colors, names and an installed lens carry over.
+
+The Alchemy Table and Wandcrafting Cradle each accept 2,000 mB of Luminall. Click a mini-tank with a Transference Vial on the cursor to deposit or recover Spectra. Each of the seven tanks holds 100 mB, equal to 100 SU. Duplicates combine for payments.
+
+**Alchemy Table** — Wear all four pieces. The lowest rank sets eligibility. A higher Hat reduces time, Robes reduce Luminall, Leggings reduce Spectra and Boots can yield an extra result. Add ingredients, fill the tanks and press Transmute. The Alchemy bookmark records the base recipe after success. Star Salt is available at Adept before Celestial Thread requires it.
+
+**Wandcrafting Cradle** — Insert the Wand. Learn shows eligible spells and their costs. Select a spell, supply the materials and take the result. In Prepare, select a slot and a learned spell, then press Prepare. Upgrade uses the next rank's recipe, also available in JEI. Charge, prepared slots and learned spells travel with the Wand. Hold **V** and click a prepared spell to select it. Release **V** and right-click to cast. Click the active spell again to clear it. Sneak and scroll retains Automatons mode selection.
+
+### Provisional balance
+
+The starting recipes for both crafting stations, upgrades, thread yields, Alchemy, spell learning, potion effects and casting costs are initial balance choices. Edit the datapack recipes in `data/luminancy/recipes/`, including `magic/`. Spell actions and the two potion effect definitions are registered in code. Alchemy ingredients and outputs stay out of JEI. Spell and Wand recipes synchronize with the server.
+
+The progression config defaults to 6 ticks plus 4 per SU and 1 mB plus the integer part of the square root of total SU divided by 2. The bundled catalog gives Dirt 0.5 seconds and 1 mB, Cobblestone 0.9 seconds and 1 mB, and a Block of Gold 81.3 seconds and 11 mB. Each rank above Novice adds 5 percentage points to that garment's Alchemy benefit. The values can be changed under `progression` in the Luminancy config. Existing paid jobs keep their initial quote.
 
 ## Artisan's Bench
 
@@ -138,9 +180,9 @@ Mounted Catalysts float and rotate above the Pylon. Aim at the Catalyst to ident
 | Hoe | Cultivation, Harvest, Resowing, Pollination, Magnetism |
 | Sword | Afterimage, Siphon, Frostbind, Chain Lightning, Execution |
 
-All five choices are learned automatically. Each ritual installs one ability on that item. The first costs the base SU, the second costs 1.5 times the base and the rest cost twice the base. Each requires one Catalyst. Amber rings indicate missing requirements. The selected name rotates above the item. When the rings turn white, right-click the Altar once with a Luminance Wand without sneaking.
+The Altar shows all five choices. The Altar and the Wand used to start the ritual must each meet the selected rank. Each ritual installs one ability on that item. The first costs the base SU, the second costs 1.5 times the base and the rest cost twice the base. Each requires one Catalyst. Amber rings indicate missing requirements. The selected name rotates above the item. When the rings turn white, right-click the Altar once with a Luminance Wand without sneaking.
 
-### Imbuement Wheel
+### Luminancy Wheel
 
 Hold **V** with an imbued tool or sword in your main hand. Hover for a description and left-click a sector to switch that ability on or off. **Enable All** and **Disable All** affect only the held item. Release the key or press Escape to close. You can change or clear the binding under Options → Controls → Key Binds → Luminancy.
 

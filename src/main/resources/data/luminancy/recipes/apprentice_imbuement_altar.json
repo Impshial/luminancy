@@ -1,0 +1,31 @@
+{
+  "type": "luminancy:artisan",
+  "pattern": [
+    "SGS",
+    "DAD",
+    "SCS"
+  ],
+  "key": {
+    "S": {
+      "item": "luminancy:infused_steel_ingot"
+    },
+    "G": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "D": {
+      "item": "minecraft:gold_ingot"
+    },
+    "A": {
+      "item": "luminancy:imbuement_altar"
+    },
+    "C": {
+      "item": "luminancy:lumina_core"
+    }
+  },
+  "result": {
+    "item": "luminancy:apprentice_imbuement_altar"
+  },
+  "luminall": 625,
+  "spectra": "green",
+  "units": 20
+}

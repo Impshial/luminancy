@@ -73,7 +73,7 @@ public final class RitualEntity extends BlockEntity {
     var areas = RitualAreas.get(p.serverLevel());
     var floor = worldPosition.below();
     var held = p.getItemInHand(hand);
-    if (!pylon() && held.is(Luminancy.LUMINANCE_WAND.get())) return areas.activate(p,floor,this);
+    if (!pylon() && held.is(Luminancy.LUMINANCE_WAND.get())) return areas.activate(p,floor,this,hand);
     if (locked()) return RitualAreas.message(p,"running");
     if(!pylon()){
       if(!held.isEmpty() && !Imbuement.eligible(held))return RitualAreas.message(p,"target");
@@ -82,7 +82,7 @@ public final class RitualEntity extends BlockEntity {
         if(!Imbuement.valid(stack))return RitualAreas.message(p,"target");
         long ticket=java.util.concurrent.ThreadLocalRandom.current().nextLong();
         net.minecraftforge.network.NetworkHooks.openScreen(p,new SimpleMenuProvider(
-            (id,inv,viewer)->new AltarMenu(id,inv,worldPosition,ticket),Ritual.ALTAR.get().getName()),
+            (id,inv,viewer)->new AltarMenu(id,inv,worldPosition,ticket),getBlockState().getBlock().getName()),
             buf->buf.writeBlockPos(worldPosition).writeLong(ticket));
         return InteractionResult.CONSUME;
       }

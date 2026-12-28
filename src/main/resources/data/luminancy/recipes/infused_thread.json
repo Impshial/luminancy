@@ -1,0 +1,18 @@
+{
+  "type": "luminancy:artisan",
+  "ingredients": [
+    {
+      "item": "minecraft:string"
+    },
+    {
+      "item": "luminancy:infused_lumite_shard"
+    }
+  ],
+  "result": {
+    "item": "luminancy:infused_thread",
+    "count": 4
+  },
+  "luminall": 125,
+  "spectra": "green",
+  "units": 20
+}

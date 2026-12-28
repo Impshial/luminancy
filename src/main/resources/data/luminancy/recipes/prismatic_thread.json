@@ -1,0 +1,21 @@
+{
+  "type": "luminancy:artisan",
+  "ingredients": [
+    {
+      "item": "luminancy:gilded_thread"
+    },
+    {
+      "item": "minecraft:diamond"
+    },
+    {
+      "item": "minecraft:amethyst_shard"
+    }
+  ],
+  "result": {
+    "item": "luminancy:prismatic_thread",
+    "count": 4
+  },
+  "luminall": 375,
+  "spectra": "cyan",
+  "units": 60
+}

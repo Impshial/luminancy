@@ -15,8 +15,6 @@ final class LibrumArt {
   static final int GOLD = 0xfffcdb82;
   static final int RULE = 0x885d3e23;
   private static final ResourceLocation BOOK = texture("librum");
-  private static final ResourceLocation CARD = texture("librum_card");
-  private static final ResourceLocation SEALED = texture("librum_sealed");
   private static final ResourceLocation SYMBOLS = texture("librum_symbols");
   private final Font font;
   private final GuiGraphics g;
@@ -37,7 +35,9 @@ final class LibrumArt {
 
   void book(LibrumLayout layout) {
     RenderSystem.enableBlend();
+    g.setColor(.86f,.81f,.76f,1);
     g.blit(BOOK, 14, 6, layout.width()-28, layout.height()-12, 0, 0, 598, 338, 598, 338);
+    g.setColor(1,1,1,1);
     RenderSystem.disableBlend();
   }
 
@@ -105,42 +105,4 @@ final class LibrumArt {
     g.pose().popPose();
   }
 
-  void card(Rect rect, ResearchPreview.Entry entry, int slot) {
-    boolean readable = slot < entry.readable().size();
-    g.blit(readable ? CARD : SEALED, rect.x(), rect.y(), rect.w(), rect.h(), 0, 0, 158, 85, 158, 85);
-    if (!readable) {
-      int size = Math.min(rect.w()*31/100, rect.h()*62/100);
-      symbol(((slot+1)%3)*32,16,32,32,rect.x()+rect.w()*22/100-size/2,rect.cy()-size/2,size,size);
-      for (int i=0; i<3; i++) {
-        int cy = rect.y() + rect.h()*(i+1)/4;
-        symbol(0,48+slot*16+i*5,41,5,rect.x()+rect.w()*44/100,cy-size/10,rect.w()*46/100,size/5);
-      }
-      return;
-    }
-    var card = entry.readable().get(slot);
-    int w = rect.w(), h = rect.h(), x = rect.x(), y = rect.y();
-    int iconSize = Math.min(w/9,h/5);
-    int titleY = y + h*17/100;
-    item(card.catalyst().getDefaultInstance(),x+w/5,titleY,iconSize);
-    text(card.title().copy().withStyle(net.minecraft.ChatFormatting.BOLD),x+w*61/100,titleY,w*61/100,1.42f,INK,true);
-    for (int percent : new int[]{30,69}) {
-      int line = y+h*percent/100;
-      g.fill(x+9,line,rect.right()-9,line+1,0xff74542b);
-    }
-    int count = card.costs.size();
-    int column = (w-18)/count;
-    for (int i=0; i<count; i++) {
-      var cost = card.costs.get(i);
-      int cx = rect.cx()+(2*i+1-count)*column/2;
-      gem(cx,y+h*43/100,Math.min(iconSize,h/6),cost.color().rgb);
-      text(label("cost",cost.base()),cx,y+h*60/100,column-2,1.15f,INK,true);
-    }
-    int size=Math.min(16,h/7);
-    var catalyst=card.catalyst().getDefaultInstance();
-    var ingredient=card.ingredient().getDefaultInstance();
-    item(catalyst,x+w/8,y+h*78/100,size);
-    text(catalyst.getHoverName(),x+w*56/100,y+h*78/100,w*71/100,1.04f,INK,true);
-    item(ingredient,x+w/8,y+h*90/100,size);
-    text(ingredient.getHoverName(),x+w*56/100,y+h*90/100,w*71/100,1.04f,INK,true);
-  }
 }

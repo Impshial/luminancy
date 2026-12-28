@@ -1,0 +1,16 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "apprentice",
+  "items": {
+    "minecraft:sunflower": 1,
+    "minecraft:gold_ingot": 1
+  },
+  "spectra": {
+    "cyan": 70
+  },
+  "luminall": 200,
+  "ticks": 100,
+  "spell": "clear",
+  "lumina": 20
+}

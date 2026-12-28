@@ -1,0 +1,21 @@
+{
+  "type": "luminancy:artisan",
+  "ingredients": [
+    {
+      "item": "luminancy:infused_thread"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:glowstone_dust"
+    }
+  ],
+  "result": {
+    "item": "luminancy:gilded_thread",
+    "count": 4
+  },
+  "luminall": 250,
+  "spectra": "yellow",
+  "units": 40
+}
