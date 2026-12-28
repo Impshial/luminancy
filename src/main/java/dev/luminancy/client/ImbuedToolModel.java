@@ -18,39 +18,65 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
-public final class ImbuedPickaxeModel extends BakedModelWrapper<BakedModel> {
+public final class ImbuedToolModel extends BakedModelWrapper<BakedModel> {
   private final Map<Imbuement,BakedModel> masks;
-  private ImbuedPickaxeModel(BakedModel base,Map<Imbuement,BakedModel> masks){
+  private ImbuedToolModel(BakedModel base,Map<Imbuement,BakedModel> masks){
     super(base);this.masks=masks;
   }
-  private static ResourceLocation mask(Imbuement power){return Luminancy.id("item/imbuement/"+power.path);}
+  private static ResourceLocation mask(Imbuement.Family family,Imbuement power){
+    String folder=family==Imbuement.Family.PICKAXE?"":family.path()+"/";
+    return Luminancy.id("item/imbuement/"+folder+power.path);
+  }
   @SubscribeEvent public static void register(ModelEvent.RegisterAdditional event){
-    for(var power:Imbuement.LEARNED)event.register(mask(power));
+    for(var family:Imbuement.Family.values())for(var power:family.choices)event.register(mask(family,power));
   }
   @SubscribeEvent public static void bake(ModelEvent.ModifyBakingResult event){
     var models=event.getModels();
-    var masks=new EnumMap<Imbuement,BakedModel>(Imbuement.class);
-    for(var power:Imbuement.LEARNED){
-      var model=models.get(mask(power));
+    var layers=new EnumMap<Imbuement.Family,Map<Imbuement,Mask>>(Imbuement.Family.class);
+    for(var family:Imbuement.Family.values())layers.put(family,masks(models,family));
+    wrap(models,layers);
+  }
+  private static Map<Imbuement,Mask> masks(Map<ResourceLocation,BakedModel> models,Imbuement.Family family){
+    var masks=new EnumMap<Imbuement,Mask>(Imbuement.class);
+    for(var power:family.choices){
+      var model=models.get(mask(family,power));
       if(model!=null)masks.put(power,new Mask(model));
     }
-    for(var material:List.of("wooden","stone","iron","golden","diamond","netherite")){
-      String path=material+"_pickaxe";
-      var key=new ModelResourceLocation("minecraft",path,"inventory");
-      var base=models.get(key);
+    return masks;
+  }
+  private static void wrap(Map<ResourceLocation,BakedModel> models,Map<Imbuement.Family,Map<Imbuement,Mask>> layers){
+    for(var entry:models.entrySet()){
+      if(!(entry.getKey() instanceof ModelResourceLocation key) || !key.getVariant().equals("inventory"))continue;
+      var base=entry.getValue();
       if(!(base instanceof SimpleBakedModel) || base.isGui3d() || base.isCustomRenderer())continue;
       var sprite=base.getParticleIcon().contents();
-      if(!sprite.name().toString().equals("minecraft:item/"+path) || sprite.width()!=16 || sprite.height()!=16)continue;
+      if(sprite.width()!=16 || sprite.height()!=16)continue;
+      var id=ResourceLocation.fromNamespaceAndPath(key.getNamespace(),key.getPath());
+      var item=net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(id);
+      if(!(item instanceof TieredItem) && !(key.getPath().endsWith("_axe") || key.getPath().endsWith("_pickaxe")
+          || key.getPath().endsWith("_hoe") || key.getPath().endsWith("_shovel") || key.getPath().endsWith("_sword")))continue;
+      if(item==null)continue;
+      var masks=layers.get(Imbuement.family(new ItemStack(item)));
+      if(masks==null)continue;
       // Resource packs can keep the vanilla name while changing the silhouette.
       var compatible=new EnumMap<Imbuement,BakedModel>(Imbuement.class);
       masks.forEach((power,model)->{
         var overlay=model.getParticleIcon().contents();
         if(overlay.width()!=16 || overlay.height()!=16)return;
-        for(int y=0;y<16;y++)for(int x=0;x<16;x++)
+        // Some reference masks use explicit per-pixel UV quads mapped onto the actual blade.
+        if(model.faces.size()>2){
+          for(var quad:model.faces){
+            var vertices=quad.getVertices();
+            int step=vertices.length/4;
+            int px=(int)(8*(Float.intBitsToFloat(vertices[0])+Float.intBitsToFloat(vertices[2*step])));
+            int py=15-(int)(8*(Float.intBitsToFloat(vertices[1])+Float.intBitsToFloat(vertices[2*step+1])));
+            if(sprite.isTransparent(0,px,py))return;
+          }
+        }else for(int y=0;y<16;y++)for(int x=0;x<16;x++)
           if(!overlay.isTransparent(0,x,y) && sprite.isTransparent(0,x,y))return;
         compatible.put(power,model);
       });
-      models.put(key,new ImbuedPickaxeModel(base,compatible));
+      if(!compatible.isEmpty())entry.setValue(new ImbuedToolModel(base,compatible));
     }
   }
   @Override public BakedModel applyTransform(ItemDisplayContext context,PoseStack pose,boolean left){

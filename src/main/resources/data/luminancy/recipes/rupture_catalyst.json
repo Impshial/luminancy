@@ -1,0 +1,18 @@
+{
+  "type": "luminancy:artisan",
+  "ingredients": [
+    {
+      "item": "luminancy:catalyst_base"
+    },
+    {
+      "item": "minecraft:pointed_dripstone"
+    }
+  ],
+  "luminall": 25,
+  "spectra": "red",
+  "units": 10,
+  "result": {
+    "item": "luminancy:rupture_catalyst",
+    "count": 1
+  }
+}

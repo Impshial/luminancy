@@ -1,0 +1,254 @@
+{
+  "minecraft:dirt": [
+    {
+      "item": "minecraft:wheat_seeds",
+      "weight": 400
+    },
+    {
+      "item": "minecraft:bone_meal",
+      "weight": 200
+    },
+    {
+      "item": "minecraft:iron_nugget",
+      "weight": 50
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "weight": 10
+    }
+  ],
+  "minecraft:grass_block": [
+    {
+      "item": "minecraft:wheat_seeds",
+      "weight": 400
+    },
+    {
+      "item": "minecraft:bone_meal",
+      "weight": 200
+    },
+    {
+      "item": "minecraft:honeycomb",
+      "weight": 50
+    },
+    {
+      "item": "minecraft:emerald",
+      "weight": 5
+    }
+  ],
+  "minecraft:coarse_dirt": [
+    {
+      "item": "minecraft:flint",
+      "weight": 400
+    },
+    {
+      "item": "minecraft:iron_nugget",
+      "weight": 200
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "weight": 50
+    },
+    {
+      "item": "minecraft:raw_iron",
+      "weight": 10
+    }
+  ],
+  "minecraft:rooted_dirt": [
+    {
+      "item": "minecraft:hanging_roots",
+      "weight": 500
+    },
+    {
+      "item": "minecraft:bone_meal",
+      "weight": 200
+    },
+    {
+      "item": "minecraft:glow_berries",
+      "weight": 50
+    },
+    {
+      "item": "minecraft:golden_carrot",
+      "weight": 10
+    }
+  ],
+  "minecraft:podzol": [
+    {
+      "item": "minecraft:brown_mushroom",
+      "weight": 400
+    },
+    {
+      "item": "minecraft:red_mushroom",
+      "weight": 200
+    },
+    {
+      "item": "minecraft:sweet_berries",
+      "weight": 100
+    },
+    {
+      "item": "minecraft:emerald",
+      "weight": 5
+    }
+  ],
+  "minecraft:mycelium": [
+    {
+      "item": "minecraft:red_mushroom",
+      "weight": 400
+    },
+    {
+      "item": "minecraft:brown_mushroom",
+      "weight": 400
+    },
+    {
+      "item": "minecraft:slime_ball",
+      "weight": 100
+    },
+    {
+      "item": "minecraft:shroomlight",
+      "weight": 10
+    }
+  ],
+  "minecraft:gravel": [
+    {
+      "item": "minecraft:iron_nugget",
+      "weight": 500
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "weight": 200
+    },
+    {
+      "item": "minecraft:raw_iron",
+      "weight": 50
+    },
+    {
+      "item": "minecraft:diamond",
+      "weight": 5
+    }
+  ],
+  "minecraft:sand": [
+    {
+      "item": "minecraft:bone",
+      "weight": 300
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "weight": 200
+    },
+    {
+      "item": "minecraft:amethyst_shard",
+      "weight": 50
+    },
+    {
+      "item": "minecraft:emerald",
+      "weight": 5
+    }
+  ],
+  "minecraft:red_sand": [
+    {
+      "item": "minecraft:gold_nugget",
+      "weight": 500
+    },
+    {
+      "item": "minecraft:raw_copper",
+      "weight": 200
+    },
+    {
+      "item": "minecraft:raw_gold",
+      "weight": 50
+    },
+    {
+      "item": "minecraft:diamond",
+      "weight": 5
+    }
+  ],
+  "minecraft:clay": [
+    {
+      "item": "minecraft:bone_meal",
+      "weight": 400
+    },
+    {
+      "item": "minecraft:iron_nugget",
+      "weight": 200
+    },
+    {
+      "item": "minecraft:raw_copper",
+      "weight": 100
+    },
+    {
+      "item": "minecraft:emerald",
+      "weight": 10
+    }
+  ],
+  "minecraft:mud": [
+    {
+      "item": "minecraft:clay_ball",
+      "weight": 500
+    },
+    {
+      "item": "minecraft:slime_ball",
+      "weight": 200
+    },
+    {
+      "item": "minecraft:iron_nugget",
+      "weight": 100
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "weight": 25
+    }
+  ],
+  "minecraft:snow_block": [
+    {
+      "item": "minecraft:ice",
+      "weight": 400
+    },
+    {
+      "item": "minecraft:packed_ice",
+      "weight": 100
+    },
+    {
+      "item": "minecraft:blue_ice",
+      "weight": 10
+    },
+    {
+      "item": "minecraft:diamond",
+      "weight": 1
+    }
+  ],
+  "minecraft:soul_sand": [
+    {
+      "item": "minecraft:bone",
+      "weight": 500
+    },
+    {
+      "item": "minecraft:quartz",
+      "weight": 300
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "weight": 100
+    },
+    {
+      "item": "minecraft:ghast_tear",
+      "weight": 10
+    }
+  ],
+  "minecraft:soul_soil": [
+    {
+      "item": "minecraft:bone",
+      "weight": 500
+    },
+    {
+      "item": "minecraft:quartz",
+      "weight": 200
+    },
+    {
+      "item": "minecraft:blaze_powder",
+      "weight": 50
+    },
+    {
+      "item": "minecraft:ancient_debris",
+      "weight": 1
+    }
+  ]
+}

@@ -91,11 +91,16 @@ public final class RitualEntity extends BlockEntity {
     }
     if (stack.isEmpty() && !held.isEmpty()) {
       stack = held.copyWithCount(1);
+      if(pylon())mountSound(level,worldPosition);
       if (!p.getAbilities().instabuild) held.shrink(1);
     } else if (!stack.isEmpty() && held.isEmpty()) {
       return retrieve(p,hand);
     } else return InteractionResult.CONSUME;
     return depositChanged();
+  }
+  static void mountSound(net.minecraft.world.level.Level level,BlockPos pos){
+    level.playSound(null,pos,net.minecraft.sounds.SoundEvents.ITEM_FRAME_ADD_ITEM,
+        net.minecraft.sounds.SoundSource.BLOCKS,1f,.9f);
   }
   InteractionResult retrieve(ServerPlayer p,InteractionHand hand){
     if(locked() || !p.getItemInHand(hand).isEmpty())return InteractionResult.FAIL;
@@ -135,7 +140,7 @@ public final class RitualEntity extends BlockEntity {
   @Override public void load(CompoundTag n) { super.load(n);
     stack=ItemStack.of(n.getCompound("Deposit"));revision=n.getLong("Revision");
     selected=Imbuement.find(n.getString("Selected"));
-    if(selected!=null && (!Imbuement.valid(stack) || selected.installed(stack)))selected=null;
+    if(selected!=null && (!Imbuement.valid(stack) || !selected.applies(stack) || selected.installed(stack)))selected=null;
   }
   @Override public CompoundTag getUpdateTag() {
     // An entirely empty update is dropped by the block entity packet. Send an explicit

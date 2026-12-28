@@ -24,7 +24,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID,value=Dist.CLIENT)
 public final class RitualView {
-  @SubscribeEvent public static void takePickaxe(InputEvent.InteractionKeyMappingTriggered event){
+  @SubscribeEvent public static void takeAltarItem(InputEvent.InteractionKeyMappingTriggered event){
     var mc=Minecraft.getInstance();
     if(!event.isUseItem() || event.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND
         || mc.player==null || mc.screen!=null || mc.gameMode==null)return;
@@ -34,7 +34,7 @@ public final class RitualView {
     if(state!=null && state.running(mc.level.getGameTime()))return;
     event.setCanceled(true);
     event.setSwingHand(true);
-    LuminaNetwork.takePickaxe(altar);
+    LuminaNetwork.takeAltarItem(altar);
   }
   private static final Map<BlockPos,Preview> previews=new HashMap<>();
   private static final class Preview {

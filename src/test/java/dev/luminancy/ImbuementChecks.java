@@ -1,0 +1,65 @@
+package dev.luminancy;
+
+import java.util.*;
+import com.google.gson.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+
+final class ImbuementChecks {
+  private static Map<String,List<Sifting.Find>> table;
+  private static JsonObject read(String path){
+    try(var in=ImbuementChecks.class.getResourceAsStream(path)){
+      if(in==null)throw new AssertionError(path);
+      return JsonParser.parseReader(new InputStreamReader(in,StandardCharsets.UTF_8)).getAsJsonObject();
+    }catch(IOException ex){throw new AssertionError(ex);}
+  }
+  private static void verify(String id,int... counts){
+    var row=table.get(id);
+    var actual=new int[5];
+    var items=row.stream().map(Sifting.Find::item).toList();
+    for(int roll=0;roll<10_000;roll++){
+      String result=Sifting.roll(row,roll);
+      int index=result==null?4:items.indexOf(result);
+      actual[index]++;
+      if(actual[index]>counts[index] || index>0 && actual[index-1]!=counts[index-1])
+        throw new AssertionError(id+" at "+roll);
+    }
+    if(!Arrays.equals(counts,actual))throw new AssertionError(id);
+  }
+  static void run(){
+    table=Sifting.parse(read("/data/luminancy/imbuements/sifting.json"));
+    if(table.size()!=14)throw new AssertionError("Sifting table");
+    verify("minecraft:dirt",400,200,50,10,9340);
+    verify("minecraft:grass_block",400,200,50,5,9345);
+    verify("minecraft:coarse_dirt",400,200,50,10,9340);
+    verify("minecraft:rooted_dirt",500,200,50,10,9240);
+    verify("minecraft:podzol",400,200,100,5,9295);
+    verify("minecraft:mycelium",400,400,100,10,9090);
+    verify("minecraft:gravel",500,200,50,5,9245);
+    verify("minecraft:sand",300,200,50,5,9445);
+    verify("minecraft:red_sand",500,200,50,5,9245);
+    verify("minecraft:clay",400,200,100,10,9290);
+    verify("minecraft:mud",500,200,100,25,9175);
+    verify("minecraft:snow_block",400,100,10,1,9489);
+    verify("minecraft:soul_sand",500,300,100,10,9090);
+    verify("minecraft:soul_soil",500,200,50,1,9249);
+    if(!"minecraft:diamond".equals(Sifting.roll(table.get("minecraft:gravel"),754)))throw new AssertionError("gravel");
+    var powers=EnumSet.noneOf(Imbuement.class);
+    for(var family:Imbuement.Family.values()){
+      if(family.choices.size()!=5 || new HashSet<>(family.choices).size()!=5)throw new AssertionError(family);
+      for(var power:family.choices){
+        powers.add(power);
+        String path=(family==Imbuement.Family.PICKAXE?"":family.path()+"/")+power.path;
+        var model=read("/assets/luminancy/models/item/imbuement/"+path+".json");
+        if(!model.getAsJsonObject("textures").get("layer0").getAsString().equals("luminancy:item/imbuement/"+path)
+            || ImbuementChecks.class.getResource("/assets/luminancy/textures/item/imbuement/"+path+".png")==null)
+          throw new AssertionError(path);
+        for(var cost:power.costs)if(cost.units(0)!=cost.base() || cost.units(1)*2!=3*cost.base()
+            || cost.units(2)!=cost.base()*2 || cost.units(4)!=cost.base()*2)throw new AssertionError(power);
+      }
+    }
+    if(powers.size()!=19 || !SwordEffects.executes(2.99f,20) || SwordEffects.executes(3,20))
+      throw new AssertionError("compatibility or execution threshold");
+    System.out.println("25 tool combinations, 140000 Sifting rolls and execution threshold passed");
+  }
+}

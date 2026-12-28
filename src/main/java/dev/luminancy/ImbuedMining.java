@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.*;
@@ -19,6 +19,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickBlock
 import net.minecraftforge.eventbus.api.*;
 import net.minecraftforge.fml.common.Mod;
 import static dev.luminancy.Imbuement.*;
+import static dev.luminancy.ToolTargets.*;
 
 /** The two call sites in luminancy_harvest.js are after successful removal and after
  * loot evaluation, respectively. Neighbor breaks still use the player's game mode. */
@@ -27,8 +28,8 @@ public final class ImbuedMining {
   private record Strike(ServerLevel level,BlockPos pos,BlockState state,Direction face,ItemStack held,long tick){}
   private static final Map<ServerPlayer,Strike> strikes=new WeakHashMap<>();
   private static final ThreadLocal<Set<ServerPlayer>> expanding=new ThreadLocal<>();
-  private record Harvest(ServerLevel level,Player player,BlockPos pos,BlockState state,ItemStack tool){}
-  private static final ThreadLocal<Harvest> smelting=new ThreadLocal<>();
+  private record Harvest(ServerLevel level,ServerPlayer player,BlockPos pos,BlockState state,ItemStack tool){}
+  private static final ThreadLocal<Harvest> loot=new ThreadLocal<>();
 
   @SubscribeEvent(priority=EventPriority.LOWEST,receiveCanceled=true)
   public static void struck(LeftClickBlock e){
@@ -37,7 +38,7 @@ public final class ImbuedMining {
     if(e.getAction()!=LeftClickBlock.Action.START)return;
     strikes.remove(p);
     var held=p.getMainHandItem();var w=p.serverLevel();var pos=e.getPos();
-    if(!EXCAVATION.installed(held) || !eligible(held) || !w.hasChunkAt(pos) || !p.canReach(pos,0))return;
+    if(!held.hasTag() || !eligible(held) || !w.hasChunkAt(pos) || !p.canReach(pos,0))return;
     var hit=p.pick(p.getBlockReach(),1,false);
     if(hit instanceof BlockHitResult b && b.getType()==HitResult.Type.BLOCK && pos.equals(b.getBlockPos())
         && b.getDirection()==e.getFace())
@@ -62,38 +63,62 @@ public final class ImbuedMining {
     var active=expanding.get();
     boolean secondary=active!=null && active.contains(p);
     var strike=secondary?null:strikes.remove(p);
-    var outer=smelting.get();
+    var outer=loot.get();
+    boolean crop=ToolUse.mature(state) && RESOWING.installed(tool);
+    boolean silk=tool.getEnchantmentLevel(Enchantments.SILK_TOUCH)>0;
     try{
-      if(AUTO_SMELT.installed(tool) && tool.getEnchantmentLevel(Enchantments.SILK_TOUCH)==0)
-        smelting.set(new Harvest(w,p,pos,state,tool));
-      else smelting.remove();
+      if(crop || !silk && (AUTO_SMELT.installed(tool) || SIFTING.installed(tool)))
+        loot.set(new Harvest(w,p,pos,state,tool));
+      else loot.remove();
       block.playerDestroy(level,p,pos,state,be,tool);
     }finally{
-      if(outer==null)smelting.remove();else smelting.set(outer);
+      if(outer==null)loot.remove();else loot.set(outer);
     }
-    if(strike==null || strike.level!=w || !strike.pos.equals(pos) || strike.state!=state
-        || w.getGameTime()-strike.tick>1200 || !EXCAVATION.installed(tool) || p.isShiftKeyDown()
-        || !p.canReach(pos,0) || !state.is(BlockTags.MINEABLE_WITH_PICKAXE))return;
+    if(crop && w.isEmptyBlock(pos))ToolUse.plant(p,pos,block.asItem());
+    if(secondary || !p.gameMode.isSurvival() || !p.mayBuild() || !p.canReach(pos,0))return;
+    if(!EXCAVATION.installed(tool) && !VEIN_MINING.installed(tool) && !TREE_FELLING.installed(tool)
+        && !REPLANTING.installed(tool) && !HARVEST.installed(tool))return;
+    var held=p.getMainHandItem();
+    if(held.isEmpty() || !held.is(tool.getItem()) || !ItemStack.isSameItemSameTags(undamaged(held),undamaged(tool)))return;
+    var targets=new LinkedHashSet<BlockPos>();
+    var family=family(tool);
+    var mineable=family==Family.SHOVEL?BlockTags.MINEABLE_WITH_SHOVEL:BlockTags.MINEABLE_WITH_PICKAXE;
+    if(!p.isShiftKeyDown() && state.is(mineable) && held.isCorrectToolForDrops(state)){
+      if(VEIN_MINING.installed(tool))targets.addAll(vein(w,pos,state));
+      if(EXCAVATION.installed(tool) && strike!=null && strike.level==w && strike.pos.equals(pos) && strike.state==state
+          && strike.held==held && w.getGameTime()-strike.tick<=1200)
+        for(int u=-1;u<=1;u++)for(int v=-1;v<=1;v++)targets.add(neighbor(pos,strike.face,u,v));
+    }
+    if(HARVEST.installed(tool) && ToolUse.mature(state))targets.addAll(square(pos));
+    var tree=family==Family.AXE && (TREE_FELLING.installed(tool) || REPLANTING.installed(tool))
+        ?TreeHarvest.inspect(w,pos,state):null;
+    if(tree!=null && TREE_FELLING.installed(tool))targets.addAll(tree.logs());
+    targets.remove(pos);
     if(active==null){active=new HashSet<>();expanding.set(active);}
     active.add(p);
     try{
-      for(int u=-1;u<=1;u++)for(int v=-1;v<=1;v++){
-        if(u==0 && v==0)continue;
-        var next=neighbor(pos,strike.face,u,v);
-        var held=p.getMainHandItem();
-        if(held!=strike.held || !eligible(held) || !EXCAVATION.installed(held) || !p.isAlive() || p.level()!=w
-            || !p.gameMode.isSurvival() || !p.mayBuild() || p.isShiftKeyDown())return;
-        if(!w.isInWorldBounds(next) || !w.getWorldBorder().isWithinBounds(next) || !w.hasChunkAt(next))continue;
+      for(var next:targets){
+        if(held!=p.getMainHandItem() || held.isEmpty() || p.level()!=w || !p.gameMode.isSurvival())break;
+        if(!allowed(p,next))continue;
         var adjacent=w.getBlockState(next);
         if(adjacent.isAir() || !adjacent.getFluidState().isEmpty() || adjacent.hasBlockEntity()
-            || !adjacent.is(BlockTags.MINEABLE_WITH_PICKAXE) || adjacent.getDestroySpeed(w,next)<0
-            || !held.isCorrectToolForDrops(adjacent) || !adjacent.canHarvestBlock(w,next,p)
-            || !w.mayInteract(p,next) || !LuminaHooks.get().canProcess(w,next,p.getUUID()))continue;
+            || adjacent.getDestroySpeed(w,next)<0 || !adjacent.canHarvestBlock(w,next,p))continue;
+        if(family==Family.HOE){
+          if(!ToolUse.mature(adjacent))continue;
+        }else if(family==Family.AXE){
+          if(!adjacent.is(state.getBlock()) || !held.isCorrectToolForDrops(adjacent))continue;
+        }else if(!adjacent.is(mineable) || !held.isCorrectToolForDrops(adjacent))continue;
         p.gameMode.destroyBlock(next);
       }
+      if(tree!=null && REPLANTING.installed(tool) && !held.isEmpty())tree.replant(p);
     }finally{
       active.remove(p);if(active.isEmpty())expanding.remove();
     }
+  }
+  private static ItemStack undamaged(ItemStack stack){
+    var copy=stack.copy();
+    if(copy.isDamageableItem())copy.setDamageValue(0);
+    return copy;
   }
   static BlockPos neighbor(BlockPos center,Direction face,int u,int v){
     return switch(face.getAxis()){
@@ -104,12 +129,25 @@ public final class ImbuedMining {
   }
   public static List<ItemStack> convert(List<ItemStack> drops,BlockState state,ServerLevel level,BlockPos pos,
       BlockEntity blockEntity,Entity entity,ItemStack tool){
-    var h=smelting.get();
+    var h=loot.get();
     if(h==null || h.player!=entity || h.state!=state || h.level!=level || !h.pos.equals(pos) || h.tool!=tool
         || blockEntity instanceof net.minecraft.world.Container
         || blockEntity!=null && blockEntity.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).isPresent())
       return drops;
-    smelting.remove();
+    loot.remove();
+    if(drops.isEmpty() || !level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS))return drops;
+    if(ToolUse.mature(state) && RESOWING.installed(tool)){
+      for(var stack:drops)if(stack.is(state.getBlock().asItem())){
+        ToolUse.plant(h.player,pos,stack);
+        break;
+      }
+      return drops;
+    }
+    if(SIFTING.installed(tool)){
+      var find=Sifting.find(level,state);
+      if(!find.isEmpty())return List.of(find);
+    }
+    if(!AUTO_SMELT.installed(tool) || family(tool)==Family.AXE && !state.is(BlockTags.LOGS))return drops;
     var result=new ArrayList<ItemStack>(drops.size());
     for(var drop:drops){
       if(drop.isEmpty())continue;

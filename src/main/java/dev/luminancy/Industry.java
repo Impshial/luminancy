@@ -44,13 +44,46 @@ public final class Industry {
   public static final RegistryObject<MenuType<ArtisanMenu>> ARTISAN_MENU = MENUS.register("artisans_bench", () -> IForgeMenuType.create(ArtisanMenu::new));
   public static final RegistryObject<RecipeType<ArtisanRecipe>> ARTISAN_TYPE = TYPES.register("artisan",()->RecipeType.simple(Luminancy.id("artisan")));
   static final RegistryObject<ArtisanRecipe.Serializer> ARTISAN_SERIALIZER = Luminancy.SERIALIZERS.register("artisan",ArtisanRecipe.Serializer::new);
-  public static final RegistryObject<Item> BASE=material("catalyst_base"), ATTRACTION=material("attraction_catalyst"),
-      EXPANSION=material("expansion_catalyst"), COMBUSTION=material("combustion_catalyst");
+  public static final RegistryObject<Item> BASE=material("catalyst_base");
+  public enum Catalyst {
+    ATTRACTION(Optics.Color.CYAN,Items.IRON_BLOCK),
+    EXPANSION(Optics.Color.BLUE,Items.TNT),
+    COMBUSTION(Optics.Color.ORANGE,Items.FIRE_CHARGE),
+    PROPAGATION(Optics.Color.VIOLET,Items.REPEATER),
+    COMPACTION(Optics.Color.YELLOW,Items.PISTON),
+    GROWTH(Optics.Color.GREEN,Items.BONE_MEAL),
+    SEPARATION(Optics.Color.VIOLET,Items.IRON_BARS),
+    PASSAGE(Optics.Color.GREEN,Items.LEATHER),
+    SWEEP(Optics.Color.RED,Items.FEATHER),
+    DIFFUSION(Optics.Color.YELLOW,Items.HONEYCOMB),
+    PERCEPTION(Optics.Color.YELLOW,Items.PRISMARINE_CRYSTALS),
+    TRACTION(Optics.Color.RED,Items.LEAD),
+    ACCELERATION(Optics.Color.RED,Items.SUGAR),
+    INSIGHT(Optics.Color.VIOLET,Items.SPYGLASS),
+    RENEWAL(Optics.Color.GREEN,Items.GOLDEN_APPLE),
+    QUENCHING(Optics.Color.GREEN,Items.SNOWBALL),
+    SOUL_BINDING(Optics.Color.VIOLET,Items.SOUL_SAND),
+    DISPLACEMENT(Optics.Color.BLUE,Items.ENDER_PEARL),
+    ABSORPTION(Optics.Color.GREEN,Items.GHAST_TEAR),
+    CONDUCTION(Optics.Color.YELLOW,Items.LIGHTNING_ROD),
+    RUPTURE(Optics.Color.RED,Items.POINTED_DRIPSTONE);
+
+    public final RegistryObject<Item> item;
+    public final Optics.Color color;
+    public final Item ingredient;
+    Catalyst(Optics.Color color,Item ingredient){
+      this.color=color;
+      this.ingredient=ingredient;
+      item=material(name().toLowerCase(java.util.Locale.ROOT)+"_catalyst");
+    }
+  }
+  // Load the complete family during deferred registration.
+  private static final Catalyst[] CATALYSTS=Catalyst.values();
+  public static final RegistryObject<Item> ATTRACTION=Catalyst.ATTRACTION.item,
+      EXPANSION=Catalyst.EXPANSION.item, COMBUSTION=Catalyst.COMBUSTION.item;
 
   public static Optics.Color catalyst(ItemStack stack){
-    if(stack.is(ATTRACTION.get()))return Optics.Color.CYAN;
-    if(stack.is(EXPANSION.get()))return Optics.Color.BLUE;
-    if(stack.is(COMBUSTION.get()))return Optics.Color.ORANGE;
+    if(!stack.isEmpty())for(var type:CATALYSTS)if(stack.is(type.item.get()))return type.color;
     return null;
   }
 

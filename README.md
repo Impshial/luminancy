@@ -97,6 +97,24 @@ The Bench supports ordinary 3×3 crafting without a cost. Each player has a sepa
 | Attraction Catalyst | Catalyst Base and Block of Iron | 25 mB | 10 SU Nexus |
 | Expansion Catalyst | Catalyst Base and TNT | 25 mB | 10 SU Spatium |
 | Combustion Catalyst | Catalyst Base and Fire Charge | 25 mB | 10 SU Ignis |
+| Propagation Catalyst | Catalyst Base and Repeater | 25 mB | 10 SU Essentia |
+| Compaction Catalyst | Catalyst Base and Piston | 25 mB | 10 SU Lux |
+| Growth Catalyst | Catalyst Base and Bone Meal | 25 mB | 10 SU Vita |
+| Separation Catalyst | Catalyst Base and Iron Bars | 25 mB | 10 SU Essentia |
+| Passage Catalyst | Catalyst Base and Leather | 25 mB | 10 SU Vita |
+| Sweep Catalyst | Catalyst Base and Feather | 25 mB | 10 SU Impetus |
+| Diffusion Catalyst | Catalyst Base and Honeycomb | 25 mB | 10 SU Lux |
+| Perception Catalyst | Catalyst Base and Prismarine Crystals | 25 mB | 10 SU Lux |
+| Traction Catalyst | Catalyst Base and Lead | 25 mB | 10 SU Impetus |
+| Acceleration Catalyst | Catalyst Base and Sugar | 25 mB | 10 SU Impetus |
+| Insight Catalyst | Catalyst Base and Spyglass | 25 mB | 10 SU Essentia |
+| Renewal Catalyst | Catalyst Base and Golden Apple | 25 mB | 10 SU Vita |
+| Quenching Catalyst | Catalyst Base and Snowball | 25 mB | 10 SU Vita |
+| Soul Binding Catalyst | Catalyst Base and Soul Sand | 25 mB | 10 SU Essentia |
+| Displacement Catalyst | Catalyst Base and Ender Pearl | 25 mB | 10 SU Spatium |
+| Absorption Catalyst | Catalyst Base and Ghast Tear | 25 mB | 10 SU Vita |
+| Conduction Catalyst | Catalyst Base and Lightning Rod | 25 mB | 10 SU Lux |
+| Rupture Catalyst | Catalyst Base and Pointed Dripstone | 25 mB | 10 SU Impetus |
 
 Make each Catalyst Base in the Athanor with four Sugar, four Clay Balls, one brewed potion, 250 mB Luminall and 25 SU Essentia. The 15-second cycle returns one Glass Bottle. Water Bottles do not work.
 
@@ -106,15 +124,21 @@ Craft eight Stone Bricks around Infused Glowstone Dust nine times for 81 Ritual 
 
 Place the Imbuement Altar in the center, eight Ring Foundations around it, and Pylons in positions three and seven along each edge. White ghosts mark missing components, red marks an obstruction, and green briefly confirms placement. Hold an Altar, Ring Foundation, Pylon or Luminance Wand to see the guide again. Three dim purple rings appear when the structure is complete.
 
-Deposit a pickaxe, then right-click the Altar with an empty hand to choose an Imbuement. Shift-right-click with an empty hand to retrieve the tool or a Pylon attachment. Mount Reservoirs and one matching finished Catalyst on the Pylons. Keep three blocks above the Altar and two above each attachment clear. Spectra Conduits can refill mounted Reservoirs while idle.
+Place a tool or sword on the Altar. Right-click the Altar with an empty hand, choose a tab and click **Select**. Installed tabs still show their details. To retrieve a tool, right-click the floating item or Shift-right-click the Altar with an empty hand. Shift-right-click a Pylon with an empty hand to retrieve its attachment.
 
-| Imbuement | Base price | Catalyst | Effect |
-| --- | --- | --- | --- |
-| Magnetism | 64 Impetus, 32 Spatium | Attraction | Pulls loose items and XP within eight blocks while held in either hand. |
-| Excavation | 64 Impetus, 128 Spatium | Expansion | Mines a 3×3 plane on the struck face. Sneak for a single block. |
-| Auto Smelt | 128 Ignis | Combustion | Smelts eligible drops after Fortune. Silk Touch takes precedence. |
+Mount Reservoirs and one matching finished Catalyst on the Pylons. Keep three blocks above the Altar and two above each attachment clear. Spectra Conduits can refill mounted Reservoirs while idle. Right-click a Reservoir with another to pour into it. An empty held Reservoir draws instead. Shift-right-click to draw into a partially full Reservoir. Transfers stop at capacity and never mix Spectra. Active rituals lock their supplies.
 
-All three are learned automatically. The second Imbuement on a pickaxe costs 1.5 times its base SU and the third costs twice its base SU. Each requires one Catalyst. Amber rings indicate missing requirements. The selected name rotates above the pickaxe. When the rings turn white, right-click the Altar once with a Luminance Wand without sneaking.
+| Item | Available Imbuements |
+| --- | --- |
+| Pickaxe | Excavation, Auto Smelt, Vein Mining, Magnetism, Compression |
+| Axe | Tree Felling, Replanting, Auto Smelt, Barkcraft, Magnetism |
+| Shovel | Excavation, Pathfinding, Auto Smelt, Magnetism, Sifting |
+| Hoe | Cultivation, Harvest, Resowing, Pollination, Magnetism |
+| Sword | Afterimage, Siphon, Frostbind, Chain Lightning, Execution |
+
+All five choices are learned automatically. Each ritual installs one ability on that item. The first costs the base SU, the second costs 1.5 times the base and the rest cost twice the base. Each requires one Catalyst. Amber rings indicate missing requirements. The selected name rotates above the item. When the rings turn white, right-click the Altar once with a Luminance Wand without sneaking.
+
+Sneak to mine or dig a single block. Vein Mining joins face-connected ore to the Excavation plane. Silk Touch skips Sifting and Auto Smelt. A Sifting find replaces the ordinary drops. Hold the pickaxe to compress collected materials when both crafting directions match. Cut a trunk at the base to fell a tree and carry matching saplings to replant. Use the Hoe with seeds in your offhand for Resowing or bone meal in your offhand for Pollination.
 
 The ritual lasts 12 seconds. Spectra swirl around all three rings. At 9.5 seconds the Catalyst strikes the spinning outer ring with a flash, quiet thunder and a slight camera shake nearby. The Altar consumes the required Spectra and Catalyst on impact. An interruption before the burst costs nothing. After the burst the result and payment are permanent. The rings spin for another second and then settle. Repeat with a new selection for each additional Imbuement.
 

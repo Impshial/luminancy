@@ -23,8 +23,11 @@ final class ResearchPreview {
   }
 
   static final List<Entry> ITEMS = List.of(
-      new Entry("pickaxe", Items.DIAMOND_PICKAXE, Category.TOOLS, Imbuement.LEARNED),
-      new Entry("sword", Items.DIAMOND_SWORD, Category.WEAPONS, List.of()),
+      new Entry("pickaxe", Items.DIAMOND_PICKAXE, Category.TOOLS, Imbuement.Family.PICKAXE.choices),
+      new Entry("axe", Items.DIAMOND_AXE, Category.TOOLS, Imbuement.Family.AXE.choices),
+      new Entry("shovel", Items.DIAMOND_SHOVEL, Category.TOOLS, Imbuement.Family.SHOVEL.choices),
+      new Entry("hoe", Items.DIAMOND_HOE, Category.TOOLS, Imbuement.Family.HOE.choices),
+      new Entry("sword", Items.DIAMOND_SWORD, Category.WEAPONS, Imbuement.Family.SWORD.choices),
       new Entry("helmet", Items.IRON_HELMET, Category.ARMOR, List.of()),
       new Entry("chestplate", Items.DIAMOND_CHESTPLATE, Category.ARMOR, List.of()),
       new Entry("fishing_rod", Items.FISHING_ROD, Category.TOOLS, List.of()),

@@ -123,6 +123,7 @@ public final class Luminancy {
     Fabric.register();
     VestmentsBench.register();
     Industry.register(bus);
+    Afterimage.register(bus);
     ITEMS.register("infused_glowstone", () -> new BlockItem(INFUSED_GLOWSTONE.get(), new Item.Properties()));
     ITEMS.register("polished_crying_obsidian",
         () -> new BlockItem(POLISHED_CRYING_OBSIDIAN.get(), new Item.Properties()));

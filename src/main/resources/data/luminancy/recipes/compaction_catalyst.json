@@ -1,0 +1,18 @@
+{
+  "type": "luminancy:artisan",
+  "ingredients": [
+    {
+      "item": "luminancy:catalyst_base"
+    },
+    {
+      "item": "minecraft:piston"
+    }
+  ],
+  "luminall": 25,
+  "spectra": "yellow",
+  "units": 10,
+  "result": {
+    "item": "luminancy:compaction_catalyst",
+    "count": 1
+  }
+}

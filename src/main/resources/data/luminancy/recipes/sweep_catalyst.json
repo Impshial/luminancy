@@ -1,0 +1,18 @@
+{
+  "type": "luminancy:artisan",
+  "ingredients": [
+    {
+      "item": "luminancy:catalyst_base"
+    },
+    {
+      "item": "minecraft:feather"
+    }
+  ],
+  "luminall": 25,
+  "spectra": "red",
+  "units": 10,
+  "result": {
+    "item": "luminancy:sweep_catalyst",
+    "count": 1
+  }
+}

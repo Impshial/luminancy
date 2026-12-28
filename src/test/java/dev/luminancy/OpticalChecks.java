@@ -244,6 +244,7 @@ public final class OpticalChecks {
   }
 
   public static void run(){
+    ImbuementChecks.run();
     checkPylonFootprint();
     storage();
     interference();

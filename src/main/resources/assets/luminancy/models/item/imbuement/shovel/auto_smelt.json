@@ -1,0 +1,13 @@
+{
+  "textures": {"layer0": "luminancy:item/imbuement/shovel/auto_smelt", "particle": "#layer0"},
+  "elements": [
+    {"from":[11,13,7.5],"to":[12,14,8.5],"faces":{"south":{"uv":[11,1,12,2],"texture":"#layer0"},"north":{"uv":[12,1,11,2],"texture":"#layer0"}}},
+    {"from":[12,13,7.5],"to":[13,14,8.5],"faces":{"south":{"uv":[12,1,13,2],"texture":"#layer0"},"north":{"uv":[13,1,12,2],"texture":"#layer0"}}},
+    {"from":[13,13,7.5],"to":[14,14,8.5],"faces":{"south":{"uv":[13,1,14,2],"texture":"#layer0"},"north":{"uv":[14,1,13,2],"texture":"#layer0"}}},
+    {"from":[14,12,7.5],"to":[15,13,8.5],"faces":{"south":{"uv":[14,1,15,2],"texture":"#layer0"},"north":{"uv":[15,1,14,2],"texture":"#layer0"}}},
+    {"from":[14,11,7.5],"to":[15,12,8.5],"faces":{"south":{"uv":[14,2,15,3],"texture":"#layer0"},"north":{"uv":[15,2,14,3],"texture":"#layer0"}}},
+    {"from":[13,10,7.5],"to":[14,11,8.5],"faces":{"south":{"uv":[15,3,16,4],"texture":"#layer0"},"north":{"uv":[16,3,15,4],"texture":"#layer0"}}},
+    {"from":[13,9,7.5],"to":[14,10,8.5],"faces":{"south":{"uv":[15,4,16,5],"texture":"#layer0"},"north":{"uv":[16,4,15,5],"texture":"#layer0"}}},
+    {"from":[12,8,7.5],"to":[13,9,8.5],"faces":{"south":{"uv":[14,5,15,6],"texture":"#layer0"},"north":{"uv":[15,5,14,6],"texture":"#layer0"}}}
+  ]
+}

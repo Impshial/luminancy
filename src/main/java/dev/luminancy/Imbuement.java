@@ -12,9 +12,37 @@ import static dev.luminancy.Optics.Color.*;
 
 /** Learned by everyone. Only entries on the tool grant effects or affect prices. */
 public enum Imbuement {
-  MAGNETISM("magnetism",CYAN,new Cost(RED,64),new Cost(BLUE,32)),
-  EXCAVATION("excavation",BLUE,new Cost(RED,64),new Cost(BLUE,128)),
-  AUTO_SMELT("auto_smelt",ORANGE,new Cost(ORANGE,128));
+  MAGNETISM(CYAN,()->Industry.Catalyst.ATTRACTION, new Cost(RED,64), new Cost(BLUE,32)),
+  EXCAVATION(BLUE,()->Industry.Catalyst.EXPANSION, new Cost(RED,64), new Cost(BLUE,128)),
+  AUTO_SMELT(ORANGE,()->Industry.Catalyst.COMBUSTION, new Cost(ORANGE,128)),
+  VEIN_MINING(VIOLET,()->Industry.Catalyst.PROPAGATION, new Cost(CYAN,96), new Cost(BLUE,64), new Cost(VIOLET,160)),
+  COMPRESSION(YELLOW,()->Industry.Catalyst.COMPACTION, new Cost(RED,32), new Cost(YELLOW,96), new Cost(BLUE,32)),
+  TREE_FELLING(BLUE,()->Industry.Catalyst.EXPANSION, new Cost(RED,64), new Cost(GREEN,32), new Cost(BLUE,128)),
+  REPLANTING(GREEN,()->Industry.Catalyst.GROWTH, new Cost(YELLOW,16), new Cost(GREEN,64), new Cost(CYAN,16)),
+  BARKCRAFT(VIOLET,()->Industry.Catalyst.SEPARATION, new Cost(RED,16), new Cost(GREEN,16), new Cost(VIOLET,32)),
+  PATHFINDING(GREEN,()->Industry.Catalyst.PASSAGE, new Cost(RED,16), new Cost(GREEN,32), new Cost(BLUE,16)),
+  SIFTING(VIOLET,()->Industry.Catalyst.SEPARATION, new Cost(RED,64), new Cost(CYAN,32), new Cost(VIOLET,128)),
+  CULTIVATION(BLUE,()->Industry.Catalyst.EXPANSION, new Cost(RED,16), new Cost(GREEN,16), new Cost(BLUE,32)),
+  HARVEST(RED,()->Industry.Catalyst.SWEEP, new Cost(RED,64), new Cost(GREEN,16), new Cost(BLUE,16)),
+  RESOWING(GREEN,()->Industry.Catalyst.GROWTH, new Cost(GREEN,96), new Cost(CYAN,32), new Cost(BLUE,32)),
+  POLLINATION(YELLOW,()->Industry.Catalyst.DIFFUSION, new Cost(YELLOW,96), new Cost(GREEN,32), new Cost(BLUE,32)),
+  AFTERIMAGE(BLUE,()->Industry.Catalyst.DISPLACEMENT, new Cost(YELLOW,64), new Cost(CYAN,96), new Cost(BLUE,160)),
+  SIPHON(GREEN,()->Industry.Catalyst.ABSORPTION, new Cost(GREEN,64), new Cost(CYAN,16), new Cost(VIOLET,16)),
+  FROSTBIND(ORANGE,()->Industry.Catalyst.QUENCHING, new Cost(RED,16), new Cost(ORANGE,64), new Cost(CYAN,16)),
+  CHAIN_LIGHTNING(YELLOW,()->Industry.Catalyst.CONDUCTION, new Cost(RED,64), new Cost(YELLOW,160), new Cost(CYAN,96)),
+  EXECUTION(RED,()->Industry.Catalyst.RUPTURE, new Cost(RED,128), new Cost(CYAN,32), new Cost(VIOLET,64));
+
+  public enum Family {
+    PICKAXE(EXCAVATION,AUTO_SMELT,VEIN_MINING,MAGNETISM,COMPRESSION),
+    AXE(TREE_FELLING,REPLANTING,AUTO_SMELT,BARKCRAFT,MAGNETISM),
+    SHOVEL(EXCAVATION,PATHFINDING,AUTO_SMELT,MAGNETISM,SIFTING),
+    HOE(CULTIVATION,HARVEST,RESOWING,POLLINATION,MAGNETISM),
+    SWORD(AFTERIMAGE,SIPHON,FROSTBIND,CHAIN_LIGHTNING,EXECUTION);
+
+    public final List<Imbuement> choices;
+    Family(Imbuement... choices){this.choices=List.of(choices);}
+    public String path(){return name().toLowerCase(Locale.ROOT);}
+  }
 
   public record Cost(Color color,int base) {
     public int units(int installed){return base*(2+Math.min(2,installed))/2;}
@@ -24,29 +52,46 @@ public enum Imbuement {
   public final String path,id;
   public final Color accent;
   public final List<Cost> costs;
-  Imbuement(String path,Color accent,Cost... costs){
-    this.path=path; id="luminancy:"+path; this.accent=accent; this.costs=List.of(costs);
+  private final java.util.function.Supplier<Industry.Catalyst> reagent;
+  Imbuement(Color accent,java.util.function.Supplier<Industry.Catalyst> reagent,Cost... costs){
+    this.reagent=reagent;
+    path=name().toLowerCase(Locale.ROOT);
+    id="luminancy:"+path; this.accent=accent; this.costs=List.of(costs);
   }
   public Component title(){return Component.translatable("imbuement.luminancy."+path);}
-  public Component description(){return Component.translatable("imbuement.luminancy."+path+".description");}
-  public Item catalyst(){return switch(this){
-    case MAGNETISM -> Industry.ATTRACTION.get();
-    case EXCAVATION -> Industry.EXPANSION.get();
-    case AUTO_SMELT -> Industry.COMBUSTION.get();
-  };}
-  public Item ingredient(){return switch(this){
-    case MAGNETISM -> Items.IRON_BLOCK;
-    case EXCAVATION -> Items.TNT;
-    case AUTO_SMELT -> Items.FIRE_CHARGE;
-  };}
+  public Component description(ItemStack stack){
+    var family=family(stack);
+    if(this==AUTO_SMELT && family==Family.AXE || (this==AUTO_SMELT || this==EXCAVATION) && family==Family.SHOVEL)
+      return Component.translatable("imbuement.luminancy."+path+"."+family.path());
+    return Component.translatable("imbuement.luminancy."+path+".description");
+  }
+  public Item catalyst(){return reagent.get().item.get();}
+  public Item ingredient(){return reagent.get().ingredient;}
   public static Imbuement find(String id){
     for(var ability:LEARNED)if(ability.id.equals(id))return ability;
     return null;
   }
-  public static boolean eligible(ItemStack stack){
-    return !stack.isEmpty() && (stack.getItem() instanceof PickaxeItem || stack.is(ItemTags.PICKAXES)
-        || stack.canPerformAction(ToolActions.PICKAXE_DIG));
+  public static Family family(ItemStack stack){
+    if(stack.isEmpty())return null;
+    var item=stack.getItem();
+    if(item instanceof PickaxeItem || stack.is(ItemTags.PICKAXES))return Family.PICKAXE;
+    if(item instanceof AxeItem || stack.is(ItemTags.AXES))return Family.AXE;
+    if(item instanceof ShovelItem || stack.is(ItemTags.SHOVELS))return Family.SHOVEL;
+    if(item instanceof HoeItem || stack.is(ItemTags.HOES))return Family.HOE;
+    if(item instanceof SwordItem || stack.is(ItemTags.SWORDS))return Family.SWORD;
+    if(stack.canPerformAction(ToolActions.PICKAXE_DIG))return Family.PICKAXE;
+    if(stack.canPerformAction(ToolActions.AXE_DIG))return Family.AXE;
+    if(stack.canPerformAction(ToolActions.SHOVEL_DIG))return Family.SHOVEL;
+    if(stack.canPerformAction(ToolActions.HOE_DIG))return Family.HOE;
+    if(stack.canPerformAction(ToolActions.SWORD_DIG) || stack.canPerformAction(ToolActions.SWORD_SWEEP))return Family.SWORD;
+    return null;
   }
+  public static List<Imbuement> choices(ItemStack stack){
+    var family=family(stack);
+    return family==null?List.of():family.choices;
+  }
+  public static boolean eligible(ItemStack stack){return family(stack)!=null;}
+  public boolean applies(ItemStack stack){return choices(stack).contains(this);}
   private static Tag data(ItemStack stack){return stack.hasTag()?stack.getTag().get(KEY):null;}
   static boolean valid(ItemStack stack){
     var tag=data(stack);
@@ -54,22 +99,16 @@ public enum Imbuement {
         && (list.isEmpty() || list.getElementType()==Tag.TAG_STRING));
   }
   public boolean installed(ItemStack stack){
-    return data(stack) instanceof ListTag list && list.contains(StringTag.valueOf(id));
+    return data(stack) instanceof ListTag list && list.contains(StringTag.valueOf(id)) && applies(stack);
   }
   public static int count(ItemStack stack){
-    if(!(data(stack) instanceof ListTag list))return 0;
-    var ids=new HashSet<String>();
-    for(var entry:list){
-      var key=entry.getAsString();
-      if(key.startsWith("luminancy:") && ResourceLocation.tryParse(key)!=null)ids.add(key);
-    }
-    return ids.size();
+    return installedOn(stack).size();
   }
   public static Set<Imbuement> installedOn(ItemStack stack){
     Set<Imbuement> result=new LinkedHashSet<>();
     if(data(stack) instanceof ListTag list)for(Tag entry:list){
       var ability=find(entry.getAsString());
-      if(ability!=null)result.add(ability);
+      if(ability!=null && ability.applies(stack))result.add(ability);
     }
     return result;
   }
@@ -78,6 +117,7 @@ public enum Imbuement {
     return find(list.getString(list.size()-1));
   }
   void append(ItemStack stack){
+    if(!valid(stack) || !applies(stack) || installed(stack))throw new IllegalArgumentException(id);
     var tag=stack.getOrCreateTag();
     var list=tag.getList(KEY,Tag.TAG_STRING);
     list.add(StringTag.valueOf(id));tag.put(KEY,list);

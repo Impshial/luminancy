@@ -52,6 +52,7 @@ public final class LuminallClient {
     event.registerBlockEntityRenderer(Industry.STORAGE.get(),c->IndustryRenderer::tank);
     event.registerBlockEntityRenderer(Industry.LINE.get(),c->IndustryRenderer::line);
     event.registerBlockEntityRenderer(Industry.FURNACE.get(),c->IndustryRenderer::hearth);
+    event.registerEntityRenderer(dev.luminancy.Afterimage.TYPE.get(),AfterimageRenderer::new);
     event.registerEntityRenderer(Luminancy.LUMINA_ORB.get(), LuminaOrbRenderer::new);
     event.registerBlockEntityRenderer(Luminancy.INFUSER_BE.get(), InfuserRenderer::new);
     event.registerBlockEntityRenderer(Luminall.TANK_BE.get(), LuminallTankRenderer::new);

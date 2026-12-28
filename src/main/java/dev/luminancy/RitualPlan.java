@@ -58,7 +58,7 @@ public record RitualPlan(Imbuement choice, int installed, Map<Color,Integer> ava
     if(!level.getBlockState(center.above(2)).isAir() || !level.getBlockState(center.above(3)).isAir()
         || !level.getBlockState(center.above(4)).isAir())clear=false;
     String failure=!formed?"incomplete":stack.isEmpty()?"empty":!Imbuement.valid(stack)?"target":
-        choice==null?"select":choice.installed(stack)?"duplicate":!clear?"clearance":
+        choice==null?"select":!choice.applies(stack)?"target":choice.installed(stack)?"duplicate":!clear?"clearance":
         remaining.values().stream().anyMatch(n->n>0)?"short":catalyst<0?"catalyst":null;
     return new RitualPlan(choice,installed,Map.copyOf(available),List.copyOf(debits),catalyst,failure);
   }

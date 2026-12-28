@@ -1,0 +1,18 @@
+{
+  "type": "luminancy:artisan",
+  "ingredients": [
+    {
+      "item": "luminancy:catalyst_base"
+    },
+    {
+      "item": "minecraft:leather"
+    }
+  ],
+  "luminall": 25,
+  "spectra": "green",
+  "units": 10,
+  "result": {
+    "item": "luminancy:passage_catalyst",
+    "count": 1
+  }
+}

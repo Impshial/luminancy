@@ -14,11 +14,11 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      Luminancy.id("main"), () -> "11", "11"::equals, "11"::equals);
+      Luminancy.id("main"), () -> "12", "12"::equals, "12"::equals);
 
-  private record TakePickaxe(ResourceLocation dimension,BlockPos pos,long revision){}
-  public static void takePickaxe(RitualEntity altar){
-    CHANNEL.sendToServer(new TakePickaxe(altar.getLevel().dimension().location(),altar.getBlockPos(),altar.revision()));
+  private record TakeAltarItem(ResourceLocation dimension,BlockPos pos,long revision){}
+  public static void takeAltarItem(RitualEntity altar){
+    CHANNEL.sendToServer(new TakeAltarItem(altar.getLevel().dimension().location(),altar.getBlockPos(),altar.revision()));
   }
 
   private record Choose(int menu,long session,long revision,int row){}
@@ -65,9 +65,9 @@ public final class LuminaNetwork {
   }
 
   static void init() {
-    CHANNEL.registerMessage(13,TakePickaxe.class,
+    CHANNEL.registerMessage(13,TakeAltarItem.class,
         (m,b)->b.writeResourceLocation(m.dimension).writeBlockPos(m.pos).writeLong(m.revision),
-        b->new TakePickaxe(b.readResourceLocation(),b.readBlockPos(),b.readLong()),(m,context)->{
+        b->new TakeAltarItem(b.readResourceLocation(),b.readBlockPos(),b.readLong()),(m,context)->{
           var ctx=context.get();var player=ctx.getSender();
           if(player!=null)ctx.enqueueWork(()->AltarTarget.take(player,m.dimension,m.pos,m.revision));
           ctx.setPacketHandled(true);

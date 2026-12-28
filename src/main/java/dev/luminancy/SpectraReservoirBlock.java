@@ -35,7 +35,10 @@ public final class SpectraReservoirBlock extends BaseEntityBlock {
   @Override public void setPlacedBy(Level level,BlockPos pos,BlockState state,net.minecraft.world.entity.LivingEntity placer,ItemStack item){
     super.setPlacedBy(level,pos,state,placer,item);
     if(!level.isClientSide && state.getValue(MOUNTED) && level.getBlockEntity(pos) instanceof SpectraReservoirBlockEntity store)
+    {
       store.remember(item);
+      RitualEntity.mountSound(level,pos.below());
+    }
   }
   @Override public BlockState updateShape(BlockState state,net.minecraft.core.Direction side,BlockState neighbor,
       LevelAccessor level,BlockPos pos,BlockPos other){
@@ -57,6 +60,7 @@ public final class SpectraReservoirBlock extends BaseEntityBlock {
   @Override public InteractionResult use(BlockState s,Level w,BlockPos pos,Player p,InteractionHand hand,BlockHitResult hit){
     if(!(w.getBlockEntity(pos) instanceof SpectraReservoirBlockEntity store))return InteractionResult.PASS;
     var held=p.getItemInHand(hand);
+    if(held.is(SpectraEquipment.CONTAINER.get()))return transfer(w,pos,p,hand,store);
     if(store.mounted() && held.isEmpty() && p.isShiftKeyDown()){
       if(w.isClientSide)return InteractionResult.SUCCESS;
       if(!(p instanceof ServerPlayer player) || !allowed(w,pos,player)
@@ -68,6 +72,17 @@ public final class SpectraReservoirBlock extends BaseEntityBlock {
     if(!held.isEmpty())return InteractionResult.PASS;
     if(!w.isClientSide)p.displayClientMessage(store.contents().label(LuminaConfig.RESERVOIR_SU.get()),true);
     return InteractionResult.sidedSuccess(w.isClientSide);
+  }
+  static InteractionResult transfer(Level world,BlockPos pos,Player player,InteractionHand hand,SpectraReservoirBlockEntity store){
+    if(world.isClientSide)return InteractionResult.SUCCESS;
+    if(!(player instanceof ServerPlayer p) || !allowed(world,pos,p) || store.locked()
+        || store.mounted() && !RitualAreas.mayUse(p,pos.below()))return InteractionResult.FAIL;
+    var held=p.getItemInHand(hand);
+    if(!held.is(SpectraEquipment.CONTAINER.get()))return InteractionResult.FAIL;
+    var carried=SpectraContents.of(held);
+    boolean pour=!player.isShiftKeyDown() && carried.units()>0;
+    if(!pour && !LuminaHooks.get().canDraw(p.serverLevel(),pos,p.getUUID()))return InteractionResult.FAIL;
+    return move(p,hand,carried,store.contents(),LuminaConfig.RESERVOIR_SU.get(),pour,store::set);
   }
   private static boolean allowed(Level world,BlockPos pos,ServerPlayer player){
     return !player.isSpectator()&&player.mayBuild()&&player.canReach(pos,0)&&world.mayInteract(player,pos)
@@ -89,7 +104,12 @@ public final class SpectraReservoirBlock extends BaseEntityBlock {
     if(!(player instanceof ServerPlayer p)||!allowed(world,pos,p))return InteractionResult.FAIL;
     ItemStack held=p.getItemInHand(hand);
     if(!held.is(vial?SpectraEquipment.VIAL.get():SpectraEquipment.CONTAINER.get()))return InteractionResult.FAIL;
-    var carried=SpectraContents.of(held);boolean deposit=vial&&carried.units()>0;
+    var carried=SpectraContents.of(held);
+    return move(p,hand,carried,placed,capacity,vial&&carried.units()>0,commit);
+  }
+  private static InteractionResult move(ServerPlayer p,InteractionHand hand,SpectraContents carried,SpectraContents placed,
+      int capacity,boolean deposit,Consumer<SpectraContents> commit){
+    ItemStack held=p.getItemInHand(hand);
     var src=deposit?carried:placed;var dst=deposit?placed:carried;
     int n=Math.min(src.units(),(deposit?capacity:SpectraContents.capacity(held))-dst.units());
     if(n<=0||!dst.accepts(src.color()))return InteractionResult.FAIL;

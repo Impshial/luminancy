@@ -10,7 +10,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Ray target for the rotating pickaxe. No change to the Altar's collision or outline. */
+/** Ray target for the rotating tool. No change to the Altar's collision or outline. */
 public final class AltarTarget {
   public static final float HEIGHT=1.4f;
   private AltarTarget(){}
