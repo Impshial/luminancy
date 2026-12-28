@@ -12,6 +12,8 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 
 /** Local geometry in block model pixels. Glass and transport contents have separate surfaces. */
 final class IndustryRenderer {
@@ -103,21 +105,35 @@ final class IndustryRenderer {
     if(!wet(c)){render.frame(c);return;}
     long ticks=c.getLevel().getGameTime();
     if(c instanceof SpectraTank t)render.spectral(t.kind().rgb,ticks);
-    else {
-      var f=((LuminallTankBlockEntity)c).tank.getFluid();
-      var prop=IClientFluidTypeExtensions.of(f.getFluid());
-      render.material(sprite(prop.getStillTexture(f)),prop.getTintColor(f),228,light);
-    }
+    else render.fluidMaterial(((LuminallTankBlockEntity)c).tank.getFluid());
     // Draw contents behind the glass, even when they use a separate texture atlas.
     render.liquid(c,ticks%100000+partial);
     render.frame(c);
+  }
+  private void fluidMaterial(FluidStack fluid){
+    var prop=IClientFluidTypeExtensions.of(fluid.getFluid());
+    var texture=prop.getStillTexture(fluid);
+    material(sprite(texture==null?MissingTextureAtlasSprite.getLocation():texture),prop.getTintColor(fluid),228,worldLight);
+  }
+  private void itemFill(int amount,int capacity){
+    double fraction=Math.min(1,amount/(double)Math.max(1,capacity));
+    box(.09,.09,.09,15.82,Math.max(.1,15.8*fraction),15.82);
+  }
+  static void fluidTankItem(IFluidHandlerItem tank,PoseStack pose,MultiBufferSource source,int light){
+    var draw=new IndustryRenderer(pose,source,light);
+    var fluid=tank==null?FluidStack.EMPTY:tank.getFluidInTank(0);
+    if(!fluid.isEmpty()){
+      draw.fluidMaterial(fluid);
+      draw.itemFill(fluid.getAmount(),tank.getTankCapacity(0));
+    }
+    draw.frame(null);
   }
   static void tankItem(SpectraContents value,PoseStack pose,MultiBufferSource source,int light){
     var draw=new IndustryRenderer(pose,source,light);
     if(value.units()>0){
       var w=Minecraft.getInstance().level;
       draw.spectral(value.color().rgb,w==null?0:w.getGameTime());
-      draw.box(.09,.09,.09,15.82,Math.max(.1,15.8*value.units()/SpectraTank.CAPACITY),15.82);
+      draw.itemFill(value.units(),SpectraTank.CAPACITY);
     }
     draw.frame(null);
   }

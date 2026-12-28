@@ -1,7 +1,8 @@
 package dev.luminancy;
 
 import java.util.*;
-import net.minecraft.core.particles.*;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.level.*;
 import net.minecraft.world.damagesource.*;
 import net.minecraft.world.effect.*;
@@ -53,6 +54,8 @@ public final class SwordEffects {
     var level=p.serverLevel();
     var visited=new HashSet<LivingEntity>();
     visited.add(start);
+    var path=new ArrayList<Vec3>(JUMPS+1);
+    path.add(start.getBoundingBox().getCenter());
     var current=start;
     for(int jump=0;jump<JUMPS;jump++){
       var from=current;
@@ -62,22 +65,15 @@ public final class SwordEffects {
           .stream().min(Comparator.comparingDouble(e->e.distanceToSqr(from))).orElse(null);
       if(next==null)break;
       visited.add(next);
-      arc(level,current.getBoundingBox().getCenter(),next.getBoundingBox().getCenter());
+      path.add(next.getBoundingBox().getCenter());
       next.hurt(level.damageSources().indirectMagic(p,p),ARC_DAMAGE);
       current=next;
     }
-  }
-  private static void arc(ServerLevel w,Vec3 a,Vec3 b){
-    var last=a;
-    for(int i=1;i<=6;i++){
-      var end=i==6?b:a.lerp(b,i/6d).add((w.random.nextDouble()-.5)*.36,
-          (w.random.nextDouble()-.5)*.48,(w.random.nextDouble()-.5)*.36);
-      int n=Math.max(1,(int)Math.ceil(last.distanceTo(end)*9));
-      for(int k=0;k<n;k++){
-        var pos=last.lerp(end,k/(double)n);
-        w.sendParticles(ParticleTypes.ELECTRIC_SPARK,pos.x,pos.y,pos.z,1,0,0,0,0);
-      }
-      last=end;
-    }
+    if(path.size()<2)return;
+    LuminaNetwork.chainStrike(level,path);
+    // One sharp crack with a short thunder tail per chain, regardless of the number of jumps.
+    var at=path.get(0);
+    level.playSound(null,at.x,at.y,at.z,SoundEvents.LIGHTNING_BOLT_IMPACT,SoundSource.PLAYERS,1.65f,1.12f);
+    level.playSound(null,at.x,at.y,at.z,SoundEvents.LIGHTNING_BOLT_THUNDER,SoundSource.PLAYERS,.65f,1.65f);
   }
 }

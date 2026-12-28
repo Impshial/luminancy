@@ -2,6 +2,7 @@ package dev.luminancy.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.luminancy.Luminancy;
+import dev.luminancy.Luminall;
 import dev.luminancy.SpectraCollectorItem;
 import dev.luminancy.SpectraContents;
 import dev.luminancy.SpectraEquipment;
@@ -13,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 
 public final class SpectraContainerItemRenderer extends BlockEntityWithoutLevelRenderer {
   private static final SpectraContainerItemRenderer INSTANCE = new SpectraContainerItemRenderer(Minecraft.getInstance());
@@ -31,6 +33,11 @@ public final class SpectraContainerItemRenderer extends BlockEntityWithoutLevelR
                                      MultiBufferSource buffers, int light, int overlay) {
     if (stack.is(dev.luminancy.Industry.PIPE.get().asItem())) {
       IndustryRenderer.pipeItem(pose, buffers, light);
+      return;
+    }
+    if (stack.is(Luminall.TANK_ITEM.get())) {
+      IndustryRenderer.fluidTankItem(stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM)
+          .orElse(null), pose, buffers, light);
       return;
     }
     var mc = Minecraft.getInstance();

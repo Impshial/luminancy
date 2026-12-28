@@ -27,6 +27,13 @@ public final class OpticalEffects {
   private record Active(BeamState state,List<BeamLeg> path) {}
   private static final Map<UUID,Active> cycles=new HashMap<>();
   private static final Set<OpticDevice> previews=Collections.newSetFromMap(new WeakHashMap<>());
+  private static final List<ChainBolt> strikes=new ArrayList<>();
+  public static void chainStrike(net.minecraft.resources.ResourceLocation dimension,long seed,List<Vec3> path){
+    var world=Minecraft.getInstance().level;
+    if(world==null || !world.dimension().location().equals(dimension) || path.size()<2 || path.size()>ImbuementBalance.JUMPS+1)return;
+    strikes.add(new ChainBolt(world.getGameTime(),seed,path));
+    beamRevision++;
+  }
   private static long beamRevision;
   public static long beamRevision(){return beamRevision;}
   record Afterglow(BeamState beam,long ended){
@@ -116,7 +123,7 @@ public final class OpticalEffects {
       sounds.values().forEach(manager::stop);
       flashes.values().forEach(f->manager.stop(f.opening));
       finishing.forEach(manager::stop);
-      sounds.clear();flashes.clear();finishing.clear();cycles.clear();impacts.clear();stores.clear();previews.clear();
+      strikes.clear();sounds.clear();flashes.clear();finishing.clear();cycles.clear();impacts.clear();stores.clear();previews.clear();
       beamRevision++;
     }
   }
@@ -146,6 +153,7 @@ public final class OpticalEffects {
     var world=Minecraft.getInstance().level;
     if(e.phase==net.minecraftforge.event.TickEvent.Phase.END&&world!=null){
       expireFlashes();
+      if(strikes.removeIf(b->b.expired(world.getGameTime())))beamRevision++;
       finishing.removeIf(sound->!Minecraft.getInstance().getSoundManager().isActive(sound));
       impacts.values().removeIf(hit->world.getGameTime()-hit.ended()>=IMPACT_DELAY+IMPACT_TICKS);
     }
@@ -157,6 +165,7 @@ public final class OpticalEffects {
   public static double fraction(BeamState s,long now,float partial){return Mth.clamp((now-s.start()+(double)partial)/BeamState.DURATION,0,1);}
   private record BeamLight(UUID id,int index){}
   public static void beamLights(ClientLevel w,Map<Object,LightSources.Moving> lights){
+    for(var strike:strikes)strike.lights(w.getGameTime(),lights);
     for(var active:cycles.values()){
       var cycle=active.state;
       beamLights(lights,cycle.id(),cycle.sampleAt(),w.getGameTime()-cycle.start(),active.path);
@@ -199,11 +208,16 @@ public final class OpticalEffects {
     }
   }
   @SubscribeEvent public static void render(RenderLevelStageEvent e){
-    if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || cycles.isEmpty()&&impacts.isEmpty()&&flashes.isEmpty()&&previews.isEmpty())return;
+    if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || strikes.isEmpty()&&cycles.isEmpty()&&impacts.isEmpty()&&flashes.isEmpty()&&previews.isEmpty())return;
     var mc=Minecraft.getInstance();if(mc.level==null)return;
     var eye=e.getCamera().getPosition();var out=mc.renderBuffers().bufferSource();var pose=e.getPoseStack();
     double now=mc.level.getGameTime()+(double)e.getPartialTick();
     long wallTime=Util.getMillis();
+    if(!strikes.isEmpty()){
+      var bolts=out.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW);
+      for(var strike:strikes)strike.render(bolts,pose.last().pose(),eye,now);
+      out.endBatch(SpectraBeamMaterial.SAMPLE_GLOW);
+    }
     for(var f:flashes.values())
       for(var leg:f.path)if(e.getFrustum().isVisible(new AABB(leg.ray().from(),leg.ray().to()).inflate(.32)))
         draw(leg,pose,out,eye,(wallTime-f.started)/50.);

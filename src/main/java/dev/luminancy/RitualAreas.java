@@ -46,6 +46,13 @@ public final class RitualAreas extends SavedData {
       float f=net.minecraft.util.Mth.clamp(Math.min(elapsed/10,(Ritual.FRAMES-elapsed)/20),0,1);
       return .5f*f*f*(3-2*f);
     }
+    public static double catalystHeight(long ticks,float partial){
+      return .47+.05*Math.sin((Math.floorMod(ticks,48)+partial)*Math.PI/24);
+    }
+    public static net.minecraft.world.phys.AABB catalystBounds(long ticks,float partial){
+      double y=catalystHeight(ticks,partial);
+      return new net.minecraft.world.phys.AABB(.19,y-.35,.19,.81,y+.35,.81);
+    }
     public boolean formed() { return floor && installed == Ritual.COMPLETE; }
     public boolean running(long now) { return formed() && start >= 0 && now >= start && now-start < Ritual.DURATION; }
   }
@@ -247,8 +254,8 @@ public final class RitualAreas extends SavedData {
         data.update(w,new State(center,true,a.installed,a.start,a.lanes,true));
         w.playSound(null,center.above(3),SoundEvents.ENCHANTMENT_TABLE_USE,SoundSource.BLOCKS,1f,.92f);
         w.playSound(null,center.above(3),SoundEvents.LIGHTNING_BOLT_THUNDER,SoundSource.BLOCKS,.38f,1.2f);
-      }else if(elapsed==60){
-        w.playSound(null,center.above(3),SoundEvents.RESPAWN_ANCHOR_CHARGE,SoundSource.BLOCKS,.8f,1.2f);
+      }else if(elapsed==Ritual.DURATION*(Ritual.FRAMES-20)/Ritual.FRAMES){
+        w.playSound(null,center.above(),SoundEvents.RESPAWN_ANCHOR_CHARGE,SoundSource.BLOCKS,.85f,.95f);
       }else if(elapsed==Ritual.PAYMENT_TICK-20){
         w.playSound(null,center.above(3),SoundEvents.TRIDENT_RETURN,SoundSource.BLOCKS,.85f,1.2f);
       }
@@ -324,6 +331,7 @@ public final class RitualAreas extends SavedData {
     update(w,new State(c,true,Ritual.COMPLETE,payment.start(),payment.lanes(),false));
     altar.select(quote.choice());
     w.playSound(null,c.above(),SoundEvents.BEACON_ACTIVATE,SoundSource.BLOCKS,1f,.95f);
+    w.playSound(null,c.above(),SoundEvents.RESPAWN_ANCHOR_CHARGE,SoundSource.BLOCKS,.85f,1.2f);
     return InteractionResult.CONSUME;
   }
 }

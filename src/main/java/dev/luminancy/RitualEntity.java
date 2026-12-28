@@ -23,7 +23,7 @@ public final class RitualEntity extends BlockEntity {
   public boolean reservoir(){return vessel()!=null;}
   @Override public void onLoad(){
     super.onLoad();
-    if(level instanceof ServerLevel server && pylon() && stack.is(SpectraEquipment.CONTAINER.get()))
+    if(level instanceof ServerLevel server && pylon() && !stack.isEmpty())
       server.scheduleTick(worldPosition,getBlockState().getBlock(),1);
   }
   // Older worlds saved a complete reservoir item on the pylon. Convert once on the
@@ -48,13 +48,21 @@ public final class RitualEntity extends BlockEntity {
   void select(Imbuement ability){selected=ability;revision++;sync(false);}
   void settle(ItemStack next){stack=next;}
   boolean clear(){
-    return (level.getBlockState(worldPosition.above()).isAir() || reservoir()) && level.getBlockState(worldPosition.above(2)).isAir();
+    var above=level.getBlockState(worldPosition.above());
+    return (above.isAir() || reservoir() || above.is(Ritual.MOUNTED_CATALYST.get()) && mountable(stack))
+        && level.getBlockState(worldPosition.above(2)).isAir();
   }
   boolean locked(){
     return level instanceof ServerLevel w && RitualAreas.get(w).locked(worldPosition,w.getGameTime());
   }
   void sync(boolean mountChanged){
     setChanged();
+    if(mountChanged && pylon() && level instanceof ServerLevel server){
+      var pos=worldPosition.above();
+      var above=server.getBlockState(pos);
+      if(mountable(stack) && above.isAir())server.setBlockAndUpdate(pos,Ritual.MOUNTED_CATALYST.get().defaultBlockState());
+      else if(stack.isEmpty() && above.is(Ritual.MOUNTED_CATALYST.get()))server.removeBlock(pos,false);
+    }
     level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),2);
     if(mountChanged)for(Direction d:Direction.values()){
       var p=worldPosition.relative(d);
@@ -86,7 +94,7 @@ public final class RitualEntity extends BlockEntity {
         if(stack.isEmpty())return InteractionResult.PASS;
       }else{
         if(!mountable(held)||!stack.isEmpty()||reservoir())return InteractionResult.FAIL;
-        if(!clear())return RitualAreas.message(p,"clearance");
+        if(!clear() || !RitualAreas.mayUse(p,worldPosition.above()))return RitualAreas.message(p,"clearance");
       }
     }
     if (stack.isEmpty() && !held.isEmpty()) {

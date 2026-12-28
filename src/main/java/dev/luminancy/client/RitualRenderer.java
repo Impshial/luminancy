@@ -75,7 +75,7 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
       var quote=RitualView.quote(state);
       int band=quote==null?(lane==0?0:lane<0?0xffbf32:0x58f597):
           quote.indicator(Ritual.OFFSETS.indexOf(pos.subtract(state.center())),level.getGameTime()%400+partial);
-      RitualEffects.mount(entity,elapsed,pose,buffers,lane,band);
+      RitualEffects.mount(entity,elapsed,partial,pose,buffers,lane,band);
       return;
     }
     var area=RitualView.at(pos.below());
@@ -115,7 +115,7 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
       if(t>10&&t<Ritual.FRAMES)blur(buffers.getBuffer(SpectraBeamMaterial.GUIDE),pose.last().pose(),t);
       if(charge(t)>0)RitualLightning.rings(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),pose.last().pose(),
           pos.asLong()^area.start(),t);
-      if(area.running(level.getGameTime()))RitualEffects.catalystFlight(level,t,pose,buffers,area);
+      if(area.running(level.getGameTime()))RitualEffects.catalystFlight(level,t,partial,pose,buffers,area);
       var burst=RitualView.burst(area.center(),level.getGameTime());
       if(burst!=null)RitualEffects.burst(pose.last().pose(),buffers,burst.center(),burst.progress(level.getGameTime(),partial));
     }

@@ -44,6 +44,7 @@ public final class RitualView {
     RitualPlan quote;
     long sampled=-1;
     Hum hum;
+    Swirl swirl;
     final long[] flash=new long[Ritual.OFFSETS.size()];
     Preview(RitualAreas.State s,long now) { state=s; showUntil=now+100; }
   }
@@ -131,11 +132,38 @@ public final class RitualView {
       pitch=.76f+.72f*rise;
     }
   }
+  // One moving wind source covers the entire cloud, regardless of the Reservoir count.
+  private static final class Swirl extends net.minecraft.client.resources.sounds.AbstractTickableSoundInstance {
+    final Preview area;
+    Swirl(Preview area,float t){
+      super(net.minecraft.sounds.SoundEvents.ELYTRA_FLYING,net.minecraft.sounds.SoundSource.BLOCKS,RandomSource.create());
+      this.area=area;
+      looping=true;
+      move(t);
+    }
+    private void move(float t){
+      var center=area.state.center();
+      var at=orbit(0,t-55,0);
+      x=center.getX()+at.x;y=center.getY()+1+at.y;z=center.getZ()+at.z;
+      volume=swirlVolume(t)*(.69f+.10f*(float)Math.sin(t*.34));
+      pitch=.87f+.33f*ease((t-40)/80);
+    }
+    @Override public void tick(){
+      var level=Minecraft.getInstance().level;
+      if(level==null || area.swirl!=this || previews.get(area.state.center())!=area){stop();return;}
+      float t=area.state.frame(level.getGameTime(),0);
+      if(swirlVolume(t)<=0 || area.state.paid()){stop();return;}
+      move(t);
+    }
+  }
   @SubscribeEvent public static void ambient(net.minecraftforge.event.TickEvent.ClientTickEvent e){
     var mc=Minecraft.getInstance();
     if(e.phase!=net.minecraftforge.event.TickEvent.Phase.END || mc.player==null || mc.isPaused())return;
     for(var p:previews.values()){
       boolean nearby=p.state.center().closerToCenterThan(mc.player.position(),16);
+      float t=p.state.frame(mc.level.getGameTime(),0);
+      if(!nearby || p.state.paid() || swirlVolume(t)<=0)p.swirl=null;
+      else if(p.swirl==null)mc.getSoundManager().play(p.swirl=new Swirl(p,t));
       var plan=nearby?quote(p.state):null;
       if(!nearby || (!p.state.running(mc.level.getGameTime()) && (plan==null || !plan.ready())))p.hum=null;
       else if(p.hum==null || !mc.getSoundManager().isActive(p.hum))mc.getSoundManager().play(p.hum=new Hum(p));
@@ -168,7 +196,7 @@ public final class RitualView {
         out.put(new Emitter(floor,i),new Moving(at,at.add(0,gap,0),0xffffff,5,15));
         if(s.lane(pos)<0){
           var color=Industry.catalyst(be.stack());
-          if(color!=null)out.put(new Emitter(floor,4),Moving.point(origin.add(catalystPosition(Ritual.OFFSETS.get(i),t)),color.rgb,5,15));
+          if(color!=null)out.put(new Emitter(floor,4),Moving.point(origin.add(catalystPosition(Ritual.OFFSETS.get(i),t,now,0)),color.rgb,5,15));
           continue;
         }
         if(!be.reservoir() || t<40 || t>=Ritual.IMPACT_FRAME)continue;

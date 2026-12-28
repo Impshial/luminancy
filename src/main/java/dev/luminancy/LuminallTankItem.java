@@ -19,6 +19,12 @@ public final class LuminallTankItem extends BlockItem {
   }
 
   @Override
+  public void initializeClient(
+      java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> out) {
+    out.accept(new dev.luminancy.client.SpectraContainerItemRenderer.Extension());
+  }
+
+  @Override
   public ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
     boolean creative = getBlock() == Luminall.CREATIVE_TANK.get();
     if (!creative && getBlock() != Luminall.TANK.get()) return super.initCapabilities(stack, nbt);

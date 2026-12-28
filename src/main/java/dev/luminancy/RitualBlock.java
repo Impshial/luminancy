@@ -61,7 +61,8 @@ public class RitualBlock extends Block {
   @Override public void tick(BlockState s,ServerLevel w,BlockPos pos,net.minecraft.util.RandomSource rng){
     if(w.getBlockEntity(pos) instanceof RitualEntity mount && mount.pylon()){
       mount.migrateReservoir();
-      if(!mount.stack().isEmpty() && !w.getBlockState(pos.above()).isAir())mount.eject();
+      var above=w.getBlockState(pos.above());
+      if(!mount.stack().isEmpty() && !above.isAir() && !above.is(Ritual.MOUNTED_CATALYST.get()))mount.eject();
       mount.sync(true);
     }
   }

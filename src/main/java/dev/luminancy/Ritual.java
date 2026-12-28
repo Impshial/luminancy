@@ -14,6 +14,7 @@ public final class Ritual {
   public static final RegistryObject<RitualBlock> ALTAR = Luminancy.BLOCKS.register("imbuement_altar", () -> new RitualBlock.WithEntity(Part.ALTAR));
   public static final RegistryObject<RitualBlock> FOUNDATION = block("ring_foundation", Part.FOUNDATION);
   public static final RegistryObject<RitualBlock> PYLON = Luminancy.BLOCKS.register("pylon", () -> new RitualBlock.WithEntity(Part.PYLON));
+  public static final RegistryObject<Block> MOUNTED_CATALYST=Luminancy.BLOCKS.register("mounted_catalyst",MountedCatalystBlock::new);
   public static final RegistryObject<BlockEntityType<RitualEntity>> ENTITY = Luminancy.BES.register("ritual_component",
       () -> BlockEntityType.Builder.of(RitualEntity::new, ALTAR.get(), PYLON.get()).build(null));
   public static final List<BlockPos> OFFSETS = layout();

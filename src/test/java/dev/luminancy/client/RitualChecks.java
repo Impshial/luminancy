@@ -7,6 +7,7 @@ import dev.luminancy.RitualAreas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import static dev.luminancy.client.RitualMotion.*;
+import static dev.luminancy.RitualAreas.State.catalystHeight;
 
 public final class RitualChecks {
   private static void check(boolean ok,String message){
@@ -27,6 +28,16 @@ public final class RitualChecks {
         "incorrect requirements for "+first+", "+second+", "+third);
   }
   public static void run(){
+    var path=java.util.List.of(Vec3.ZERO,new Vec3(4,1,0),new Vec3(4,4,0),new Vec3(6,4,3));
+    var bolt=new ChainBolt(42,37,path);
+    var lights=new java.util.HashMap<Object,dev.luminancy.client.light.LightSources.Moving>();
+    bolt.lights(42,lights);
+    check(lights.size()==3 && lights.values().stream().allMatch(l->l.level()==15 &&
+        path.indexOf(l.start())+1==path.indexOf(l.end())),"light follows all three Chain Lightning jumps");
+    check(ChainBolt.strength(2)<ChainBolt.strength(3),"lightning return stroke");
+    lights.clear();
+    bolt.lights(49,lights);
+    check(lights.isEmpty() && bolt.expired(49),"no lingering lightning");
     var m=Imbuement.MAGNETISM;var x=Imbuement.EXCAVATION;var s=Imbuement.AUTO_SMELT;
     order(m,x,s,160,224,256);order(m,s,x,192,288,192);
     order(x,m,s,160,176,256);order(x,s,m,192,192,192);
@@ -59,18 +70,31 @@ public final class RitualChecks {
     near(shake(1,0),0,"shake settles");
     near(shake(.2f,12),0,"no distant shake");
     check(shake(.2f,3)>.1 && shake(.2f,3)<=.16 && shake(.2f,9)<shake(.2f,3),"subtle local impact");
+    near(swirlVolume(40),0,"quiet before Spectra rise");
+    near(swirlVolume(55),1,"orbit at full volume");
+    near(swirlVolume(Ritual.IMPACT_FRAME),0,"swirl stops at impact");
+    near(catalystYaw(20,.5f),92.25,"Catalyst spin between ticks");
+    near(catalystYaw(79,1),360,"Catalyst spin wrap");
+    near(catalystHeight(12,0)-catalystHeight(36,0),.10,"Catalyst bob");
+    for(int tick=0;tick<48;tick++){
+      var box=RitualAreas.State.catalystBounds(tick,.5f).move(0,1,0);
+      check(box.minY>1 && box.maxY<2,"Catalyst clears Pylon and stays inside upper cell");
+      check(box.clip(new Vec3(.5,1.47,4),new Vec3(.5,1.47,-1)).isPresent(),"idle Catalyst aim");
+      check(box.clip(new Vec3(.5,1.47,4),new Vec3(.5,1.47,1)).isEmpty(),"occluded Catalyst");
+      check(box.clip(new Vec3(.5,.8,4),new Vec3(.5,.8,-1)).isEmpty(),"Pylon aim");
+    }
     for(int dx:new int[]{-4,-2,2,4})for(int sign:new int[]{-1,1}){
       var lane=new BlockPos(dx,1,sign*(6-Math.abs(dx)));
-      var start=catalystPosition(lane,0);
-      near(start.distanceTo(Vec3.atBottomCenterOf(lane).add(0,CATALYST_HEIGHT,0)),0,"starts on cap");
+      var start=catalystPosition(lane,0,1000,0);
+      near(start.distanceTo(Vec3.atBottomCenterOf(lane).add(0,catalystHeight(1000,0),0)),0,"launch from hover");
       double last=Double.POSITIVE_INFINITY;
       for(int tick=0;tick<=Ritual.PAYMENT_TICK;tick++){
-        var at=catalystPosition(lane,state.frame(1000+tick,0));
+        var at=catalystPosition(lane,state.frame(1000+tick,0),1000+tick,0);
         double radius=at.subtract(PIVOT).horizontalDistance();
         check(radius<last,"continuous inward Catalyst flight");
         last=radius;
       }
-      var hit=catalystPosition(lane,Ritual.IMPACT_FRAME);
+      var hit=catalystPosition(lane,Ritual.IMPACT_FRAME,1000+Ritual.PAYMENT_TICK,0);
       near(hit.distanceTo(PIVOT),ringRadius(0),"arrive on the outer ring");
       near(hit.distanceTo(ringCenterline(0,Ritual.IMPACT_FRAME,azimuth(lane))),0,"meet tilted ring");
       near(hit.distanceTo(catalystImpact(lane)),0,"burst at contact");

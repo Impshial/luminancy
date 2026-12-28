@@ -48,11 +48,9 @@ public final class FluidSpill extends Block {
   }
 
   public static void queue(ServerLevel l, BlockPos p, FluidStack fluid) {
-    if (fluid.isEmpty()) return;
-    int kind =
-        fluid.getFluid().isSame(Luminall.SOURCE.get())
-            ? 0
-            : fluid.getFluid().isSame(Fluids.LAVA) ? 2 : 1;
+    // Keep kind 0 readable so older Luminall puddles can finish evaporating.
+    if (fluid.isEmpty() || fluid.getFluid().isSame(Luminall.SOURCE.get())) return;
+    int kind = fluid.getFluid().isSame(Fluids.LAVA) ? 2 : 1;
     pending.add(new Pending(l, p.immutable(), kind));
   }
 

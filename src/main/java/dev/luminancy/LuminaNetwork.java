@@ -1,10 +1,13 @@
 package dev.luminancy;
 
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraftforge.api.distmarker.Dist;
@@ -14,7 +17,15 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      Luminancy.id("main"), () -> "12", "12"::equals, "12"::equals);
+      Luminancy.id("main"), () -> "13", "13"::equals, "13"::equals);
+
+  private record ChainStrike(ResourceLocation dimension,long seed,List<Vec3> path){}
+  static void chainStrike(ServerLevel level,List<Vec3> path){
+    var start=path.get(0);
+    var target=new PacketDistributor.TargetPoint(start.x,start.y,start.z,64,level.dimension());
+    CHANNEL.send(PacketDistributor.NEAR.with(()->target),
+        new ChainStrike(level.dimension().location(),level.random.nextLong(),List.copyOf(path)));
+  }
 
   private record TakeAltarItem(ResourceLocation dimension,BlockPos pos,long revision){}
   public static void takeAltarItem(RitualEntity altar){
@@ -65,6 +76,14 @@ public final class LuminaNetwork {
   }
 
   static void init() {
+    CHANNEL.registerMessage(14,ChainStrike.class,
+        (m,b)->{b.writeResourceLocation(m.dimension).writeLong(m.seed);b.writeCollection(m.path,BeamState::vector);},
+        b->new ChainStrike(b.readResourceLocation(),b.readLong(),b.readList(BeamState::vector)),(m,context)->{
+          var ctx=context.get();
+          ctx.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->
+              dev.luminancy.client.OpticalEffects.chainStrike(m.dimension,m.seed,m.path)));
+          ctx.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     CHANNEL.registerMessage(13,TakeAltarItem.class,
         (m,b)->b.writeResourceLocation(m.dimension).writeBlockPos(m.pos).writeLong(m.revision),
         b->new TakeAltarItem(b.readResourceLocation(),b.readBlockPos(),b.readLong()),(m,context)->{

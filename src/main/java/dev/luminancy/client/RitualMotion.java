@@ -89,15 +89,23 @@ final class RitualMotion {
     return PIVOT.add(horizontal*Math.cos(entry+turn),radius*Math.sin(latitude),horizontal*Math.sin(entry+turn));
   }
   static Vec3 orbitEntry(int index){return orbit(azimuth(Ritual.OFFSETS.get(index)),0,0);}
-  static final double CATALYST_HEIGHT=.305;
+  // Use world time for idle motion, independent of whether an Altar has formed.
+  static float catalystYaw(long ticks,float partial){
+    return (Math.floorMod(ticks,80)+partial)*4.5f;
+  }
+  static float swirlVolume(float t){
+    return ease((t-40)/15)*ease((Ritual.IMPACT_FRAME-t)/8);
+  }
   static Vec3 catalystImpact(BlockPos off){
     return ringCenterline(0,Ritual.IMPACT_FRAME,azimuth(off));
   }
   static float shake(float progress,double distance){
     return .16f*ease((float)(12-distance)/8)*ease(progress*8)*ease(1-progress);
   }
-  static Vec3 catalystPosition(BlockPos off,float t){
-    var from=new Vec3(.5+off.getX(),1+cap(t)+CATALYST_HEIGHT,.5+off.getZ());
+  static Vec3 catalystPosition(BlockPos off,float t,long ticks,float partial){
+    // Launch from the current bob height, then smoothly release the idle motion.
+    double height=Mth.lerp((double)ease(t/10),dev.luminancy.RitualAreas.State.catalystHeight(ticks,partial),.47);
+    var from=new Vec3(.5+off.getX(),1+cap(t)+height,.5+off.getZ());
     return arc(from,catalystImpact(off),Math.min(1,t/Ritual.IMPACT_FRAME));
   }
   static Vec3 arc(Vec3 start,Vec3 end,double u){return start.lerp(end,u).add(0,6.2*u*(1-u),0);}

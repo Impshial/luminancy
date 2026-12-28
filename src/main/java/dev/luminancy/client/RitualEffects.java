@@ -22,7 +22,7 @@ final class RitualEffects {
       default->4;
     };
   }
-  static void mount(RitualEntity be,float t,PoseStack pose,MultiBufferSource buffers,int debit,int band){
+  static void mount(RitualEntity be,float t,float partial,PoseStack pose,MultiBufferSource buffers,int debit,int band){
     var stack=be.stack();
     float y=1+cap(t);
     if(y>1.001)RitualLightning.gap(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),pose.last().pose(),
@@ -39,10 +39,10 @@ final class RitualEffects {
     }
     if(stack.isEmpty())return;
     if(debit>=0 && Industry.catalyst(stack)!=null){
-      catalyst(be,pose,buffers,new Vec3(.5,y+CATALYST_HEIGHT,.5));
+      catalyst(be,pose,buffers,new Vec3(.5,y+RitualAreas.State.catalystHeight(be.getLevel().getGameTime(),partial),.5),partial);
     }
   }
-  static void catalystFlight(net.minecraft.world.level.Level level,float t,PoseStack pose,MultiBufferSource buffers,RitualAreas.State state){
+  static void catalystFlight(net.minecraft.world.level.Level level,float t,float partial,PoseStack pose,MultiBufferSource buffers,RitualAreas.State state){
     int lane=state.lanes().indexOf(-1);
     if(lane<0)return;
     int i=lane+9;
@@ -50,8 +50,8 @@ final class RitualEffects {
     if(be==null)return;
     var color=Industry.catalyst(be.stack());
     if(color==null)return;
-    var center=catalystPosition(Ritual.OFFSETS.get(i),t);
-    catalyst(be,pose,buffers,center);
+    var center=catalystPosition(Ritual.OFFSETS.get(i),t,level.getGameTime(),partial);
+    catalyst(be,pose,buffers,center,partial);
     RitualLightning.catalyst(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),pose.last().pose(),
         center,source(i,t).add(0,-1,0),be.getBlockPos().asLong(),t,color.rgb);
   }
@@ -140,12 +140,12 @@ final class RitualEffects {
       line(out,m,at,at.add(dir.scale(.22*(1-u))),.02*(1-u),0xffffff,(int)(255*(1-u)));
     }
   }
-  private static void catalyst(RitualEntity mount,PoseStack pose,MultiBufferSource buffers,Vec3 center){
+  private static void catalyst(RitualEntity mount,PoseStack pose,MultiBufferSource buffers,Vec3 center,float partial){
     var mc=Minecraft.getInstance();
     float scale=.8f;
     pose.pushPose();
     pose.translate(center.x,center.y,center.z);
-    pose.mulPose(Axis.YP.rotationDegrees(180-mc.gameRenderer.getMainCamera().getYRot()));
+    pose.mulPose(Axis.YP.rotationDegrees(catalystYaw(mount.getLevel().getGameTime(),partial)));
     pose.scale(scale,scale,scale);
     mc.getItemRenderer().renderStatic(mount.stack(),ItemDisplayContext.FIXED,LightTexture.FULL_BRIGHT,
         OverlayTexture.NO_OVERLAY,pose,buffers,mount.getLevel(),0);

@@ -128,6 +128,8 @@ Place a tool or sword on the Altar. Right-click the Altar with an empty hand, ch
 
 Mount Reservoirs and one matching finished Catalyst on the Pylons. Keep three blocks above the Altar and two above each attachment clear. Spectra Conduits can refill mounted Reservoirs while idle. Right-click a Reservoir with another to pour into it. An empty held Reservoir draws instead. Shift-right-click to draw into a partially full Reservoir. Transfers stop at capacity and never mix Spectra. Active rituals lock their supplies.
 
+Mounted Catalysts float and rotate above the Pylon. Aim at the Catalyst to identify it in Jade. Aim at the Pylon to see its attachment and any stored Spectra. Shift-right-click the floating Catalyst with an empty hand to retrieve it.
+
 | Item | Available Imbuements |
 | --- | --- |
 | Pickaxe | Excavation, Auto Smelt, Vein Mining, Magnetism, Compression |
@@ -140,7 +142,9 @@ All five choices are learned automatically. Each ritual installs one ability on 
 
 Sneak to mine or dig a single block. Vein Mining joins face-connected ore to the Excavation plane. Silk Touch skips Sifting and Auto Smelt. A Sifting find replaces the ordinary drops. Hold the pickaxe to compress collected materials when both crafting directions match. Cut a trunk at the base to fell a tree and carry matching saplings to replant. Use the Hoe with seeds in your offhand for Resowing or bone meal in your offhand for Pollination.
 
-The ritual lasts 12 seconds. Spectra swirl around all three rings. At 9.5 seconds the Catalyst strikes the spinning outer ring with a flash, quiet thunder and a slight camera shake nearby. The Altar consumes the required Spectra and Catalyst on impact. An interruption before the burst costs nothing. After the burst the result and payment are permanent. The rings spin for another second and then settle. Repeat with a new selection for each additional Imbuement.
+Chain Lightning has a 20% chance to arc to up to three additional hostiles on a direct sword hit. Each jump deals 4 magic damage within six blocks. The bolts briefly light nearby surfaces and produce one crack per chain.
+
+The ritual lasts 12 seconds. The Pylons crank as they rise and lower. A rushing sound follows the Spectra around all three rings. At 9.5 seconds the Catalyst strikes the spinning outer ring with a flash, quiet thunder and a slight camera shake nearby. The Altar consumes the required Spectra and Catalyst on impact. An interruption before the burst costs nothing. After the burst the result and payment are permanent. The rings spin for another second and then settle. Repeat with a new selection for each additional Imbuement.
 
 ## Extraction Platform
 
@@ -164,7 +168,7 @@ Wrench is the standalone wand's only mode. Sneak-scroll moves through the hotbar
 
 ## Collecting and storing Luminall
 
-One mB of Luminall equals one Lumina. Place a Lumina Drain over a Tank and stand on it with a wand selected to deposit up to 10 whole Lumina per second. Fractional charge stays in the wand. An ordinary Tank holds 8,000 mB. Sneak and right-click it with both hands empty to pack it for transport. Breaking a Tank spills its contents.
+One mB of Luminall equals one Lumina. Place a Lumina Drain over a Tank and stand on it with a wand selected to deposit up to 10 whole Lumina per second. Fractional charge stays in the wand. An ordinary Tank holds 8,000 mB. Sneak and right-click it with both hands empty to pack it for transport. The inventory icon shows the stored fluid and fill level. Breaking a Tank discards its contents. Luminall leaves no puddle.
 
 Craft a Lumina Collector with four stone, two uncharged shards and an empty Reservoir. Sneak with both hands empty while looking at it to see its range. Collectors share nearby sources. Finite plants and crops eventually die. A Collector holds 4,000 mB. Place a Tank on top or use a glass bottle on the Collector to fill a 250 mB serving.
 
@@ -182,7 +186,7 @@ Craft each coal or charcoal into eight matching pieces. Recombine eight of one k
 
 Tanks use dark gray frames. Luminall Pipes and Spectra Conduits have near-black rails and windows that show moving contents. Luminall Pipes have rounded corners and lavender stripes. Spectra Conduit stripes are white when unassigned and show the assigned Spectra color even when idle.
 
-Each Spectra Tank holds 16,000 SU. Each ordinary Tank holds 8,000 mB by default. Touching compatible tanks connect across faces. Contents fall first, then spread sideways. A port fills its own tank before the tanks above it. A wet port draws from the highest continuous filled tank above it first. An empty upper port cannot drain a lower tank. Packing recovers only that block’s contents. Mining a Spectra Tank with a pickaxe keeps its contents. Breaking an ordinary Tank can spill its local fluid.
+Each Spectra Tank holds 16,000 SU. Each ordinary Tank holds 8,000 mB by default. Touching compatible tanks connect across faces. Contents fall first, then spread sideways. A port fills its own tank before the tanks above it. A wet port draws from the highest continuous filled tank above it first. An empty upper port cannot drain a lower tank. Packing recovers only that block’s contents. Mining a Spectra Tank with a pickaxe keeps its contents. Pack an ordinary Tank to keep its local fluid.
 
 Use the Luminance Wand in Wrench mode. Right-click a Spectra Conduit body to cycle the connected run through the seven types and back to unassigned. Adjacent runs connect only when their assignments match. Right-click a contact on either system to switch that face between Flow (receive) and Pull (supply). Set the source to Pull and leave receivers on Flow. Sneak and right-click to recover one neutral segment. Endpoint settings on other segments stay in place.
 
