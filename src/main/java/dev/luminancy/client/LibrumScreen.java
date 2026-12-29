@@ -28,10 +28,12 @@ final class LibrumScreen extends Screen {
   private boolean takeBook;
   private List<Material> materials;
   private int section;
-  private record Page(Component title,ItemStack icon,List<Component> lines){}
+  private record Page(Component title,ItemStack icon,List<Component> lines,LibrumImbuement imbuement){}
   private List<Page> pages=List.of();
   private Page selectedItem;
   private static final String[] SECTIONS={"catalog","imbuements","alchemy","spells"};
+  private final List<ItemStack> bookmarks=List.of(new ItemStack(Luminancy.OCULUS.get()),
+      new ItemStack(Items.DIAMOND_PICKAXE),new ItemStack(Items.POTION),new ItemStack(Luminancy.LUMINANCE_WAND.get()));
   private static final int[] COLORS={0xff375b42,0xff72386a,0xff985529,0xff314b86};
   private Optics.Color color;
   private String selectedKey;
@@ -116,29 +118,11 @@ final class LibrumScreen extends Screen {
     spread = 0;
   }
 
-  static Component appliesTo(Imbuement ability){
-    var tools=Component.empty();
-    boolean first=true;
-    for(var family:Imbuement.Family.values()){
-      if(!family.choices.contains(ability))continue;
-      if(!first)tools.append(", ");
-      tools.append(label("tool."+family.path()));
-      first=false;
-    }
-    return label("applies_to",tools);
-  }
-
   private void updateDetails(){
     var choices=new java.util.ArrayList<Page>();
     if(section==1)for(var ability:Imbuement.LEARNED){
-      var lines=new java.util.ArrayList<Component>();
-      lines.add(Rank.required(ability).label());
-      lines.add(appliesTo(ability));
-      lines.add(ability.description(ItemStack.EMPTY));
-      lines.add(ability.ingredient().getDescription().copy().append(" > ").append(ability.catalyst().getDescription()));
-      lines.add(label("costs"));
-      for(var cost:ability.costs)lines.add(cost.color().spectrumName().copy().append("  "+cost.units(0)+" / "+cost.units(1)+" / "+cost.units(2)+" SU"));
-      choices.add(new Page(ability.title(),new ItemStack(ability.catalyst()),lines));
+      var detail=new LibrumImbuement(ability);
+      choices.add(new Page(ability.title(),detail.catalyst,List.of(),detail));
     }
     // Alchemy notes remain in saved knowledge until the recipes are finalized.
     if(section==3)for(var r:MagicRecipe.all(minecraft.level,MagicRecipe.Kind.LEARN)){
@@ -149,7 +133,7 @@ final class LibrumScreen extends Screen {
       lines.add(MagicClient.text("study",r.timing()));
       lines.add(r.spell().description());lines.add(label("cast",Component.keybind("key.luminancy.imbuement_wheel"),Component.keybind("key.use")));
       if(MagicClient.notes.getCompound("LEARN").contains(r.id().toString()))lines.add(label("learned"));
-      choices.add(new Page(r.spell().title(),new ItemStack(Luminancy.LUMINANCE_WAND.get()),lines));
+      choices.add(new Page(r.spell().title(),new ItemStack(Luminancy.LUMINANCE_WAND.get()),lines,null));
     }
     var order=java.util.Comparator.comparing((Page entry)->entry.title.getString(),String.CASE_INSENSITIVE_ORDER);
     pages=choices.stream().filter(p->p.title.getString().toLowerCase(java.util.Locale.ROOT).contains(detailQuery.toLowerCase(java.util.Locale.ROOT)))
@@ -193,14 +177,15 @@ final class LibrumScreen extends Screen {
   private void header(GuiGraphics g, LibrumArt art, int mx, int my, float tick) {
     art.item(book,59,42,44);
     art.text(label(SECTIONS[section]).copy().withStyle(ChatFormatting.BOLD),89,41,layout.pageWidth()-58,2.8f,INK,false);
-    for(int i=0;i<4;i++){
+    for(int i=0;i<bookmarks.size();i++){
       var ribbon=layout.ribbon(i);
       int c=COLORS[i];
       art.fill(ribbon,0xff381c17);
       g.fill(ribbon.x(),ribbon.y()+2,ribbon.right()-2,ribbon.bottom()-2,c);
       if(i==section||ribbon.contains(mx,my))g.fill(ribbon.x(),ribbon.y()+2,ribbon.right()-2,ribbon.bottom()-2,0x45ffffbb);
       g.fill(ribbon.x()+5,ribbon.y()+2,ribbon.x()+8,ribbon.bottom()-2,i==section?GOLD:0x44ffeebb);
-      art.text(label(SECTIONS[i]),ribbon.cx()+4,ribbon.cy(),ribbon.w()-21,1.48f,0xfffff1ce,true);
+      art.item(bookmarks.get(i),ribbon.cx()+3,ribbon.cy(),30);
+      if(ribbon.contains(mx,my))tooltip=label(SECTIONS[i]);
     }
     Rect field = layout.search(detail);
     art.fill(field, search.isFocused() ? 0xffd79626 : 0xff8c8072);
@@ -285,6 +270,11 @@ final class LibrumScreen extends Screen {
     }
     int x=layout.pageX(1)+9,w=layout.pageWidth()-18;
     art.text(selectedItem.title.copy().withStyle(ChatFormatting.BOLD),x,83,w,2.1f,INK,false);
+    if(selectedItem.imbuement!=null){
+      var hint=selectedItem.imbuement.draw(g,art,font,x,w,layout.footerY(),mx,my);
+      if(hint!=null)tooltip=hint;
+      return;
+    }
     var rows=new java.util.ArrayList<String>();
     for(var component:selectedItem.lines){
       String left=component.getString();
@@ -346,7 +336,7 @@ final class LibrumScreen extends Screen {
       onClose();
       return true;
     }
-    for(int i=0;i<4;i++)if(layout.ribbon(i).contains(x,y)){
+    for(int i=0;i<bookmarks.size();i++)if(layout.ribbon(i).contains(x,y)){
       press();section=i;detail=i>0;detailQuery="";
       if(detail)updateDetails();else updateCatalog();
       initSearch();return true;

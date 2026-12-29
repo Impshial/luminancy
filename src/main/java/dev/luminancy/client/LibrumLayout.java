@@ -11,12 +11,14 @@ record LibrumLayout(int width, int height, float scale, int rows) {
   }
 
   static LibrumLayout fit(int width, int height, int pixelHeight) {
-    float scale = Math.min(width / 792f, height / 490f);
+    float scale = Math.min(width / (680f + BOOKMARK_MARGIN), height / 490f);
     int rows = Math.max(6, Math.min(12, Math.min(pixelHeight / 53, height / 21)));
-    return new LibrumLayout(Math.round(width / scale)-112, Math.round(height / scale)-20, scale, rows);
+    return new LibrumLayout(Math.round(width / scale)-BOOKMARK_MARGIN, Math.round(height / scale)-20, scale, rows);
   }
 
-  Rect ribbon(int index){return new Rect(width-19,78+index*56,123,43);}
+  private static final int BOOKMARK_WIDTH=50;
+  private static final int BOOKMARK_MARGIN=BOOKMARK_WIDTH-19+8;
+  Rect ribbon(int index){return new Rect(width-19,78+index*56,BOOKMARK_WIDTH,43);}
   int center() { return width / 2; }
   int pageWidth() { return center() - 47; }
   int pageX(int page) { return page == 0 ? 35 : center() + 12; }
