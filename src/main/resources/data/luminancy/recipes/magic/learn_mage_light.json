@@ -1,0 +1,18 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "novice",
+  "spell": "mage_light",
+  "items": {
+    "minecraft:torch": 4,
+    "minecraft:amethyst_shard": 1
+  },
+  "spectra": {
+    "yellow": 30,
+    "violet": 15
+  },
+  "luminall": 125,
+  "ticks": 80,
+  "lumina": 10,
+  "cooldown": 20
+}

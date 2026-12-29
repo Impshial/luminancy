@@ -1,0 +1,19 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "adept",
+  "spell": "flourish",
+  "items": {
+    "minecraft:bone_meal": 8,
+    "minecraft:moss_block": 2,
+    "minecraft:honeycomb": 2
+  },
+  "spectra": {
+    "green": 120,
+    "yellow": 40
+  },
+  "luminall": 350,
+  "ticks": 160,
+  "lumina": 40,
+  "cooldown": 160
+}

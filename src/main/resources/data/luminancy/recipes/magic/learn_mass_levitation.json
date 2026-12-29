@@ -1,0 +1,20 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "expert",
+  "spell": "mass_levitation",
+  "items": {
+    "minecraft:phantom_membrane": 3,
+    "minecraft:feather": 12,
+    "minecraft:ender_pearl": 2
+  },
+  "spectra": {
+    "green": 140,
+    "blue": 120,
+    "violet": 60
+  },
+  "luminall": 550,
+  "ticks": 220,
+  "lumina": 90,
+  "cooldown": 300
+}

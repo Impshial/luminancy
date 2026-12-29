@@ -2,11 +2,12 @@
   "parent": "minecraft:block/block",
   "textures": {
     "altar_side": "luminancy:block/altar_side",
-    "altar_top": "luminancy:block/altar_top",
+    "altar_top_novice": "luminancy:block/altar_top_novice",
     "foundation_top": "luminancy:block/foundation_top",
     "particle": "luminancy:block/altar_side"
   },
   "elements": [
-    {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#altar_side"}, "east": {"texture": "#altar_side"}, "south": {"texture": "#altar_side"}, "west": {"texture": "#altar_side"}, "up": {"texture": "#altar_top"}, "down": {"texture": "#foundation_top"}}}
+    {"from": [0, 0, 0], "to": [16, 8, 16], "faces": {"north": {"texture": "#foundation_top", "uv": [0, 8, 16, 16]}, "east": {"texture": "#foundation_top", "uv": [0, 8, 16, 16]}, "south": {"texture": "#foundation_top", "uv": [0, 8, 16, 16]}, "west": {"texture": "#foundation_top", "uv": [0, 8, 16, 16]}, "up": {"texture": "#foundation_top", "uv": [0, 0, 16, 16]}, "down": {"texture": "#foundation_top", "uv": [0, 0, 16, 16]}}},
+    {"from": [0, 8, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#altar_side", "uv": [0, 4, 16, 12]}, "east": {"texture": "#altar_side", "uv": [0, 4, 16, 12]}, "south": {"texture": "#altar_side", "uv": [0, 4, 16, 12]}, "west": {"texture": "#altar_side", "uv": [0, 4, 16, 12]}, "up": {"texture": "#altar_top_novice", "uv": [0, 0, 16, 16]}, "down": {"texture": "#altar_side", "uv": [0, 4, 16, 12]}}}
   ]
 }

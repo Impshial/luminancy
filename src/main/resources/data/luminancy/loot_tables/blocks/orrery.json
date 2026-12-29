@@ -17,7 +17,8 @@
           "condition": "minecraft:block_state_property",
           "block": "luminancy:orrery",
           "properties": {
-            "upper": "false"
+            "upper": "false",
+            "right": "false"
           }
         }
       ]

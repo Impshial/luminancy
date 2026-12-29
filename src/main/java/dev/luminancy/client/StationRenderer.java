@@ -43,7 +43,7 @@ final class StationRenderer implements BlockEntityRenderer<Station> {
     }
     void book(){
       pose.pushPose();
-      pose.translate(8,13.43,13.85);pose.mulPose(Axis.XP.rotationDegrees(45));
+      pose.translate(24,19.4,9);pose.mulPose(Axis.XP.rotationDegrees(45));
       for(int sign:new int[]{-1,1}){
         pose.pushPose();pose.mulPose(Axis.ZP.rotationDegrees(sign*6));
         box(COVER,WHITE,light,sign*2.37,.03,-.34,4.73,.32,4.62);
@@ -99,7 +99,8 @@ final class StationRenderer implements BlockEntityRenderer<Station> {
       pose.popPose();
     }
     void orrery(Station s,float time,MultiBufferSource buffers){
-      if(s.hasBook())book();
+      if(s.hasBook()&&s.getLevel().getBlockState(s.getBlockPos().relative(s.getBlockState().getValue(StationBlock.FACING).getCounterClockWise()).above())
+          ==s.getBlockState().setValue(StationBlock.RIGHT,true).setValue(StationBlock.TOP,true))book();
       pose.translate(8,24.35,8);
       for(int band=0;band<3;band++)orbit(band,time);
       if(s.sample().isEmpty())return;
@@ -117,7 +118,7 @@ final class StationRenderer implements BlockEntityRenderer<Station> {
       }else mc.getItemRenderer().renderStatic(Station.material(s.sample()),ItemDisplayContext.NONE,light,overlay,pose,buffers,s.getLevel(),0);
     }
     void alchemy(Station s,float time){
-      pose.translate(10.96,0,7.25);
+      pose.translate(8,0,8);
       int total=0;
       for(int i=0;i<7;i++)total+=s.tanks.get(i).units();
       if(total==0)return;
@@ -171,7 +172,7 @@ final class StationRenderer implements BlockEntityRenderer<Station> {
   }
   private static int brighten(int rgb){return ((rgb&0xfefefe)>>1)+0x7f7f7f;}
 
-  private static void cradle(Station s,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay){
+  private static void wandCrafter(Station s,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay){
     var wand=s.displayedWand();
     if(wand.isEmpty())return;
     long ticks=s.getLevel().getGameTime();
@@ -194,12 +195,12 @@ final class StationRenderer implements BlockEntityRenderer<Station> {
   @Override public void render(Station s,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay){
     var state=s.getBlockState();
     var level=s.getLevel();
-    if(level==null||state.getValue(StationBlock.TOP)
+    if(level==null||state.getValue(StationBlock.RIGHT)||state.getValue(StationBlock.TOP)
         ||level.getBlockState(s.getBlockPos().above())!=state.setValue(StationBlock.TOP,true))return;
     pose.pushPose();
     pose.scale(.0625f,.0625f,.0625f);
     pose.translate(8,0,8);pose.mulPose(Axis.YP.rotationDegrees(-state.getValue(StationBlock.FACING).toYRot()));pose.translate(-8,0,-8);
-    if(s.kind==Magic.Kind.WANDCRAFTING_CRADLE)cradle(s,partial,pose,buffers,light,overlay);
+    if(s.kind==Magic.Kind.WAND_CRAFTER)wandCrafter(s,partial,pose,buffers,light,overlay);
     else{
       var mesh=new Mesh(pose,buffers.getBuffer(PARTS),light,overlay);
       float time=(level.getGameTime()%628320)+partial;

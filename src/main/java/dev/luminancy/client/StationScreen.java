@@ -15,13 +15,15 @@ import static dev.luminancy.client.MagicClient.text;
 import static dev.luminancy.client.Walnut.*;
 
 final class StationScreen extends AbstractContainerScreen<StationMenu> {
-  private int mode,scroll,selectedSlot;
+  private int mode,scroll,selectedSlot,offset;
+  private float scale=1;
+  private Walnut.Control clear;
   private MagicRecipe selected;
   private Walnut.Control action;
   private Component tooltip;
   private List<MagicRecipe> choices=List.of();
   StationScreen(StationMenu menu,Inventory inv,Component title){
-    super(menu,inv,title);imageWidth=WIDTH;imageHeight=HEIGHT;
+    super(menu,inv,title);imageWidth=WIDTH;imageHeight=menu.split()+94;
   }
   private int value(String key){return menu.state.getInt(key);}
   private boolean busy(){return !menu.state.getString("Work").isEmpty();}
@@ -30,17 +32,22 @@ final class StationScreen extends AbstractContainerScreen<StationMenu> {
     if(busy()){send(8);return;}
     if(menu.kind==ALCHEMY_TABLE){send(7);return;}
     if(mode==2)send(9);
-    else send(10+(mode==1?10*(selectedSlot+1):0)+(selected==null?9:selected.spell().ordinal()));
+    else if(selected!=null)LuminaNetwork.workstation(menu,mode==1?StationMenu.Action.PREPARE:StationMenu.Action.LEARN,
+        selected.spell().ordinal(),mode==1?selectedSlot:-1);
   }
   @Override protected void init(){
+    scale=Math.min(1f,Math.min(width/(float)imageWidth,height/(float)imageHeight));
+    width=(int)(width/scale);height=(int)(height/scale);
     super.init();
     if(menu.kind==ORRERY)return;
-    if(menu.kind==WANDCRAFTING_CRADLE)for(int i=0;i<3;i++){
+    if(menu.kind==WAND_CRAFTER)for(int i=0;i<3;i++){
       int tab=i;
       addRenderableWidget(new Walnut.Control(leftPos+32+i*48,topPos+21,47,15,text(List.of("learn","prepare","upgrade").get(i)),
-          b->{mode=tab;scroll=0;selected=null;selectedSlot=0;}){@Override boolean selected(){return mode==tab;}});
+          b->{mode=tab;scroll=offset=0;selected=null;selectedSlot=0;}){@Override boolean selected(){return mode==tab;}});
     }
-    action=addRenderableWidget(new Walnut.Control(leftPos+209,topPos+121,76,17,text("transmute"),b->act()));
+    if(menu.kind==WAND_CRAFTER)clear=addRenderableWidget(new Walnut.Control(leftPos+246,topPos+171,64,17,
+        text("clear_slot"),b->LuminaNetwork.workstation(menu,StationMenu.Action.CLEAR_SLOT,-1,selectedSlot)));
+    action=addRenderableWidget(new Walnut.Control(leftPos+209,topPos+171,65,17,text("transmute"),b->act()));
   }
   private void fit(GuiGraphics g,Component label,int x,int y,int width,int color){
     float s=Math.min(1,width/(float)Math.max(1,font.width(label)));
@@ -103,150 +110,177 @@ final class StationScreen extends AbstractContainerScreen<StationMenu> {
       line(g,"SU",295,123,13,GOLD);
     }
   }
-  private int cell(int x,int y){return x>=37&&x<177&&y>=108&&y<140?(x-37)/20:-1;}
+  private int cell(int x,int y){return x>=37&&x<177&&y>=139&&y<169&&(x-37)%20<18?(x-37)/20:-1;}
   private void tanks(GuiGraphics g,int mx,int my){
     int hovered=cell(mx,my);
     for(int i=0;i<7;i++){
       int x=37+20*i;var cell=menu.station.tanks.get(i);
-      inset(g,x,108,18,30);
+      inset(g,x,139,18,30);
       if(cell.units()>0){
         int color=rgb(cell.color());
-        g.fill(x+1,137-28*cell.units()/100,x+16,137,0xff000000|color);
-        g.fill(x+2,109,x+5,136,0x50ffffff);
-        line(g,""+cell.units(),x+2,119,13,TEXT);
+        g.fill(x+1,168-28*cell.units()/100,x+16,168,0xff000000|color);
+        g.fill(x+2,140,x+5,167,0x50ffffff);
+        line(g,""+cell.units(),x+2,150,13,TEXT);
       }
       if(i==hovered)tooltip=cell.units()==0?text("empty_cell"):text("cell",cell.color().spectrumName(),cell.units(),menu.station.tanks.total(cell.color()));
     }
-    int y=154;
-    int types=(int)LibrumCatalog.COLORS.stream().filter(c->menu.station.tanks.total(c)>0).count();
-    if(types>0)panel(g,0,145,69,14+(types+1)*11);
-    for(var c:LibrumCatalog.COLORS){
-      int amount=menu.station.tanks.total(c);
-      if(amount>0){
-        fit(g,c.spectrumName().copy().append(" "+amount),5,y,58,rgb(c));y+=11;
-      }
-    }
-    if(y>154)line(g,"mB",5,y,56,GOLD);
+    g.drawCenteredString(font,text("spectra"),106,175,GOLD);
   }
   private void alchemy(GuiGraphics g){
     var p=minecraft.player;var rank=Rank.outfit(p);var low=Rank.limiting(p);
     fit(g,rank==null?text("incomplete"):rank.label(),186,23,116,GOLD);
     fit(g,text("limit",low.item().getDescription()),186,34,116,TEXT);
-    inset(g,35,29,39,64);
+    inset(g,40,36,39,64);
     int i=0;
     for(var c:LibrumCatalog.COLORS){
       int n=menu.station.tanks.total(c);if(n==0)continue;
-      int y=90-i*8;
-      g.fill(38,y-7,38+Math.min(33,5+n/4),y,0xff000000|rgb(c));i++;
+      int y=97-i*8;
+      g.fill(43,y-7,43+Math.min(33,5+n/4),y,0xff000000|rgb(c));i++;
     }
     for(int j=0;j<8;j++){
       var s=menu.getSlot(j).getItem();
       if(!s.isEmpty()){
-        g.pose().pushPose();g.pose().translate(42+(j%2)*13,36+j/2*12+Math.sin((minecraft.level.getGameTime()+j*5)*.14)*2,0);
+        g.pose().pushPose();g.pose().translate(47+(j%2)*13,43+j/2*12+Math.sin((minecraft.level.getGameTime()+j*5)*.14)*2,0);
         g.pose().scale(.65f,.65f,1);g.renderItem(s,0,0);g.pose().popPose();
       }
     }
-    fit(g,text("mix"),35,96,42,GOLD);
-    progress(g,187,73,117);
-    if(value("Cost")>0)line(g,value("Cost")+" mB Luminall",187,97,117,TEXT);
+    fit(g,text("mix"),40,103,42,GOLD);
+    progress(g,187,99,117);
+    if(value("Cost")>0)line(g,value("Cost")+" mB Luminall",187,124,117,TEXT);
   }
-  private void cradle(GuiGraphics g,int mx,int my){
-    g.drawString(font,">",60,60,GOLD);g.drawString(font,">",134,60,GOLD);
-    if(!menu.wand().isEmpty())fit(g,Rank.of(menu.wand()).label(),34,78,40,GOLD);
+  private void wandCrafter(GuiGraphics g,int mx,int my){
+    g.drawString(font,">",60,68,GOLD);g.drawString(font,">",134,68,GOLD);
+    if(!menu.wand().isEmpty())fit(g,Rank.of(menu.wand()).label(),34,90,50,GOLD);
     if(mode==1&&!menu.wand().isEmpty()&&!busy()){
       for(int i=0;i<Rank.of(menu.wand()).slots;i++){
         int x=35+i*18;
-        inset(g,x,88,17,16);var s=Spell.slot(menu.wand(),i);
-        if(i==selectedSlot)g.fill(x+1,89,x+15,103,0xff965526);
-        line(g,""+(i+1),x+5,92,10,s==null?0xaaa099:rgb(s.color));
-        if(mx>=x&&mx<x+17&&my>=88&&my<104)tooltip=s==null?text("empty"):s.title();
+        inset(g,x,111,17,16);var s=Spell.slot(menu.wand(),i);
+        if(i==selectedSlot)g.fill(x+1,112,x+15,126,0xff965526);
+        line(g,""+(i+1),x+5,115,10,s==null?0xaaa099:rgb(s.color));
+        if(mx>=x&&mx<x+17&&my>=111&&my<127)tooltip=s==null?text("empty"):s.title();
       }
-    }else progress(g,75,86,101);
+    }else progress(g,37,108,137);
     if(choices.size()>4){
       int y=21+34*scroll/(choices.size()-4);
       g.fill(306,21,309,69,0xff2d170c);g.fill(306,y,309,y+14,0xffd78b44);
     }
     if(mode!=2)for(int i=0;i<4&&i+scroll<choices.size();i++){
       var r=choices.get(i+scroll);int y=21+i*12;
-      g.fill(183,y,305,y+11,selected==r?0xff914b19:mx>=183&&mx<305&&my>=y&&my<y+12?0xff633414:0xff281007);
-      fit(g,r.spell().title(),187,y+2,112,rgb(r.spell().color));
-      if(mx>=183&&mx<305&&my>=y&&my<y+12)tooltip=r.spell().description();
+      boolean hover=mx>=183&&mx<305&&my>=y&&my<y+12;
+      g.fill(183,y,305,y+11,selected==r?0xff914b19:hover?0xff633414:0xff281007);
+      g.drawString(font,r.spell().title(),187,y+2,rgb(r.spell().color));
+      if(hover)tooltip=r.spell().description();
     }
     if(choices.isEmpty())fit(g,text(menu.wand().isEmpty()?"wand":mode==2?"max":"none"),184,32,120,GOLD);
     if(selected==null)return;
     if(mode==1){
       var current=Spell.slot(menu.wand(),selectedSlot);
-      fit(g,current==null?text("empty"):current.title(),186,79,115,GOLD);
-      fit(g,selected.spell().title().copy().append("  "+selected.lumina()+" Lumina"),186,94,115,TEXT);
-      return;
+      fit(g,current==null?text("empty"):current.title(),186,84,115,GOLD);
+      g.drawString(font,selected.spell().title(),186,101,TEXT);
+      costs(g,112);return;
     }
     if(mode==2)fit(g,selected.rank().label().copy().append(" > ").append(selected.rank().next().label()),184,27,118,GOLD);
-    int x=185,y=mode==2?46:72;
-    for(var entry:selected.items().entrySet()){
-      var item=new ItemStack(entry.getKey(),entry.getValue());g.renderItem(item,x,y);
-      g.renderItemDecorations(font,item,x,y,""+entry.getValue());
-      if(selected.count(menu.station.inventory,entry.getKey())<entry.getValue())g.fill(x,y+16,x+16,y+18,0xfff9634b);
-      if(mx>=x&&mx<x+18&&my>=y&&my<y+18)tooltip=item.getHoverName();
-      x+=20;
+    int y=mode==2?45:73,rows=mode==2?6:4;
+    var header=text("have_need");
+    g.drawString(font,header,304-font.width(header),y,GOLD);
+    int count=selected.items().size()+selected.spectra().size();
+    offset=Math.min(offset,Math.max(0,count-rows));
+    if(count>rows){
+      int top=y+11,bar=rows*13;
+      g.fill(306,top,309,top+bar,0xff2d170c);
+      int thumb=top+offset*(bar-12)/(count-rows);
+      g.fill(306,thumb,309,thumb+12,0xffd78b44);
     }
-    x=185;
-    for(var entry:selected.spectra().entrySet()){
-      var c=entry.getKey();int need=entry.getValue();
-      line(g,""+need,x,y+21,16,rgb(c));
-      if(menu.station.tanks.total(c)<need)g.fill(x,y+30,x+14,y+31,0xfff9634b);
-      if(mx>=x&&mx<x+17&&my>=y+20&&my<y+32)tooltip=text("total",c.spectrumName(),menu.station.tanks.total(c),need);
-      x+=17;
+    int index=-offset;
+    for(var e:selected.items().entrySet()){
+      int row=index++;
+      if(row<0||row>=rows)continue;
+      var item=new ItemStack(e.getKey());int yy=y+11+row*13;
+      g.pose().pushPose();g.pose().translate(182,yy,0);g.pose().scale(.75f,.75f,1);g.renderItem(item,0,0);g.pose().popPose();
+      requirement(g,mx,my,196,yy,item.getHoverName(),TEXT,selected.count(menu.station.inventory,e.getKey()),e.getValue(),"");
     }
-    line(g,selected.fluid()+" mB    "+selected.ticks()/20f+"s",185,y+34,118,value("Fuel")<selected.fluid()?0xff735d:TEXT);
+    for(var e:selected.spectra().entrySet()){
+      int row=index++;
+      if(row<0||row>=rows)continue;
+      var c=e.getKey();
+      requirement(g,mx,my,183,y+11+row*13,c.spectrumName(),rgb(c),menu.station.tanks.total(c),e.getValue()," SU");
+    }
+    if(!busy()&&value("Fuel")<selected.fluid()){
+      g.drawCenteredString(font,"!",19,126,0xff7464);
+      if(mx<33&&my>=25&&my<=136)tooltip=text("low_fuel");
+    }
+    g.drawString(font,text("time",MagicRecipe.seconds(selected.ticks())),183,137,GOLD);
+    if(mode==0)costs(g,148);
+  }
+  private void requirement(GuiGraphics g,int mx,int my,int x,int y,Component name,int color,int have,int need,String unit){
+    String count=have+" / "+need+unit;
+    int end=304-font.width(count);
+    g.drawString(font,font.plainSubstrByWidth(name.getString(),end-x-3),x,y+2,color);
+    g.drawString(font,count,end,y+2,have<need?0xff786e:TEXT);
+    if(mx>=181&&mx<=305&&my>=y&&my<y+13)tooltip=name.copy().append("  "+count);
+  }
+  private void costs(GuiGraphics g,int y){
+    g.drawString(font,text("cast_cost",selected.lumina()),183,y,TEXT);
+    g.drawString(font,text("cooldown",MagicRecipe.seconds(selected.cooldown())),183,y+11,TEXT);
   }
   @Override protected void renderBg(GuiGraphics g,float pt,int mx,int my){
     g.pose().pushPose();g.pose().translate(leftPos,topPos,0);
-    inventory(g,menu,WIDTH,HEIGHT,SPLIT);rule(g,10,17,298);
+    inventory(g,menu,WIDTH,imageHeight,menu.split());rule(g,10,17,298);
     int n=value("Fuel");
-    HearthPanel.gauge(g,10,n,Station.CAPACITY,null);
-    g.drawCenteredString(font,""+n,19,85,TEXT);
-    g.fill(7,96,31,97,0xffa76839);
-    g.drawCenteredString(font,""+Station.CAPACITY,19,101,TEXT);
-    g.drawCenteredString(font,"mB",19,113,GOLD);
+    HearthPanel.luminall(g,n,Station.CAPACITY);
     if(isHovering(10,25,18,54,mx,my))tooltip=Component.translatable("luminancy.storage.fluid",
         Luminall.SOURCE.get().getFluidType().getDescription(),n,Station.CAPACITY);
     if(menu.kind==ORRERY)orrery(g,mx-leftPos,my-topPos);
     else{
       tanks(g,mx-leftPos,my-topPos);
-      if(menu.kind==ALCHEMY_TABLE)alchemy(g);else cradle(g,mx-leftPos,my-topPos);
+      if(menu.kind==ALCHEMY_TABLE)alchemy(g);else wandCrafter(g,mx-leftPos,my-topPos);
     }
     g.pose().popPose();
   }
   @Override protected void renderLabels(GuiGraphics g,int x,int y){
-    g.drawString(font,title,13,7,GOLD);fit(g,playerInventoryTitle,79,148,150,TEXT);
+    g.drawString(font,title,13,7,GOLD);fit(g,playerInventoryTitle,79,menu.split()+2,150,TEXT);
   }
   @Override public boolean mouseScrolled(double x,double y,double n){
+    if(menu.kind==WAND_CRAFTER&&mode!=1&&selected!=null&&x/scale-leftPos>=181&&y/scale-topPos>=70){
+      offset=Math.max(0,offset-(int)Math.signum(n));return true;
+    }
     int count=menu.kind==ORRERY?menu.queue.size()-5:choices.size()-4;
     scroll=Math.max(0,Math.min(count,scroll-(int)Math.signum(n)));return true;
   }
   @Override public boolean mouseClicked(double x,double y,int button){
+    x/=scale;y/=scale;
     int a=(int)x-leftPos,b=(int)y-topPos,i=cell(a,b);
     if(menu.kind!=ORRERY&&i>=0){if(!busy())send(i);return true;}
-    if(menu.kind==WANDCRAFTING_CRADLE&&button==0){
+    if(menu.kind==WAND_CRAFTER&&button==0){
       if(mode!=2&&a>=183&&a<305&&b>=21&&b<69){
-        int k=scroll+(b-21)/12;if(k<choices.size())selected=choices.get(k);return true;
+        int k=scroll+(b-21)/12;if(k<choices.size()){selected=choices.get(k);offset=0;}return true;
       }
-      if(mode==1&&a>=35&&a<35+18*Rank.of(menu.wand()).slots&&b>=88&&b<104){selectedSlot=(a-35)/18;return true;}
+      if(mode==1&&a>=35&&a<35+18*Rank.of(menu.wand()).slots&&b>=111&&b<127){selectedSlot=(a-35)/18;return true;}
     }
     return super.mouseClicked(x,y,button);
   }
+  @Override public boolean mouseReleased(double x,double y,int b){return super.mouseReleased(x/scale,y/scale,b);}
+  @Override public boolean mouseDragged(double x,double y,int b,double dx,double dy){return super.mouseDragged(x/scale,y/scale,b,dx/scale,dy/scale);}
   @Override public void render(GuiGraphics g,int x,int y,float pt){
+    x=(int)(x/scale);y=(int)(y/scale);
+    g.pose().pushPose();g.pose().scale(scale,scale,1);
     tooltip=null;
-    if(menu.kind==WANDCRAFTING_CRADLE){
+    if(menu.kind==WAND_CRAFTER){
       choices=menu.options(mode);scroll=Math.min(scroll,Math.max(0,choices.size()-4));
       if(selected==null||!choices.contains(selected))selected=choices.isEmpty()?null:choices.get(0);
       selectedSlot=Math.min(Rank.of(menu.wand()).slots-1,selectedSlot);
     }
     if(action!=null){
+      if(clear!=null){
+        clear.visible=mode==1&&!busy();
+        clear.active=clear.visible&&!menu.wand().isEmpty()&&Spell.slot(menu.wand(),selectedSlot)!=null;
+        action.setX(leftPos+(clear.visible?179:209));
+      }
       action.setMessage(text(busy()?"cancel":menu.kind==ALCHEMY_TABLE?"transmute":mode==0?"learn":mode==2?"upgrade":"prepare"));
       action.active=busy()||menu.kind==ALCHEMY_TABLE||selected!=null;
     }
     renderBackground(g);super.render(g,x,y,pt);renderTooltip(g,x,y);
     if(tooltip!=null)g.renderTooltip(font,tooltip,x,y);
+    g.pose().popPose();
   }
 }

@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "luminancy:wandcrafting_cradle"
+          "name": "luminancy:wand_crafter"
         }
       ],
       "conditions": [
@@ -15,9 +15,10 @@
         },
         {
           "condition": "minecraft:block_state_property",
-          "block": "luminancy:wandcrafting_cradle",
+          "block": "luminancy:wand_crafter",
           "properties": {
-            "upper": "false"
+            "upper": "false",
+            "right": "false"
           }
         }
       ]

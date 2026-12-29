@@ -1,5 +1,5 @@
 {
-  "type": "luminancy:vestments_bench",
+  "type": "luminancy:artisan",
   "pattern": [
     "SFH",
     "PCP",
@@ -25,5 +25,8 @@
   "result": {
     "item": "luminancy:vestments_bench",
     "count": 1
-  }
+  },
+  "spectra": "green",
+  "luminall": 100,
+  "units": 25
 }

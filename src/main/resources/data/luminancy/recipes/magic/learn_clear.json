@@ -2,6 +2,7 @@
   "type": "luminancy:magic",
   "kind": "learn",
   "rank": "apprentice",
+  "spell": "clear",
   "items": {
     "minecraft:sunflower": 1,
     "minecraft:gold_ingot": 1
@@ -11,6 +12,6 @@
   },
   "luminall": 200,
   "ticks": 100,
-  "spell": "clear",
-  "lumina": 20
+  "lumina": 30,
+  "cooldown": 600
 }

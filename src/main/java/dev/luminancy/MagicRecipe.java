@@ -14,7 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.registries.ForgeRegistries;
 
 public record MagicRecipe(ResourceLocation id,Kind kind,Rank rank,Spell spell,Map<Item,Integer> items,
-    Map<Optics.Color,Integer> spectra,int fluid,int ticks,int lumina,ItemStack result) implements Recipe<Container> {
+    Map<Optics.Color,Integer> spectra,int fluid,int ticks,int lumina,int cooldown,ItemStack result) implements Recipe<Container> {
   public enum Kind { ALCHEMY, LEARN, UPGRADE }
   @Override public boolean matches(Container c,Level l){return false;}
   @Override public boolean isSpecial(){return true;}
@@ -28,6 +28,9 @@ public record MagicRecipe(ResourceLocation id,Kind kind,Rank rank,Spell spell,Ma
     return level.getRecipeManager().getAllRecipesFor(Magic.TYPE.get()).stream().filter(r->r.kind==kind)
         .sorted(Comparator.comparing(MagicRecipe::rank).thenComparing(MagicRecipe::id)).toList();
   }
+  public String timing(){return seconds(ticks)+" s";}
+  public String casting(){return lumina+" Lumina · "+seconds(cooldown)+" s";}
+  public static String seconds(int t){return t%20==0?Integer.toString(t/20):Float.toString(t/20f);}
   public int first(){return kind==Kind.ALCHEMY?0:1;}
   public int limit(){return kind==Kind.ALCHEMY?8:7;}
   public int count(Container inv,Item item){
@@ -56,7 +59,7 @@ public record MagicRecipe(ResourceLocation id,Kind kind,Rank rank,Spell spell,Ma
   }
   public CompoundTag note(){
     var tag=new CompoundTag();
-    tag.putString("Rank",rank.name());tag.putInt("Fluid",fluid);tag.putInt("Ticks",ticks);tag.putInt("Lumina",lumina);
+    tag.putString("Rank",rank.name());tag.putInt("Fluid",fluid);tag.putInt("Ticks",ticks);tag.putInt("Lumina",lumina);tag.putInt("Cooldown",cooldown);
     if(spell!=null)tag.putString("Spell",spell.name());
     var in=new ListTag();
     items.forEach((item,n)->in.add(new ItemStack(item,n).save(new CompoundTag())));
@@ -97,7 +100,8 @@ public record MagicRecipe(ResourceLocation id,Kind kind,Rank rank,Spell spell,Ma
         }
       }
       return new MagicRecipe(id,kind,rank,spell,items,spectra,amount(j.get("luminall").getAsInt(),2000),
-          amount(j.get("ticks").getAsInt(),72000),spell==null?0:amount(j.get("lumina").getAsInt(),500),result);
+          amount(j.get("ticks").getAsInt(),72000),spell==null?0:amount(j.get("lumina").getAsInt(),2000),
+          spell==null?0:amount(j.has("cooldown")?j.get("cooldown").getAsInt():spell.defaultCooldown,72000),result);
     }
     @Override public void toNetwork(FriendlyByteBuf b,MagicRecipe r){
       b.writeEnum(r.kind);
@@ -106,14 +110,14 @@ public record MagicRecipe(ResourceLocation id,Kind kind,Rank rank,Spell spell,Ma
       b.writeEnum(r.rank);if(r.spell!=null)b.writeEnum(r.spell);
       b.writeMap(r.items,(buf,i)->buf.writeItem(new ItemStack(i)),FriendlyByteBuf::writeVarInt);
       b.writeMap(r.spectra,(buf,c)->buf.writeEnum(c),FriendlyByteBuf::writeVarInt);
-      b.writeVarInt(r.fluid);b.writeVarInt(r.ticks);b.writeVarInt(r.lumina);
+      b.writeVarInt(r.fluid);b.writeVarInt(r.ticks);b.writeVarInt(r.lumina);b.writeVarInt(r.cooldown);
     }
     @Override public MagicRecipe fromNetwork(ResourceLocation id,FriendlyByteBuf b){
       var kind=b.readEnum(Kind.class);
-      if(kind==Kind.ALCHEMY)return new MagicRecipe(id,kind,Rank.NOVICE,null,Map.of(),Map.of(),0,0,0,ItemStack.EMPTY);
+      if(kind==Kind.ALCHEMY)return new MagicRecipe(id,kind,Rank.NOVICE,null,Map.of(),Map.of(),0,0,0,0,ItemStack.EMPTY);
       return new MagicRecipe(id,kind,b.readEnum(Rank.class),kind==Kind.LEARN?b.readEnum(Spell.class):null,
           b.readMap(LinkedHashMap::new,buf->buf.readItem().getItem(),FriendlyByteBuf::readVarInt),
-          b.readMap(buf->buf.readEnum(Optics.Color.class),FriendlyByteBuf::readVarInt),b.readVarInt(),b.readVarInt(),b.readVarInt(),ItemStack.EMPTY);
+          b.readMap(buf->buf.readEnum(Optics.Color.class),FriendlyByteBuf::readVarInt),b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt(),ItemStack.EMPTY);
     }
   }
 }

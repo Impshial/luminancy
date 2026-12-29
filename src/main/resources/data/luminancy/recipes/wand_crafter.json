@@ -1,0 +1,34 @@
+{
+  "type": "luminancy:artisan",
+  "pattern": [
+    "GHG",
+    "COC",
+    "PTP"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "O": {
+      "item": "luminancy:lumina_core"
+    },
+    "P": {
+      "item": "minecraft:dark_oak_planks"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "H": {
+      "item": "luminancy:luminance_wand_head"
+    },
+    "T": {
+      "type": "luminancy:empty_tank"
+    }
+  },
+  "result": {
+    "item": "luminancy:wand_crafter"
+  },
+  "spectra": "blue",
+  "luminall": 250,
+  "units": 25
+}

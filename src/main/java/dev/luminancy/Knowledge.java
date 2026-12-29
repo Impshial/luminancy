@@ -59,6 +59,9 @@ public final class Knowledge extends SavedData {
       var k=get(p.server);
       k.person(p.getUUID()).putString("Name",p.getGameProfile().getName());k.setDirty();
       k.records(p);
+      // Upgrade existing guilds too, including members who are currently offline.
+      k.merge(k.members(p.getUUID()));
+      k.notes(p);
       if(!k.person(p.getUUID()).getString("Invitation").isEmpty())k.notifyInvite(p);
     }
   }
@@ -85,7 +88,7 @@ public final class Knowledge extends SavedData {
   private void add(UUID id,String key,CompoundTag entry){
     var scans=records(id);
     var old=scans.getCompound(key);
-    if(scans.contains(key) && (!entry.getBoolean("Analyzed")||old.getBoolean("Analyzed")))return;
+    if(scans.contains(key) && better(old,entry)==old)return;
     var copy=entry.copy();
     if(old.contains("Order"))copy.putLong("Order",old.getLong("Order"));
     scans.put(key,copy);
@@ -141,11 +144,57 @@ public final class Knowledge extends SavedData {
     }
   }
   String last(UUID id){return person(id).getString("Last");}
-  void learn(UUID id,String kind,String key,CompoundTag recipe){
-    section(section(person(id),"Notes"),kind).put(key,recipe.copy());setDirty();
+  private static CompoundTag better(CompoundTag a,CompoundTag b){
+    if(a.getBoolean("Analyzed")!=b.getBoolean("Analyzed"))return a.getBoolean("Analyzed")?a:b;
+    return a.getCompound("Spectra").size()>=b.getCompound("Spectra").size()?a:b;
+  }
+  private CompoundTag notes(UUID id){return section(person(id),"Notes");}
+  boolean knows(UUID id,MagicRecipe recipe){
+    return notes(id).getCompound("LEARN").contains(recipe.id().toString());
+  }
+  int learned(UUID id){
+    int mask=0;
+    for(var r:MagicRecipe.all(server.overworld(),MagicRecipe.Kind.LEARN))if(knows(id,r))mask|=r.spell().bit();
+    return mask;
+  }
+  private void merge(Set<UUID> all){
+    var union=new LinkedHashMap<String,CompoundTag>();
+    var merged=new CompoundTag();
+    var spells=MagicRecipe.all(server.overworld(),MagicRecipe.Kind.LEARN);
+    for(var member:all){
+      var scans=records(member);
+      for(String key:scans.getAllKeys())union.merge(key,scans.getCompound(key),Knowledge::better);
+      var book=notes(member);
+      for(String kind:book.getAllKeys()){
+        var rows=book.getCompound(kind);
+        for(String key:rows.getAllKeys()){
+          var note=rows.getCompound(key);
+          String canonical=key;
+          if(kind.equals("LEARN")){
+            var spell=Spell.legacy(note.getString("Spell").isEmpty()?key:note.getString("Spell"));
+            for(var r:spells)if(r.spell()==spell){canonical=r.id().toString();note=r.note();break;}
+          }
+          var entries=section(merged,kind);
+          if(!entries.contains(canonical)||entries.getCompound(canonical).size()<note.size())entries.put(canonical,note.copy());
+        }
+      }
+    }
+    for(var member:all){
+      union.forEach((key,e)->add(member,key,e));
+      if(!notes(member).equals(merged)){ person(member).put("Notes",merged.copy());notesChanged(member); }
+    }
+  }
+  private void notesChanged(UUID id){
+    setDirty();
     var player=server.getPlayerList().getPlayer(id);if(player!=null)notes(player);
   }
-  void notes(ServerPlayer p){LuminaNetwork.update(p,"notes",section(person(p.getUUID()),"Notes"));}
+  void learn(UUID id,String kind,String key,CompoundTag recipe){
+    for(var member:members(id)){
+      section(notes(member),kind).put(key,recipe.copy());
+      notesChanged(member);
+    }
+  }
+  void notes(ServerPlayer p){LuminaNetwork.update(p,"notes",notes(p.getUUID()));}
   private void notifyInvite(ServerPlayer p){
     p.sendSystemMessage(Component.translatable("luminancy.guild.invited",groups().getString(person(p.getUUID()).getString("Invitation")),
         Component.keybind("key.luminancy.guild")));
@@ -175,12 +224,7 @@ public final class Knowledge extends SavedData {
         if(g.isEmpty() && groups().contains(invite) && invite.equals(value)){
           who.remove("Invitation");who.putString("Guild",invite);
           var all=members(id);notify.addAll(all);
-          var union=new HashMap<String,CompoundTag>();
-          for(var member:all)for(var key:records(member).getAllKeys()){
-            var e=records(member).getCompound(key);
-            union.merge(key,e,(a,b)->a.getBoolean("Analyzed")?a:b);
-          }
-          for(var member:all)union.forEach((key,e)->add(member,key,e));
+          merge(all);
         }
       }
       case "decline" -> {if(invite.equals(value))who.remove("Invitation");}

@@ -1,17 +1,18 @@
 {
   "type": "luminancy:magic",
   "kind": "learn",
-  "rank": "expert",
+  "rank": "apprentice",
+  "spell": "shatter",
   "items": {
-    "minecraft:tnt": 2,
-    "minecraft:obsidian": 1
+    "minecraft:tnt": 1,
+    "minecraft:iron_pickaxe": 1
   },
   "spectra": {
-    "red": 170,
-    "orange": 80
+    "red": 60,
+    "orange": 30
   },
-  "luminall": 400,
-  "ticks": 180,
-  "spell": "shatter",
-  "lumina": 25
+  "luminall": 225,
+  "ticks": 100,
+  "lumina": 12,
+  "cooldown": 20
 }

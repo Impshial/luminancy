@@ -2,6 +2,7 @@
   "type": "luminancy:magic",
   "kind": "learn",
   "rank": "novice",
+  "spell": "sight",
   "items": {
     "minecraft:glow_ink_sac": 1,
     "minecraft:carrot": 1
@@ -11,6 +12,6 @@
   },
   "luminall": 100,
   "ticks": 60,
-  "spell": "sight",
-  "lumina": 6
+  "lumina": 6,
+  "cooldown": 100
 }

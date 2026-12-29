@@ -68,11 +68,17 @@ public final class MagicClient {
     @Override protected void init(){
       int x=width/2-115,y=height/2-83;
       input=addRenderableWidget(new EditBox(font,x+13,y+37,119,16,text(member()?"player":"name")));
+      setInitialFocus(input);
       input.setMaxLength(member()?16:24);input.setHint(text(member()?"player":"name"));
       control(x+140,y+36,member()?"invite":"create");
       if(member())control(x+140,y+135,"leave");
       else if(!data.getString("Invite").isBlank()){control(x+13,y+101,"accept");control(x+98,y+101,"decline");}
       addRenderableWidget(new Walnut.Control(x+12,y+135,78,18,Component.translatable("gui.done"),b->onClose()));
+    }
+    @Override public boolean keyPressed(int key,int scan,int mods){
+      // Keep the field focused. The printable space arrives in charTyped, as with other letters.
+      if(input.isFocused()&&key==org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE)return true;
+      return super.keyPressed(key,scan,mods);
     }
     @Override public boolean mouseScrolled(double mx,double my,double n){
       scroll=Math.max(0,Math.min(data.getList("Members",Tag.TAG_STRING).size()-6,scroll-(int)Math.signum(n)));return true;

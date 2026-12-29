@@ -1,17 +1,18 @@
 {
   "type": "luminancy:magic",
   "kind": "learn",
-  "rank": "master",
+  "rank": "novice",
+  "spell": "create",
   "items": {
-    "minecraft:stone": 32,
-    "luminancy:celestial_thread": 1
+    "minecraft:stone": 8,
+    "minecraft:flint": 1
   },
   "spectra": {
-    "green": 220,
-    "cyan": 180
+    "red": 25,
+    "cyan": 10
   },
-  "luminall": 500,
-  "ticks": 220,
-  "spell": "create",
-  "lumina": 20
+  "luminall": 100,
+  "ticks": 60,
+  "lumina": 5,
+  "cooldown": 10
 }

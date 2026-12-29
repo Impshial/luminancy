@@ -1,0 +1,21 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "master",
+  "spell": "temporal_stasis",
+  "items": {
+    "minecraft:clock": 4,
+    "minecraft:echo_shard": 2,
+    "minecraft:ender_pearl": 4,
+    "minecraft:amethyst_shard": 8
+  },
+  "spectra": {
+    "violet": 250,
+    "blue": 150,
+    "cyan": 100
+  },
+  "luminall": 1000,
+  "ticks": 360,
+  "lumina": 200,
+  "cooldown": 600
+}

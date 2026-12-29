@@ -7,8 +7,18 @@ import net.minecraftforge.common.util.FakePlayer;
 
 /** Charge belongs exclusively to a wand. All transfers run on the server thread. */
 public final class Lumina {
-  public static final int CAPACITY = 500;
-  public static final int MAX_THIRDS = 3 * CAPACITY;
+  public static int capacity(ItemStack s){return Rank.of(s).capacity;}
+  static void normalize(net.minecraft.nbt.CompoundTag n,int capacity){
+    int thirds=Math.max(0,Math.min(capacity*3,n.getInt(CHARGE)));
+    if(thirds==0)n.remove(CHARGE);else n.putInt(CHARGE,thirds);
+    double fraction=n.getDouble(FRACTION);
+    if(thirds==capacity*3||!(fraction>0&&fraction<1))n.remove(FRACTION);
+  }
+  private static int maxThirds(ItemStack s){return 3*capacity(s);}
+  static void clampStored(ItemStack s){
+    if(!wand(s)||!s.hasTag())return;
+    normalize(s.getTag(),capacity(s));
+  }
   private static final String CHARGE = "LuminaThirds", FRACTION = "LuminaFraction";
 
   private Lumina() {}
@@ -30,28 +40,28 @@ public final class Lumina {
 
   public static int charge(ItemStack stack) {
     if (!wand(stack) || !stack.hasTag()) return 0;
-    return Math.max(0, Math.min(MAX_THIRDS, stack.getTag().getInt(CHARGE)));
+    return Math.max(0, Math.min(maxThirds(stack), stack.getTag().getInt(CHARGE)));
   }
 
   // Legacy partial bottles can be worth a non-integral number of thirds.
   public static double fraction(ItemStack stack) {
-    if (!wand(stack) || !stack.hasTag() || charge(stack) == MAX_THIRDS) return 0;
+    if (!wand(stack) || !stack.hasTag() || charge(stack) == maxThirds(stack)) return 0;
     double f = stack.getTag().getDouble(FRACTION);
     return f > 0 && f < 1 ? f : 0;
   }
 
-  static int wholeThirdsFree(int thirds, double fraction) {
-    return MAX_THIRDS - thirds - (fraction > 0 ? 1 : 0);
+  static int wholeThirdsFree(int max,int thirds, double fraction) {
+    return max - thirds - (fraction > 0 ? 1 : 0);
   }
 
   private static int room(ItemStack stack) {
-    return wholeThirdsFree(charge(stack), fraction(stack));
+    return wholeThirdsFree(maxThirds(stack),charge(stack), fraction(stack));
   }
 
-  static boolean fits(int thirds, double fraction, double required) {
-    if (!(required > 0 && required <= MAX_THIRDS)) return false;
+  static boolean fits(int max,int thirds, double fraction, double required) {
+    if (!(required > 0 && required <= max)) return false;
     // Compare the fractional part separately to avoid rounding a nearly full wand up.
-    int remaining = MAX_THIRDS - thirds - (int) required;
+    int remaining = max - thirds - (int) required;
     return remaining >= fraction + (required - (int) required);
   }
 
@@ -78,8 +88,8 @@ public final class Lumina {
 
   private static void store(ServerPlayer player, ItemStack stack, int thirds, double fraction,
       boolean gain) {
-    if (thirds < 0 || thirds > MAX_THIRDS || !(fraction >= 0 && fraction < 1)
-        || (thirds == MAX_THIRDS && fraction != 0)) throw new IllegalArgumentException("Wand charge");
+    if (thirds < 0 || thirds > maxThirds(stack) || !(fraction >= 0 && fraction < 1)
+        || (thirds == maxThirds(stack) && fraction != 0)) throw new IllegalArgumentException("Wand charge");
     var tag = stack.getOrCreateTag();
     if (thirds == 0) tag.remove(CHARGE);
     else tag.putInt(CHARGE, thirds);
@@ -129,7 +139,7 @@ public final class Lumina {
       int slot = i < 0 ? inventory.selected : i;
       if (slot < 0 || slot >= 9) continue;
       ItemStack stack = inventory.items.get(slot);
-      if (wand(stack) && fits(charge(stack), fraction(stack), required)) return stack;
+      if (wand(stack) && fits(maxThirds(stack),charge(stack), fraction(stack), required)) return stack;
     }
     return ItemStack.EMPTY;
   }

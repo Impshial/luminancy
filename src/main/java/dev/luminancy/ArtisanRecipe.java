@@ -18,9 +18,24 @@ public record ArtisanRecipe(CraftingRecipe pattern, int fluid, Optics.Color colo
         || !pattern.canCraftInDimensions(3,3) || pattern.getIngredients().size()>9)
       throw new IllegalArgumentException("Invalid Artisan's Bench recipe "+pattern.getId());
   }
-  public boolean matches(CraftingContainer grid,Level level){return pattern.matches(grid,level);}
+  public boolean matches(CraftingContainer grid,Level level){
+    if(!pattern.matches(grid,level))return false;
+    for(int i=0;i<grid.getContainerSize();i++){
+      var s=grid.getItem(i);
+      if(s.is(SpectraEquipment.VIAL.get())&&SpectraContents.rawUnits(s)>0)return false;
+    }
+    return true;}
   public boolean canCraftInDimensions(int w,int h){return pattern.canCraftInDimensions(w,h);}
-  public ItemStack assemble(CraftingContainer grid,RegistryAccess registry){return pattern.assemble(grid,registry);}
+  public ItemStack assemble(CraftingContainer grid,RegistryAccess registry){
+    var result=pattern.assemble(grid,registry);
+    if(result.getItem() instanceof net.minecraft.world.item.BlockItem item && item.getBlock() instanceof VestmentsBench){
+      for(int i=0;i<grid.getContainerSize();i++){
+        var dye=Fabric.infusedColor(grid.getItem(i));
+        if(dye!=null)return VestmentsBench.colored(dye);
+      }
+      return ItemStack.EMPTY;
+    }
+    return result;}
   public ItemStack getResultItem(RegistryAccess registry){return pattern.getResultItem(registry);}
   public ResourceLocation getId(){return pattern.getId();}
   public RecipeType<?> getType(){return Industry.ARTISAN_TYPE.get();}

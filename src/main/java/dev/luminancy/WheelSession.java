@@ -16,7 +16,7 @@ public final class WheelSession {
     boolean current(ServerPlayer p){
       return p.isAlive() && !p.isSpectator() && p.containerMenu==p.inventoryMenu
           && p.getInventory().selected==slot && held==p.getMainHandItem()
-          && held.getCount()==1 && installed!=0 && WheelEntry.installed(held)==installed;
+          && held.getCount()==1 && (installed!=0||WheelEntry.wand(held)) && WheelEntry.installed(held)==installed;
     }
   }
   private static final Map<ServerPlayer,Target> active=new WeakHashMap<>();

@@ -231,13 +231,13 @@ class Model:
                 assert (TILES/(face['texture'][1:]+'.png')).exists()
                 assert all(0<=n<=16 for n in face['uv']), face
 
-    def bake(self):
+    def bake(self, right=None):
         prefix = 'luminancy:block/workshop/machines/'
         def model(path, parts, offset, item=False):
             base={'parent':'minecraft:block/block','textures':{'particle':prefix+self.particle}}
             if item:
-                scale=.435 if self.name=='orrery' else .495
-                dy=-3.3 if self.name=='orrery' else -1.75
+                scale=.373 if right else .495
+                dy=-2.3 if self.name=='orrery' else -1.75
                 base['display']={}
                 for key, rot, size, move in [
                     ('gui',[25,-32,0],scale,[0,dy,0]), ('ground',[0,0,0],.25,[0,2,0]),
@@ -273,17 +273,29 @@ class Model:
                 base.update(loader='forge:composite',children=children,item_render_order=list(children))
             # Keep generated cuboids on individual lines to make geometry changes reviewable.
             (ROOT/'models'/f'{path}.json').write_text(json.dumps(base,separators=(',',':')).replace('{"from":','\n{"from":')+'\n',encoding='utf8')
-        for upper in (False,True):
-            name=self.name+('_upper' if upper else '')
-            model('block/'+name,[(m,e) for m,e in self.parts if (e['from'][1]>=16)==upper],16 if upper else 0)
-        if self.name=='orrery':
-            self.orbits()
-        self.validate()
-        model('item/'+self.name,self.parts,0,True)
         states={}
-        for upper in ('false','true'):
-            for i,face in enumerate(('south','west','north','east')):
-                states[f'facing={face},upper={upper}']={'model':'luminancy:block/'+self.name+('_upper' if upper=='true' else ''),'y':90*i}
+        combined=[]
+        for half, desk in enumerate([self,right] if right else [self]):
+            for upper in (False,True):
+                name=self.name+('_right' if half else '')+('_upper' if upper else '')
+                model('block/'+name,[(m,e) for m,e in desk.parts if (e['from'][1]>=16)==upper],16 if upper else 0)
+                for i,face in enumerate(('south','west','north','east')):
+                    side=',right='+str(bool(half)).lower() if right else ''
+                    states[f'facing={face}{side},upper={str(upper).lower()}']={'model':'luminancy:block/'+name,'y':90*i}
+            if self.name=='orrery' and not half:
+                self.orbits()
+            desk.validate()
+            dx=(8 if half else -8) if right else 0
+            for mat,part in desk.parts:
+                e=dict(part)
+                for key in ('from','to'):
+                    x,y,z=part[key]
+                    e[key]=[x+dx,y,z]
+                if 'rotation' in part:
+                    x,y,z=part['rotation']['origin']
+                    e['rotation']=dict(part['rotation'],origin=[x+dx,y,z])
+                combined.append((mat,e))
+        model('item/'+self.name,combined,0,True)
         write(ROOT/'blockstates'/(self.name+'.json'),{'variants':states})
 
     def orbits(self):
@@ -387,81 +399,97 @@ def frame(m, bottom, height, depth, arch):
             b('carving',x,bottom+.63,depth,x+.57,bottom+1.16,depth+.37)
 
 
-def cradle():
-    m=Model('wandcrafting_cradle','planks')
+def desk(name):
+    stone=name=='alchemy_table'
+    pair=[Model(name,'stone' if stone else 'walnut') for _ in range(2)]
+    for side,m in enumerate(pair):
+        b=m.box
+        x=14 if side else 0
+        b('post',0,0,.35,16,1.25,15.65)
+        b('carving',0,1.25,.5,16,1.65,15.5)
+        b('planks',0,1.65,.65,16,13.6,2)
+        b('stone' if stone else 'walnut',0,14,0,16,16,15.73 if name=='wand_crafter' and not side else 16)
+        b('patina' if stone else 'brass',0,13.6,.3,16,14,15.7)
+        for z in (2,13.7):
+            b('post',x,1.65,z,x+2,13.6,z+1.9)
+            b('copper',x,12.5,z-.16,x+2,13.35,z+2.06,hide=('west','east'))
+            b('brass',x+.7,12.62,z+2.06,x+1.3,13.22,z+2.23)
+        if stone or name=='orrery' and side:
+            b('planks',0 if side else 2,1.65,2,14 if side else 16,2.3,13.68)
+            b('post',x,2.3,2.1,x+2,13.59,13.68,hide=('west','east'))
+            if stone and not side:
+                for col,i in zip(('teal','violet','amber'),(4,8,12)):
+                    m.pillar('glass',i,2.3,10,2.8,4.7,hide=('up',))
+                    m.pillar(col,i,2.6,10,2.4,3.6)
+                    m.pillar('tool',i,7,10,1.8,1)
+            else:
+                for i,col in enumerate(('violet','teal','ruby','tool','green','blue')):
+                    a=.8+i*2.05
+                    h=10+(i*7)%3
+                    b(col,a,2.3,5,a+1.93,h,13)
+                    for y in (3,h-1):
+                        b('brass',a,y,13,a+1.93,y+.38,13.15)
+        elif name=='orrery':
+            b('recess',2,1.65,2,15.9,13.6,14.8)
+            b('planks',2.8,2.45,14.8,15,12.85,15.32)
+            for y in (3.15,11.78):
+                b('carving',3.3,y,15.32,14.52,y+.52,15.49)
+            for u in (3.3,14):
+                b('carving',u,3.67,15.32,u+.52,11.78,15.49)
+            b('brass',12,7.4,15.32,13.2,8.6,15.87)
+        else:
+            a=5.4 if side else 2.15
+            b('shadow',a,1.65,2,a+8.45,13.6,14.65)
+            for y in (2,5.9,9.8):
+                b('planks',a+.2,y,14.65,a+8.25,y+3.56,15.35)
+                b('brass',a+3.64,y+1.35,15.35,a+4.81,y+2.35,15.96)
+            a=0 if side else 10.6
+            b('walnut',a,1.65,2,a+5.4,2.42,14.35)
+            b('carving',a,2.42,5,a+5.4,6.18,13.88)
+            for y in (2.85,5.36):
+                b('post',a,y,13.88,a+5.4,y+.52,14.06)
+            for k,col in enumerate(('blue','tool','violet')):
+                b(col,a+.2,6.18+k*1.7,6,a+5.2,7.79+k*1.7,13.6)
+    return pair
+
+
+def wandCrafter():
+    m,right=desk('wand_crafter')
+    for mat,a,d in [('brass',1,1.48),('velvet',1.48,14.52),('brass',14.52,15)]:
+        m.box(mat,a,16,1,d,16.49,16)
+        m.box(mat,a,12.94,15.73,d,16,16)
     b=m.box
-    m.slab('post',0,1.77,.42,2.34)
-    b('planks',.75,1.77,.75,15.25,13.8,14.93)
-    b('shadow',2.1,1.77,14.93,13.9,13.8,15.04)
-    b('planks',3.22,2.56,15.04,12.83,12.84,15.16)
-    frame(m,2.42,12.84,15.16,True)
-    m.slab('walnut',13.8,16,.41,2.34)
-    for x in (1.25,14.75):
-        for z in (1.25,14.75):
-            m.pillar('post',x,2.4,z,1.64,11.2)
-            for y in (0,13.6):
-                corner(m,x,z,y,2.18,2.4,'steel','iron')
-    b('velvet',1.43,16,1.85,14.57,16.49,12.33)
-    for z in (1.1,12.33):
-        b('carving',1.43,16,z,14.57,16.78,z+.75)
-    for x in (.67,14.57):
-        b('carving',x,16,1.17,x+.76,16.82,13.04)
     for x in (3.2,9.92):
-        m.pillar('steel',x,16.49,7.42,1.54,.52)
-        m.pillar('iron',x,17.01,7.42,1.28,.19)
-        m.pillar('steel',x,17.2,7.42,.61,4.58)
-        b('iron',x-.14,17.21,7.72,x+.13,21.76,7.77)
-        b('iron',x-.39,21.78,6.58,x+.39,22.29,8.26)
+        m.pillar('patina',x,16.49,7.42,1.54,.52)
+        m.pillar('brass',x,17.01,7.42,1.28,.19)
+        m.pillar('patina',x,17.2,7.42,.61,4.58)
+        b('brass',x-.14,17.21,7.72,x+.13,21.76,7.77)
+        b('brass',x-.39,21.78,6.58,x+.39,22.29,8.26)
         for z in (6.4,8.02):
-            b('iron',x-.35,22.26,z,x+.35,23.73,z+.42)
-    x=4.1
-    b('tool',x,16,14.12,x+1.59,16.48,14.66)
-    b('brass',x+1.59,16,14.07,x+1.96,16.52,14.71)
-    b('iron',x+1.96,16.03,14.21,x+3.48,16.37,14.57)
-    b('iron',x+3.48,16.09,14.3,x+3.9,16.29,14.48)
-    b('tool',10.2,16,14.12,12.27,16.48,14.66)
-    b('iron',9.84,16,14.08,10.2,16.5,14.7)
-    b('iron',9.32,16.06,14.22,9.84,16.4,14.56)
-    b('iron',8.61,16.14,14.29,9.32,16.32,14.49)
-    m.bake()
+            b('brass',x-.35,22.26,z,x+.35,23.73,z+.42)
+    b=right.box
+    b('recess',1,16,2,10,16.5,8)
+    for z in (2,7.42):
+        b('carving',1,16.5,z,10,17.65,z+.58)
+    for x in (1,9.42):
+        b('carving',x,16.5,2.58,x+.58,17.65,7.42)
+    for x,mat in ((3,'brass'),(5,'steel'),(7,'copper')):
+        right.pillar(mat,x,16.5,5.1,1.5,1.11)
+    for y in (16,19):
+        right.pillar('tool',12.6,y,5,3,.5)
+    right.pillar('violet',12.6,16.5,5,2.5,2.5)
+    right.pillar('crystal',11.7,16.3,11,2,2.6,turn=('z',45,[11.7,17.5,11]))
+    for sign in (-1,1):
+        turn=('y',22.5*sign,[6,16.4,11.6])
+        b('iron',4.3,16.06+sign*.035,11.3,8,16.51+sign*.035,11.9,turn=turn)
+        b('tool',1.6,16,11.2,4.3,16.65,12,turn=turn)
+    right.pillar('brass',6,16.51,11.6,.8,.32)
+    m.bake(right)
 
 
 def orrery():
-    m=Model('orrery','post')
-    b=m.box
-    m.slab('post',0,1.88,.32,2.24,top='walnut')
-    b('recess',2.23,1.88,.74,13.77,14.28,11.64)
-    for x in (.44,13.77):
-        b('post',x,1.88,.57,x+1.79,14.28,15.38)
-    for x in (.22,15.52):
-        for z in (2.79,12.58):
-            b('carving',x,2.84,z,x+.26,13.29,z+.69)
-        for y in (2.84,12.6):
-            b('carving',x,y,3.48,x+.26,y+.69,12.58)
-    for x in (3.11,12.25):
-        b('carving',x,2.84,.45,x+.64,13.33,.74)
-    for y in (2.84,12.69):
-        b('carving',3.75,y,.45,12.25,y+.64,.74)
-    for x in (1.2,14.8):
-        for z in (1.2,14.8):
-            m.pillar('post',x,1.88,z,1.73,12.37,hide=('up','down'))
-            corner(m,x,z,0,2.08,1.88,'copper','patina')
-            corner(m,x,z,14.25,2.08,1.75,'copper','patina')
-    m.slab('walnut',14.28,16,.3,2.24,front=11.64)
-    for x in (.27,13.76):
-        b('walnut',x,14.28,11.64,x+1.97,16,13.76)
-    b('post',2.23,1.88,11.64,13.77,10.77,15.17)
-    b('recess',2.24,10.77,11.64,13.76,15.96,12.01)
-    frame(m,2.56,9.93,15.17,False)
-    b('copper',7.8,4.32,15.17,8.2,8.1,15.41)
-    b('copper',6.94,6.05,15.41,9.06,6.48,15.56)
-    for x in (5.61,10.39):
-        m.pillar('copper',x,6.05,15.4,.44,.46)
-    # Same pivot as the dynamic Librum, entirely inside the front profile.
-    stand=('x',45,[8,13.43,13.85])
-    b('carving',2.44,12.77,11.01,13.56,13.32,15.99,turn=stand)
-    b('walnut',2.41,10.87,15.04,13.59,11.51,15.97,top='carving')
-    b('dial',2.45,16,.91,13.55,16.14,12.01,hide=('north','south','east','west','down'))
+    m,r=desk('orrery')
+    m.box('dial',1.13,16,1.13,14.87,16.14,14.87,hide=('north','south','east','west','down'))
     m.pillar('copper',8,16.14,8,.64,1.91)
     for x in (2.42,13.58):
         m.pillar('patina',x,16,8,1.95,.94)
@@ -469,76 +497,47 @@ def orrery():
         m.pillar('copper',x,17.45,8,.7,2.31)
         m.pillar('copper',x,19.76,8,1.19,.78)
         m.pillar('patina',x,20.54,8,.88,.54)
-    m.bake()
+    r.box('post',4,16,6,12,18.82,9)
+    r.box('carving',2.44,18.74,6.16,13.56,19.29,11.14,turn=('x',45,[8,19.4,9]))
+    r.pillar('brass',13,16,3,2.7,.62)
+    r.pillar('crystal',13,16.84,3,1.61,2.16,turn=('z',45,[13,17.92,3]))
+    m.bake(r)
+
 
 def alchemy():
-    m=Model('alchemy_table','stone')
-    b=m.box
-    m.slab('stone',0,1.73,.42,2.8)
-    b('stone',.42,1.73,.42,15.58,5,15.58)
-    b('recess',.66,5,.73,15.34,13.56,11.75)
-    b('shadow',2.48,5,11.75,13.52,13.56,11.93)
-    for x in (1.48,14.52):
-        for z in (1.48,14.52):
-            m.pillar('stone',x,1.73,z,2.17,11.83,hide=('up','down'))
-            corner(m,x,z,13.56,2.64,2.44,'stone','copper')
-            m.pillar('stone',x,0,z,2.64,1.73)
-        b('stone',x-1,5,11.75,x+1,13.56,13.5)
-    m.slab('worktop',13.56,16,.4,2.8)
-    b('walnut',2.53,5,11.93,13.47,5.91,15.68,top='worktop')
-    b('patina',3.22,2,15.58,12.78,2.59,15.9)
-    for x in (3.3,12.7):
-        b('copper',x-.51,1.7,15.53,x+.51,2.91,15.98)
-    for x,color in [(4.71,'teal'),(8,'violet'),(11.29,'amber')]:
-        m.pillar('glass',x,5.91,13.88,2.22,2.94,hide=('up',))
-        m.pillar(color,x,6.07,13.88,1.89,2.15)
-        m.pillar('glass',x,8.85,13.88,1.24,1.06,hide=('down',))
-        m.pillar('tool',x,9.91,13.88,1.35,.65)
-    # Distillation stand with two vessels, each glass section shares only its open ends.
-    b('patina',.66,16,5.74,5,16.73,8.8)
-    m.pillar('copper',1.09,16.73,7.19,.58,6.12)
-    m.pillar('patina',3.53,16.73,7.19,1.24,.61)
-    b('copper',.61,22.14,6.84,4,22.66,7.54)
-    m.pillar('glass',3.53,17.34,7.19,2.43,.57,hide=('up',))
-    m.pillar('glass',3.53,17.91,7.19,3.62,2.78,hide=('up','down'))
-    m.pillar('teal',3.53,17.54,7.19,2.05,.65)
-    m.pillar('teal',3.53,18.19,7.19,3.21,1.08)
-    for y,width in [(20.69,3),(21.1,2.25),(21.51,1.65)]:
-        m.pillar('glass',3.53,y,7.19,width,.41,hide=('up','down'))
-    m.pillar('glass',3.53,21.92,7.19,1.12,1.53,hide=('down','up'))
-    m.pillar('copper',3.53,22.08,7.19,1.54,.63)
-    b('patina',5.18,16,2,7.66,16.91,4.74)
-    m.pillar('glass',6.42,16.91,3.38,1.95,2.53,hide=('up',))
-    m.pillar('violet',6.42,17.05,3.38,1.61,1.47)
-    # Stepped condenser. Hide mating faces in the translucent pass.
-    b('glass',3.17,23.45,6.83,3.89,24.15,7.55,hide=('down','up'))
-    b('glass',3.17,24.15,6.83,3.89,24.87,7.55,hide=('down','east'))
-    b('glass',3.89,24.15,6.83,6.06,24.87,7.55,hide=('west','east'))
-    b('glass',6.06,24.15,6.83,6.78,24.87,7.55,hide=('west','down'))
-    b('glass',6.06,23.43,6.83,6.78,24.15,7.55,hide=('up','north'))
-    b('glass',6.06,23.43,4.84,6.78,24.15,6.83,hide=('south',))
-    b('glass',6.06,22.71,3.74,6.78,23.43,5.56,hide=('up','north'))
-    b('glass',6.06,22.71,3.02,6.78,23.43,3.74,hide=('south','down'))
-    b('glass',6.06,19.44,3.02,6.78,22.71,3.74,hide=('up','down'))
+    m,right=desk('alchemy_table')
     # Open iron pot. The liquid surface, flame and bubbles use the same center as these rings.
-    x,z=10.96,7.25
+    x,z=8,8
     for dx,dz in [(-1.82,1.49),(1.82,1.49),(-1.82,-1.49),(1.82,-1.49)]:
         m.pillar('copper',x+dx,16,z+dz,.72,2.23,turn=('z',22.5 if dx>0 else -22.5,[x+dx,17.08,z+dz]))
     m.pillar('steel',x,16,z,1.91,.27)
     m.pillar('cauldron',x,18.04,z,4.13,.55)
     for y,r,h,t in [(18,2.17,.62,.56),(18.62,2.53,.63,.76),(19.25,2.77,1.42,.64),
                     (20.67,2.56,.9,.46),(21.57,2.8,.55,.61)]:
-        m.octagon('cauldron',x,y,z,r,h,t)
+        m.octagon('copper' if y>21 else 'cauldron',x,y,z,r,h,t)
+    r=right
+    b=r.box
+    b('walnut',1,16,2,14,16.75,6)
+    for x in (1,13):
+        b('post',x,16.75,2.2,x+1,22,5.8)
+    for z in (2.22,5.2):
+        b('carving',2,19,z,13,19.7,z+.55)
+    for x,col in ((4,'teal'),(7.5,'orange'),(11,'green')):
+        r.pillar('glass',x,16.75,4,2.24,4.57,hide=('up',))
+        r.pillar(col,x,16.99,4,1.94,3.2)
+        r.pillar('glass',x,21.32,4,1.42,1.35,hide=('down',))
+        r.pillar('tool',x,22.67,4,1.55,.67)
+    left,m=m,r
     # Stone mortar with a leaning pestle.
-    m.pillar('stone',13.01,16,13.25,2.39,.47)
-    m.octagon('mortar',13.01,16.47,13.25,1.57,1.26,.53)
-    m.pillar('mortar',13.41,16.62,13.25,.67,2.74,turn=('z',-22.5,[13.41,17.81,13.25]))
-    m.bake()
+    m.pillar('stone',11.01,16,13.25,2.39,.47)
+    m.octagon('mortar',11.01,16.47,13.25,1.57,1.26,.53)
+    m.pillar('mortar',11.41,16.62,13.25,.67,2.74,turn=('z',-22.5,[11.41,17.81,13.25]))
+    left.bake(r)
 
 
 if __name__=='__main__':
     textures()
     artisan()
     alchemy()
-    cradle()
+    wandCrafter()
     orrery()

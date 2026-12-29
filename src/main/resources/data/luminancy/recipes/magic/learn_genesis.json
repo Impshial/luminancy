@@ -1,0 +1,22 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "master",
+  "spell": "genesis",
+  "items": {
+    "minecraft:moss_block": 16,
+    "minecraft:oak_sapling": 4,
+    "minecraft:grass_block": 4,
+    "minecraft:bone_block": 4,
+    "minecraft:golden_apple": 1
+  },
+  "spectra": {
+    "green": 300,
+    "yellow": 150,
+    "cyan": 100
+  },
+  "luminall": 1000,
+  "ticks": 360,
+  "lumina": 250,
+  "cooldown": 900
+}

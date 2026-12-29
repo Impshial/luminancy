@@ -9,7 +9,7 @@
     "violet": "minecraft:block/purple_concrete",
     "ink": "minecraft:block/black_concrete",
     "particle": "#wood",
-    "fiber": "minecraft:block/quartz_block_top"
+    "fiber": "luminancy:block/workshop/machines/crystal"
   },
   "elements": [
     {

@@ -1,0 +1,19 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "apprentice",
+  "spell": "feather_fall",
+  "items": {
+    "minecraft:feather": 6,
+    "minecraft:rabbit_hide": 2,
+    "minecraft:string": 2
+  },
+  "spectra": {
+    "blue": 50,
+    "green": 40
+  },
+  "luminall": 225,
+  "ticks": 100,
+  "lumina": 15,
+  "cooldown": 200
+}

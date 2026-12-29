@@ -119,18 +119,15 @@ public final class VestmentModel extends HumanoidModel<LivingEntity> {
   }
 
   private static void trim(PartDefinition parent,float width,float y,float z){
-    var stitches=new Piece();var braid=new Piece();var gems=new Piece();var glow=new Piece();
-    for(float x=-width+.4f;x<width-.1f;x+=1.1f)stitches.box(Cloth.HEM,x,y,z,.62f,.3f,.22f);
-    braid.box(Cloth.GOLD,-width,y-.4f,z-.04f,2*width,.24f,.26f);
-    for(int sign:new int[]{-1,1}){
-      float x=sign*width*.65f;
-      braid.buckle(x,y-.57f,z-.19f,1);
-      gems.box(Cloth.BRASS,x-.46f,y-1.55f,z-.12f,.92f,.98f,.38f);
-      gems.box(Cloth.VIOLET,x-.3f,y-1.47f,z-.29f,.6f,.78f,.34f);
-      glow.box(Cloth.GLINT,x-.16f,y-1.4f,z-.33f,.32f,.36f,.12f);
+    var thread=new Cloth[]{Cloth.HEM,Cloth.GOLD,Cloth.VIOLET,Cloth.GLINT};
+    for(int tier=1;tier<=4;tier++){
+      var border=new Piece();
+      float line=y-(tier-1)*.28f;
+      if(tier%2==0)border.box(thread[tier-1],-width,line,z,2*width,.18f,.15f);
+      else for(float x=-width+.18f;x<width-.45f;x+=1.1f)
+        border.box(thread[tier-1],x,line,z,.55f,.22f,.15f);
+      border.attach(parent,"trim"+tier);
     }
-    glow.box(Cloth.GLINT,-width+.24f,y+.38f,z-.06f,2*width-.48f,.16f,.16f);
-    stitches.attach(parent,"trim1");braid.attach(parent,"trim2");gems.attach(parent,"trim3");glow.attach(parent,"trim4");
   }
 
   private static ModelPart bake(EquipmentSlot slot, boolean slim) {
@@ -143,7 +140,6 @@ public final class VestmentModel extends HumanoidModel<LivingEntity> {
     if (slot == EquipmentSlot.CHEST) coat(body);
     if (slot == EquipmentSlot.LEGS) belt(body);
     var torso=body.attach(root,"body");
-    if(slot==EquipmentSlot.CHEST)trim(torso,4.4f,2.2f,-3.36f);
     if(slot==EquipmentSlot.LEGS)trim(torso,4.35f,10.28f,-3.15f);
     for (int side : new int[]{-1,1}) {
       String name = side < 0 ? "right" : "left";
@@ -159,7 +155,6 @@ public final class VestmentModel extends HumanoidModel<LivingEntity> {
       var arms=arm.attach(root,name+"_arm");
       var legs=leg.attach(root,name+"_leg");
       if(slot==EquipmentSlot.CHEST){trim(arms,1.85f,8,-2.6f);trim(legs,2.35f,6,-2.99f);}
-      if(slot==EquipmentSlot.LEGS)trim(legs,2.1f,5.8f,-2.5f);
       if(slot==EquipmentSlot.FEET)trim(legs,2.36f,7.84f,-2.75f);
     }
     return LayerDefinition.create(mesh,256,128).bakeRoot();
@@ -179,7 +174,7 @@ public final class VestmentModel extends HumanoidModel<LivingEntity> {
     hat.box(Cloth.BRASS,-2.8f,-7.55f,-6.85f,1.25f,1.1f,.8f);
     hat.box(Cloth.GOLD,-2.55f,-7.35f,-6.96f,.75f,.7f,.2f);
     var head = hat.attach(root,"head");
-    trim(head,6.8f,-6.9f,-6.66f);
+    trim(head,4.58f,-7.69f,-4.78f);
     var lens = new Piece();
     lens.box(Cloth.BRASS,-.34f,-2.2f,-.22f,.68f,2.2f,.44f);
     lens.box(Cloth.GOLD,-.91f,-4.62f,-.35f,1.82f,.43f,.7f);

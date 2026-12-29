@@ -85,7 +85,7 @@ final class WheelFace implements AutoCloseable {
     cx=layout.x();cy=layout.y();r=layout.radius();
     double pixel=1/Minecraft.getInstance().getWindow().getGuiScale();
     double line=Math.max(pixel,Math.min(1,r*.008));
-    double slice=TAU/entries.size();
+    double slice=TAU/Math.max(1,entries.size());
     RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
     RenderSystem.setShaderTexture(0,grain.getId());
     RenderSystem.disableCull();
@@ -111,7 +111,7 @@ final class WheelFace implements AutoCloseable {
     arc(r-line,r,0,TAU,copper,0xffba79);
     arc(0,HUB*r+line,0,TAU,0x382820,0x21140f);
     arc(HUB*r-.5*line,HUB*r+.5*line,0,TAU,0xffb170,copper);
-    if(!entries.get(0).exclusive())for(boolean enable:new boolean[]{true,false}){
+    if(!entries.isEmpty()&&!entries.get(0).exclusive())for(boolean enable:new boolean[]{true,false}){
       var b=layout.button(enable);
       boolean hot=hover==(enable?ENABLE:DISABLE);
       double x=b.left(),y=b.top(),w=b.width(),h=b.height();

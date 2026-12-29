@@ -2,9 +2,11 @@
   "type": "luminancy:magic",
   "kind": "learn",
   "rank": "expert",
+  "spell": "storm",
   "items": {
     "minecraft:lightning_rod": 3,
-    "luminancy:star_salt": 1
+    "minecraft:redstone_block": 1,
+    "minecraft:amethyst_shard": 4
   },
   "spectra": {
     "blue": 120,
@@ -12,6 +14,6 @@
   },
   "luminall": 400,
   "ticks": 180,
-  "spell": "storm",
-  "lumina": 50
+  "lumina": 100,
+  "cooldown": 240
 }

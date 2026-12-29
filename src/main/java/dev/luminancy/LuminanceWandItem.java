@@ -27,6 +27,11 @@ public final class LuminanceWandItem extends Item {
     modes = Objects.requireNonNull(extension);
   }
 
+  @Override public void verifyTagAfterLoad(net.minecraft.nbt.CompoundTag tag){
+    super.verifyTagAfterLoad(tag);
+    Lumina.normalize(tag,Rank.fromTag(tag).capacity);
+  }
+
   public LuminanceWandItem() {
     super(new Properties().stacksTo(1));
   }
@@ -41,6 +46,8 @@ public final class LuminanceWandItem extends Item {
     var player = context.getPlayer();
     if (player == null || !player.getItemInHand(context.getHand()).is(this))
       return InteractionResult.PASS;
+    if(context.getHand()==InteractionHand.MAIN_HAND&&!player.isShiftKeyDown()&&Spell.active(stack)!=null)
+      return player instanceof ServerPlayer sp?Spell.active(stack).cast(sp):InteractionResult.SUCCESS;
     var level = context.getLevel();
     var pos = context.getClickedPos();
     if (!player.isShiftKeyDown()) {
@@ -71,6 +78,8 @@ public final class LuminanceWandItem extends Item {
 
   @Override
   public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity entity, InteractionHand hand) {
+    if(hand==InteractionHand.MAIN_HAND&&!player.isShiftKeyDown()&&Spell.active(stack)!=null)
+      return player instanceof ServerPlayer sp?Spell.active(stack).cast(sp):InteractionResult.SUCCESS;
     return modes == null ? InteractionResult.PASS : modes.interactLivingEntity(stack, player, entity, hand);
   }
 
@@ -88,6 +97,7 @@ public final class LuminanceWandItem extends Item {
   }
   @Override
   public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+    lines.add(Component.literal(Lumina.formatThirds(Lumina.charge(stack)+Lumina.fraction(stack))+" / "+Lumina.capacity(stack)+" Lumina"));
     if(Spell.active(stack)!=null)lines.add(Spell.active(stack).title());
     if (modes != null) modes.appendHoverText(stack, level, lines, flag);
     if (modes == null || modes.isWrench(stack)) lines.add(Component.translatable("tooltip.luminancy.wand.pickup"));

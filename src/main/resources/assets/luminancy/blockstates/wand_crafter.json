@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "facing=south,right=false,upper=false": {
+      "model": "luminancy:block/wand_crafter",
+      "y": 0
+    },
+    "facing=west,right=false,upper=false": {
+      "model": "luminancy:block/wand_crafter",
+      "y": 90
+    },
+    "facing=north,right=false,upper=false": {
+      "model": "luminancy:block/wand_crafter",
+      "y": 180
+    },
+    "facing=east,right=false,upper=false": {
+      "model": "luminancy:block/wand_crafter",
+      "y": 270
+    },
+    "facing=south,right=false,upper=true": {
+      "model": "luminancy:block/wand_crafter_upper",
+      "y": 0
+    },
+    "facing=west,right=false,upper=true": {
+      "model": "luminancy:block/wand_crafter_upper",
+      "y": 90
+    },
+    "facing=north,right=false,upper=true": {
+      "model": "luminancy:block/wand_crafter_upper",
+      "y": 180
+    },
+    "facing=east,right=false,upper=true": {
+      "model": "luminancy:block/wand_crafter_upper",
+      "y": 270
+    },
+    "facing=south,right=true,upper=false": {
+      "model": "luminancy:block/wand_crafter_right",
+      "y": 0
+    },
+    "facing=west,right=true,upper=false": {
+      "model": "luminancy:block/wand_crafter_right",
+      "y": 90
+    },
+    "facing=north,right=true,upper=false": {
+      "model": "luminancy:block/wand_crafter_right",
+      "y": 180
+    },
+    "facing=east,right=true,upper=false": {
+      "model": "luminancy:block/wand_crafter_right",
+      "y": 270
+    },
+    "facing=south,right=true,upper=true": {
+      "model": "luminancy:block/wand_crafter_right_upper",
+      "y": 0
+    },
+    "facing=west,right=true,upper=true": {
+      "model": "luminancy:block/wand_crafter_right_upper",
+      "y": 90
+    },
+    "facing=north,right=true,upper=true": {
+      "model": "luminancy:block/wand_crafter_right_upper",
+      "y": 180
+    },
+    "facing=east,right=true,upper=true": {
+      "model": "luminancy:block/wand_crafter_right_upper",
+      "y": 270
+    }
+  }
+}

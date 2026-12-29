@@ -1,0 +1,19 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "adept",
+  "spell": "shield",
+  "items": {
+    "minecraft:shield": 1,
+    "minecraft:amethyst_shard": 4,
+    "minecraft:gold_ingot": 2
+  },
+  "spectra": {
+    "violet": 100,
+    "red": 80
+  },
+  "luminall": 400,
+  "ticks": 180,
+  "lumina": 50,
+  "cooldown": 400
+}

@@ -57,9 +57,9 @@ public final class AthanorJei implements IModPlugin {
         VanillaTypes.ITEM_STACK,new ItemStack(Industry.ATHANOR.get()));
     var bench=registration.getJeiHelpers().getGuiHelper().createDrawableIngredient(
         VanillaTypes.ITEM_STACK,new ItemStack(Industry.ARTISAN.get()));
-    var cradle=registration.getJeiHelpers().getGuiHelper().createDrawableIngredient(
-        VanillaTypes.ITEM_STACK,new ItemStack(Magic.BLOCKS.get(Magic.Kind.WANDCRAFTING_CRADLE).get()));
-    registration.addRecipeCategories(new Category(icon),new Bench(bench),new Cradle(cradle));
+    var wandCrafter=registration.getJeiHelpers().getGuiHelper().createDrawableIngredient(
+        VanillaTypes.ITEM_STACK,new ItemStack(Magic.BLOCKS.get(Magic.Kind.WAND_CRAFTER).get()));
+    registration.addRecipeCategories(new Category(icon),new Bench(bench),new WandCrafter(wandCrafter));
   }
 
   @Override public void registerRecipes(IRecipeRegistration registration) {
@@ -108,20 +108,20 @@ public final class AthanorJei implements IModPlugin {
   }
 
   @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-    registration.addRecipeCatalyst(new ItemStack(Magic.BLOCKS.get(Magic.Kind.WANDCRAFTING_CRADLE).get()),UPGRADES);
+    registration.addRecipeCatalyst(new ItemStack(Magic.BLOCKS.get(Magic.Kind.WAND_CRAFTER).get()),UPGRADES);
     registration.addRecipeCatalyst(new ItemStack(Industry.ATHANOR.get()),TYPE);
     registration.addRecipeCatalyst(new ItemStack(Industry.ARTISAN.get()),ARTISAN,RecipeTypes.CRAFTING);
   }
 
   @Override public void registerGuiHandlers(IGuiHandlerRegistration registration) {
-    registration.addRecipeClickArea(ArtisanScreen.class,142,44,23,16,ARTISAN,RecipeTypes.CRAFTING);
-    registration.addRecipeClickArea(AthanorScreen.class,HearthPanel.ARROW_X,HearthPanel.ARROW_Y,
+    registration.addRecipeClickArea(ArtisanScreen.class,204,56,31,18,ARTISAN,RecipeTypes.CRAFTING);
+    registration.addRecipeClickArea(AthanorScreen.class,HearthPanel.ARROW_X+86,HearthPanel.ARROW_Y+13,
         HearthPanel.ARROW_W,HearthPanel.ARROW_H,TYPE);
   }
 
-  private record Cradle(IDrawable icon) implements IRecipeCategory<MagicRecipe>{
+  private record WandCrafter(IDrawable icon) implements IRecipeCategory<MagicRecipe>{
     public RecipeType<MagicRecipe> getRecipeType(){return UPGRADES;}
-    public Component getTitle(){return Magic.BLOCKS.get(Magic.Kind.WANDCRAFTING_CRADLE).get().getName();}
+    public Component getTitle(){return Magic.BLOCKS.get(Magic.Kind.WAND_CRAFTER).get().getName();}
     public int getWidth(){return 184;}
     public int getHeight(){return 119;}
     public IDrawable getIcon(){return icon;}

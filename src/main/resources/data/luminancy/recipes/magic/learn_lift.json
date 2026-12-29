@@ -2,6 +2,7 @@
   "type": "luminancy:magic",
   "kind": "learn",
   "rank": "novice",
+  "spell": "lift",
   "items": {
     "minecraft:feather": 3
   },
@@ -10,6 +11,6 @@
   },
   "luminall": 100,
   "ticks": 60,
-  "spell": "lift",
-  "lumina": 8
+  "lumina": 8,
+  "cooldown": 60
 }

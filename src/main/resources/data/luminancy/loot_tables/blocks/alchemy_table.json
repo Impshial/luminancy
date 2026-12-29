@@ -17,7 +17,8 @@
           "condition": "minecraft:block_state_property",
           "block": "luminancy:alchemy_table",
           "properties": {
-            "upper": "false"
+            "upper": "false",
+            "right": "false"
           }
         }
       ]

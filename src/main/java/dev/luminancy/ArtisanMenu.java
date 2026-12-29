@@ -28,7 +28,7 @@ public final class ArtisanMenu extends AbstractContainerMenu {
     super(Industry.ARTISAN_MENU.get(),id);
     owner=inv.player;machine=bench;
     fluid=addDataSlot(DataSlot.standalone());
-    addSlot(new ResultSlot(owner,grid,result,0,179,44){
+    addSlot(new ResultSlot(owner,grid,result,0,258,57){
       @Override public boolean mayPickup(Player player){
         return player.level().isClientSide || current(player);
       }
@@ -46,15 +46,15 @@ public final class ArtisanMenu extends AbstractContainerMenu {
         refresh();
       }
     });
-    for(int i=0;i<9;i++)addSlot(new Slot(grid,i,46+18*(i%3),26+18*(i/3)));
+    for(int i=0;i<9;i++)addSlot(new Slot(grid,i,62+18*(i%3),39+18*(i/3)));
     Container socket=bench!=null&&!owner.level().isClientSide?bench.vial:new SimpleContainer(1);
-    addSlot(new Slot(socket,0,117,44){
+    addSlot(new Slot(socket,0,156,57){
       @Override public boolean mayPlace(ItemStack s){return s.is(SpectraEquipment.VIAL.get());}
       @Override public int getMaxStackSize(){return 1;}
       @Override public void setChanged(){super.setChanged();refresh();}
     });
-    for(int i=0;i<27;i++)addSlot(new Slot(inv,9+i,30+i%9*18,130+i/9*18));
-    for(int i=0;i<9;i++)addSlot(new Slot(inv,i,30+i*18,188));
+    for(int i=0;i<27;i++)addSlot(new Slot(inv,9+i,79+i%9*18,158+i/9*18));
+    for(int i=0;i<9;i++)addSlot(new Slot(inv,i,79+i*18,216));
   }
   public int fluid(){return fluid.get();}
   public SpectraContents contents(){return SpectraContents.of(slots.get(VIAL).getItem());}

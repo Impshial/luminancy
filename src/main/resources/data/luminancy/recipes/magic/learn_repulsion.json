@@ -1,0 +1,19 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "adept",
+  "spell": "repulsion",
+  "items": {
+    "minecraft:piston": 2,
+    "minecraft:slime_ball": 4,
+    "minecraft:redstone": 4
+  },
+  "spectra": {
+    "red": 100,
+    "blue": 70
+  },
+  "luminall": 350,
+  "ticks": 160,
+  "lumina": 30,
+  "cooldown": 100
+}

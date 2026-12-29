@@ -11,6 +11,7 @@ import static dev.luminancy.Magic.Kind.*;
 
 public final class StationMenu extends AbstractContainerMenu {
   public static final int WIDTH=318,SPLIT=146,HEIGHT=240;
+  public int split(){return kind==ORRERY?SPLIT:196;}
   public final Station station;
   public final Magic.Kind kind;
   private final Player player;
@@ -26,25 +27,25 @@ public final class StationMenu extends AbstractContainerMenu {
     else if(kind==ALCHEMY_TABLE){
       for(int i=0;i<8;i++){
         double a=Math.PI*i/4;
-        slot(i,117+(int)Math.round(33*Math.sin(a)),55-(int)Math.round(33*Math.cos(a)));
+        slot(i,117+(int)Math.round(33*Math.sin(a)),71-(int)Math.round(33*Math.cos(a)));
       }
-      slot(8,236,48);
+      slot(8,236,64);
     }else{
-      slot(0,39,57);
-      for(int i=0;i<6;i++)slot(i+1,74+i%3*18,47+i/3*18);
-      slot(7,149,57);
+      slot(0,39,65);
+      for(int i=0;i<6;i++)slot(i+1,74+i%3*18,55+i/3*18);
+      slot(7,149,65);
     }
-    for(int i=0;i<36;i++)addSlot(new Slot(inv,(i+9)%36,WIDTH/2-80+i%9*18,SPLIT+12+i/9*18+(i>=27?4:0)));
+    for(int i=0;i<36;i++)addSlot(new Slot(inv,(i+9)%36,WIDTH/2-80+i%9*18,split()+12+i/9*18+(i>=27?4:0)));
   }
   private void slot(int i,int x,int y){
     addSlot(new Slot(station.inventory,i,x,y){
       @Override public boolean mayPlace(ItemStack stack){
         if(kind==ORRERY)return stack.is(Luminancy.LIBRUM.get());
         if(station.busy()||i==size-1)return false;
-        return kind!=WANDCRAFTING_CRADLE||(i==0)==stack.is(Luminancy.LUMINANCE_WAND.get());
+        return kind!=WAND_CRAFTER||(i==0)==stack.is(Luminancy.LUMINANCE_WAND.get());
       }
       @Override public boolean mayPickup(Player p){return !station.busy();}
-      @Override public int getMaxStackSize(){return kind==ORRERY||i==0&&kind==WANDCRAFTING_CRADLE?1:64;}
+      @Override public int getMaxStackSize(){return kind==ORRERY||i==0&&kind==WAND_CRAFTER?1:64;}
     });
   }
   @Override public boolean stillValid(Player p){
@@ -87,11 +88,12 @@ public final class StationMenu extends AbstractContainerMenu {
   public List<MagicRecipe> options(int mode){
     if(!wand().is(Luminancy.LUMINANCE_WAND.get()))return List.of();
     var rank=Rank.of(wand());
+    int shared=player instanceof ServerPlayer sp?Knowledge.get(sp.server).learned(sp.getUUID()):state.getInt("Learned");
     return MagicRecipe.all(player.level(),mode==2?MagicRecipe.Kind.UPGRADE:MagicRecipe.Kind.LEARN).stream()
-        .filter(r->mode==2?r.rank()==rank:rank.meets(r.rank())&&r.spell().known(wand())==(mode==1)).toList();
+        .filter(r->mode==2?r.rank()==rank:rank.meets(r.rank())&&(r.spell().known(wand())||(shared&r.spell().bit())!=0)==(mode==1)).toList();
   }
   @Override public boolean clickMenuButton(Player p,int action){
-    if(!(p instanceof ServerPlayer sp)||p!=player||p.isSpectator()||!stillValid(p)||kind==ORRERY)return false;
+    if(!(p instanceof ServerPlayer sp)||p!=player||p.containerMenu!=this||p.isSpectator()||!stillValid(p)||kind==ORRERY)return false;
     if(action==8&&station.busy()){station.cancel();return true;}
     if(station.busy())return false;
     if(action>=0&&action<7){
@@ -112,12 +114,26 @@ public final class StationMenu extends AbstractContainerMenu {
     }
     if(!wand().is(Luminancy.LUMINANCE_WAND.get()))return false;
     if(action==9)return station.start(sp,options(2).stream().findFirst().orElse(null));
-    if(action<10||action>=100)return false;
-    int index=(action-10)%10,mode=(action-10)/10;
-    if(mode==0)return station.start(sp,options(0).stream().filter(r->r.spell().ordinal()==index).findFirst().orElse(null));
-    if(mode>Rank.of(wand()).slots)return false;
-    var recipe=options(1).stream().filter(r->r.spell().ordinal()==index).findFirst().orElse(null);
-    if(recipe==null&&index!=9)return false;
-    Spell.prepare(wand(),mode-1,recipe==null?null:recipe.spell());station.setChanged();return true;
+    return false;
+  }
+  public enum Action { LEARN, PREPARE, CLEAR_SLOT }
+  boolean request(ServerPlayer p,Action action,int spell,int slot,ItemStack expected){
+    if(p!=player||p.containerMenu!=this||p.isSpectator()||!stillValid(p)||kind!=WAND_CRAFTER||
+        station.busy()||!wand().is(Luminancy.LUMINANCE_WAND.get())||wand().getCount()!=1||
+        !ItemStack.matches(wand(),expected))return false;
+    if(action==Action.LEARN){
+      if(slot!=-1)return false;
+      return station.start(p,options(0).stream().filter(r->r.spell().ordinal()==spell).findFirst().orElse(null));
+    }
+    if(slot<0||slot>=Rank.of(wand()).slots)return false;
+    if(action==Action.CLEAR_SLOT){
+      if(spell!=-1||Spell.slot(wand(),slot)==null)return false;
+      Spell.prepare(wand(),slot,null);
+    }else{
+      var r=options(1).stream().filter(x->x.spell().ordinal()==spell).findFirst().orElse(null);
+      if(r==null)return false;
+      Spell.prepare(wand(),slot,r.spell());
+    }
+    station.setChanged();broadcastChanges();return true;
   }
 }

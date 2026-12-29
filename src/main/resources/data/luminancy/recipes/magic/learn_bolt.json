@@ -2,6 +2,7 @@
   "type": "luminancy:magic",
   "kind": "learn",
   "rank": "adept",
+  "spell": "bolt",
   "items": {
     "minecraft:lightning_rod": 1,
     "minecraft:redstone": 5
@@ -12,6 +13,6 @@
   },
   "luminall": 300,
   "ticks": 140,
-  "spell": "bolt",
-  "lumina": 24
+  "lumina": 25,
+  "cooldown": 60
 }

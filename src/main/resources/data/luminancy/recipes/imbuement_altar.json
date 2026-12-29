@@ -26,7 +26,7 @@
     "item": "luminancy:imbuement_altar",
     "count": 1
   },
-  "luminall": 500,
+  "luminall": 250,
   "spectra": "violet",
-  "units": 100
+  "units": 25
 }

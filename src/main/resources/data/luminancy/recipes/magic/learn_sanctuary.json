@@ -1,0 +1,20 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "expert",
+  "spell": "sanctuary",
+  "items": {
+    "minecraft:golden_apple": 1,
+    "minecraft:glowstone": 4,
+    "minecraft:ghast_tear": 1
+  },
+  "spectra": {
+    "yellow": 150,
+    "green": 100,
+    "violet": 80
+  },
+  "luminall": 600,
+  "ticks": 240,
+  "lumina": 100,
+  "cooldown": 600
+}

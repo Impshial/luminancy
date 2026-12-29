@@ -1,0 +1,21 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "expert",
+  "spell": "conjure_bridge",
+  "items": {
+    "minecraft:glass": 16,
+    "minecraft:ender_pearl": 2,
+    "minecraft:amethyst_shard": 8,
+    "minecraft:quartz": 4
+  },
+  "spectra": {
+    "blue": 150,
+    "cyan": 100,
+    "violet": 50
+  },
+  "luminall": 500,
+  "ticks": 200,
+  "lumina": 80,
+  "cooldown": 200
+}

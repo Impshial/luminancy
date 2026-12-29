@@ -1,28 +1,34 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "luminancy:artisan",
   "pattern": [
     "CBC",
-    "CSC",
+    "VOV",
     "PTP"
   ],
   "key": {
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "S": {
-      "item": "luminancy:platform_socket"
+    "O": {
+      "item": "luminancy:lumina_core"
     },
     "P": {
       "item": "minecraft:dark_oak_planks"
     },
-    "T": {
-      "type": "luminancy:empty_tank"
-    },
     "B": {
       "item": "minecraft:brewing_stand"
+    },
+    "V": {
+      "item": "luminancy:transference_vial"
+    },
+    "T": {
+      "type": "luminancy:empty_tank"
     }
   },
   "result": {
     "item": "luminancy:alchemy_table"
-  }
+  },
+  "spectra": "cyan",
+  "luminall": 250,
+  "units": 25
 }

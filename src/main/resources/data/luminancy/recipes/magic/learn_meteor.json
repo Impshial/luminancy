@@ -1,0 +1,22 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "master",
+  "spell": "meteor",
+  "items": {
+    "minecraft:fire_charge": 8,
+    "minecraft:magma_block": 4,
+    "minecraft:tnt": 4,
+    "minecraft:obsidian": 8,
+    "minecraft:netherite_scrap": 1
+  },
+  "spectra": {
+    "orange": 300,
+    "red": 200,
+    "blue": 150
+  },
+  "luminall": 1200,
+  "ticks": 400,
+  "lumina": 300,
+  "cooldown": 900
+}

@@ -55,9 +55,9 @@ public final class Station extends BlockEntity implements MenuProvider {
   }
   @Override public <T> LazyOptional<T> getCapability(Capability<T> cap,Direction side){
     if(cap==ForgeCapabilities.FLUID_HANDLER){
-      if(getBlockState().getValue(StationBlock.TOP))
-        return level!=null&&level.getBlockEntity(worldPosition.below()) instanceof Station base&&base.kind==kind
-            &&!base.getBlockState().getValue(StationBlock.TOP)?base.getCapability(cap,side):LazyOptional.empty();
+      if(getBlockState().getValue(StationBlock.TOP) || getBlockState().getValue(StationBlock.RIGHT))
+        return level!=null&&level.getBlockEntity(WorkshopBlock.owner(worldPosition,getBlockState())) instanceof Station base&&base.kind==kind
+            &&!WorkshopBlock.proxy(base.getBlockState())?base.getCapability(cap,side):LazyOptional.empty();
       return port.cast();
     }
     return super.getCapability(cap,side);
@@ -68,7 +68,7 @@ public final class Station extends BlockEntity implements MenuProvider {
   }
   @Override public void invalidateCaps(){super.invalidateCaps();port.invalidate();}
   @Override public void reviveCaps(){super.reviveCaps();port=LazyOptional.of(()->fuel);}
-  @Override public AABB getRenderBoundingBox(){return new AABB(worldPosition).expandTowards(0,1,0);}
+  @Override public AABB getRenderBoundingBox(){return new AABB(worldPosition).expandTowards(0,1,0).inflate(1,0,1);}
   @Override public Component getDisplayName(){return getBlockState().getBlock().getName();}
   @Override public StationMenu createMenu(int id,Inventory inv,Player player){return new StationMenu(id,inv,this);}
   public boolean hasBook(){return hasBook;}
@@ -90,10 +90,13 @@ public final class Station extends BlockEntity implements MenuProvider {
       Knowledge.get(p.server).records(p);owner=p.getUUID();setChanged();
     }
   }
+  static int analysisTicks(int su){
+    return Math.min(1200,6+(su<=25?4*su:(int)Math.round(20*Math.sqrt(su))));
+  }
   record Analysis(int ticks,int cost){
     static Analysis quote(CompoundTag profile){
       int total=LibrumCatalog.COLORS.stream().mapToInt(c->profile.getInt(c.id())).sum();
-      return new Analysis(LuminaConfig.ANALYSIS_BASE.get()+total*LuminaConfig.ANALYSIS_PER_SU.get(),
+      return new Analysis(analysisTicks(total),
           1+(int)(Math.sqrt(total)/LuminaConfig.ANALYSIS_DIVISOR.get()));
     }
     int payment(int next){return (int)(((long)cost*next+ticks-1)/ticks);}
@@ -144,7 +147,7 @@ public final class Station extends BlockEntity implements MenuProvider {
       if(!wand.is(Luminancy.LUMINANCE_WAND.get())||wand.getCount()!=1)return "wand";
       var rank=Rank.of(wand);
       if(r.spell()==null?rank!=r.rank():!rank.meets(r.rank()))return "rank";
-      if(r.spell()!=null&&r.spell().known(wand))return "known";
+      if(r.spell()!=null&&(r.spell().known(wand)||Knowledge.get(p.getServer()).knows(p.getUUID(),r)))return "known";
     }
     if(!r.matchesInputs(inventory))return "items";
     if(amount()<q.fluid)return "fuel";
@@ -171,7 +174,7 @@ public final class Station extends BlockEntity implements MenuProvider {
     var result=r.output(inventory.getItem(0));
     if(result.isEmpty()||!tanks.pay(q.spectra)){cancel();return;}
     spend(q.fluid);r.consume(inventory);
-    if(kind==WANDCRAFTING_CRADLE)inventory.removeItem(0,1);
+    if(kind==WAND_CRAFTER)inventory.removeItem(0,1);
     if(level.random.nextInt(100)<q.extra){
       if(result.getMaxStackSize()>1)result.grow(1);
       else if(!actor.addItem(result.copy()))actor.drop(result.copy(),false);
@@ -200,7 +203,7 @@ public final class Station extends BlockEntity implements MenuProvider {
         changed=hasBook!=book||!lastSample.equals(sample);
         hasBook=book;lastSample=sample;
       }
-      case WANDCRAFTING_CRADLE -> {
+      case WAND_CRAFTER -> {
         if(!ItemStack.matches(displayedWand,inventory.getItem(0))){
           displayedWand=inventory.getItem(0).copy();
           changed=true;
@@ -228,6 +231,7 @@ public final class Station extends BlockEntity implements MenuProvider {
     }else if(kind!=ORRERY){
       tanks.write(tag);tag.putString("Work",work);tag.putBoolean("Owner",p.getUUID().equals(owner));
     }
+    if(kind==WAND_CRAFTER)tag.putInt("Learned",Knowledge.get(p.server).learned(p.getUUID()));
     tag.putString("Status",status);tag.putInt("Ticks",ticks);tag.putInt("Duration",duration);
     tag.putInt("Cost",cost);tag.putInt("Paid",paid);
     return tag;
@@ -263,7 +267,7 @@ public final class Station extends BlockEntity implements MenuProvider {
       sample=n.getString("Sample");hasBook=n.getBoolean("Book");
       running=n.getBoolean("Active");motionStart=n.getLong("Motion");rollStart=n.getLong("Roll");
       if(kind==ALCHEMY_TABLE)tanks.read(n);
-      if(kind==WANDCRAFTING_CRADLE)displayedWand=ItemStack.of(n.getCompound("Wand"));
+      if(kind==WAND_CRAFTER)displayedWand=ItemStack.of(n.getCompound("Wand"));
       return;
     }
     for(int i=0;i<inventory.getContainerSize();i++)inventory.setItem(i,ItemStack.of(n.getCompound("Slot"+i)));

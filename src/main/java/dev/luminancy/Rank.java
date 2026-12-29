@@ -7,20 +7,24 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 
 public enum Rank {
-  NOVICE(2), APPRENTICE(3), ADEPT(4), EXPERT(6), MASTER(8);
+  NOVICE(2,100), APPRENTICE(3,250), ADEPT(4,500), EXPERT(6,1000), MASTER(8,2000);
   private static final String KEY="luminancy:rank";
-  public final int slots;
-  Rank(int slots){this.slots=slots;}
+  public final int slots,capacity;
+  Rank(int slots,int capacity){this.slots=slots;this.capacity=capacity;}
   public String id(){return name().toLowerCase(Locale.ROOT);}
   public Component label(){return Component.translatable("rank.luminancy."+id());}
   public boolean meets(Rank rank){return ordinal()>=rank.ordinal();}
   public Rank next(){return this==MASTER?this:values()[ordinal()+1];}
   public static Rank of(ItemStack stack){
-    int n=stack.hasTag()?stack.getTag().getInt(KEY):0;
+    return stack.hasTag()?fromTag(stack.getTag()):NOVICE;
+  }
+  static Rank fromTag(net.minecraft.nbt.CompoundTag tag){
+    int n=tag.getInt(KEY);
     return n>=0 && n<values().length?values()[n]:NOVICE;
   }
   public ItemStack apply(ItemStack stack){
     var result=stack.copyWithCount(1);
+    Lumina.clampStored(result);
     if(this==NOVICE)result.removeTagKey(KEY);else result.getOrCreateTag().putInt(KEY,ordinal());
     return result;
   }

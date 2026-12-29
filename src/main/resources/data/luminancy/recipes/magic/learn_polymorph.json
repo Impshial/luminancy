@@ -1,0 +1,22 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "master",
+  "spell": "polymorph",
+  "items": {
+    "minecraft:white_wool": 8,
+    "minecraft:wheat": 8,
+    "minecraft:fermented_spider_eye": 2,
+    "minecraft:ender_pearl": 2,
+    "minecraft:ghast_tear": 1
+  },
+  "spectra": {
+    "violet": 200,
+    "green": 200,
+    "cyan": 150
+  },
+  "luminall": 1000,
+  "ticks": 360,
+  "lumina": 200,
+  "cooldown": 600
+}

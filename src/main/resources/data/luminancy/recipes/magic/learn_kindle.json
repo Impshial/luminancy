@@ -1,0 +1,17 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "novice",
+  "spell": "kindle",
+  "items": {
+    "minecraft:flint": 2,
+    "minecraft:charcoal": 2
+  },
+  "spectra": {
+    "orange": 35
+  },
+  "luminall": 100,
+  "ticks": 60,
+  "lumina": 5,
+  "cooldown": 20
+}

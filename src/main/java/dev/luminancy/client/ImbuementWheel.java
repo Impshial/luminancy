@@ -58,7 +58,7 @@ public final class ImbuementWheel extends Screen {
         || !LuminancyKeys.WHEEL.isActiveAndMatches(key))return false;
     var stack=mc.player.getMainHandItem();
     var entries=WheelEntry.entries(stack);
-    if(entries.isEmpty())return false;
+    if(entries.isEmpty()&&!WheelEntry.wand(stack))return false;
     var screen=new ImbuementWheel(mc.player.getInventory().selected,stack,entries);
     mc.setScreen(screen);
     if(mc.screen!=screen){screen.face.close();return false;}
@@ -100,7 +100,7 @@ public final class ImbuementWheel extends Screen {
     if(!current()){onClose();return true;}
     if(button!=GLFW.GLFW_MOUSE_BUTTON_LEFT)return true;
     int hit=layout.hit(mx,my,entries.size());
-    if(hit==NONE||hit<0&&entries.get(0).exclusive())return true;
+    if(entries.isEmpty()||hit==NONE||hit<0&&entries.get(0).exclusive())return true;
     int desired=entries.get(0).exclusive()?((disabled&entries.get(hit).bit())==0?installed:installed^entries.get(hit).bit()):hit==ENABLE?0:hit==DISABLE?installed:disabled^entries.get(hit).bit();
     if(desired!=disabled && WheelEntry.change(preview,desired)){
       disabled=desired;
@@ -148,6 +148,12 @@ public final class ImbuementWheel extends Screen {
     double max=above?width-28:Math.min(gap-22,layout.radius()*1.28);
     float size=scale(Math.max(.84,layout.radius()/125),Math.max(1,layout.radius()/100));
     var description=entries.get(index).description();
+    if(entries.get(index).exclusive()){
+      for(var spell:Spell.prepared(preview))if(spell.bit()==entries.get(index).bit()){
+        var r=spell.recipe(minecraft.level);
+        if(r!=null)description=description.copy().append("\n").append(MagicClient.text("cast_cost",r.lumina())).append(" · ").append(MagicClient.text("cooldown",MagicRecipe.seconds(r.cooldown())));
+      }
+    }
     var lines=font.split(description,Math.max(1,(int)(max/size)));
     if(above && (lines.size()*10*size+9)>layout.y()-layout.radius()){
       size=(float)Math.min(size,(layout.y()-layout.radius()-9)/(lines.size()*10));
@@ -165,6 +171,11 @@ public final class ImbuementWheel extends Screen {
   @Override public void render(GuiGraphics g,int mx,int my,float partial){
     int hover=layout.hit(mx,my,entries.size());
     face.draw(g,layout,entries,disabled,hover);
+    if(entries.isEmpty()){
+      var empty=text("empty").getVisualOrderText();
+      centered(g,empty,layout.x(),layout.y(),scale(1,layout.radius()*1.5/font.width(empty)),0xffebd4);
+      return;
+    }
     for(int i=0;i<entries.size();i++)label(g,i);
     if(!entries.get(0).exclusive())for(boolean enable:new boolean[]{true,false}){
       var button=layout.button(enable);

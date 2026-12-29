@@ -1,0 +1,20 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "expert",
+  "spell": "gravity_well",
+  "items": {
+    "minecraft:ender_pearl": 4,
+    "minecraft:obsidian": 4,
+    "minecraft:iron_block": 1
+  },
+  "spectra": {
+    "blue": 160,
+    "cyan": 100,
+    "red": 60
+  },
+  "luminall": 550,
+  "ticks": 220,
+  "lumina": 75,
+  "cooldown": 240
+}

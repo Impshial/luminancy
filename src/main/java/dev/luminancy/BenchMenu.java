@@ -10,7 +10,7 @@ import net.minecraft.world.item.ItemStack;
 /** A personal crafting session, like a vanilla crafting table. Neither half stores inventory. */
 public final class BenchMenu extends AbstractContainerMenu {
   public static final int OUTPUT = 6, CRAFT = 4, UPGRADE = 5;
-  public static final int WIDTH = 294, HEIGHT = 238, DIVIDER = 144;
+  public static final int WIDTH = StationMenu.WIDTH, HEIGHT = StationMenu.HEIGHT, DIVIDER = StationMenu.SPLIT;
   private final SimpleContainer work = new SimpleContainer(7);
   private final DataSlot selection = DataSlot.standalone();
   private final BlockPos left;
@@ -22,7 +22,7 @@ public final class BenchMenu extends AbstractContainerMenu {
     addDataSlot(selection);
     for (int i = 0; i < OUTPUT; i++) {
       final int index = i;
-      addSlot(new Slot(work, i, i < 2 ? 178 + i * 28 : 262, i < 2 ? 30 : 48 + 18 * (i - 2)) {
+      addSlot(new Slot(work, i, i < 2 ? 238 + i * 28 : 286, i < 2 ? 26 : 48 + 18 * (i - 2)) {
         @Override public boolean isActive() { return upgrading()?index<3:index < 2 + garment().rows.size(); }
         @Override public boolean mayPlace(ItemStack stack) {
           if(upgrading())return switch(index){
@@ -35,12 +35,12 @@ public final class BenchMenu extends AbstractContainerMenu {
         }
       });
     }
-    addSlot(new Slot(work, OUTPUT, 249, 123) {
+    addSlot(new Slot(work, OUTPUT, 273, 123) {
       @Override public boolean mayPlace(ItemStack stack) { return false; }
     });
     for (int i = 0; i < 27; i++)
-      addSlot(new Slot(inv, i + 9, 67 + i % 9 * 18, 157 + i / 9 * 18));
-    for (int i = 0; i < 9; i++) addSlot(new Slot(inv, i, 67 + i * 18, 215));
+      addSlot(new Slot(inv, i + 9, 79 + i % 9 * 18, 158 + i / 9 * 18));
+    for (int i = 0; i < 9; i++) addSlot(new Slot(inv, i, 79 + i * 18, 216));
   }
 
   public boolean upgrading(){return selection.get()==UPGRADE;}

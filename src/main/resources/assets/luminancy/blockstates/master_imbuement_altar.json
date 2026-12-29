@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "luminancy:block/imbuement_altar"
+      "model": "luminancy:block/master_imbuement_altar"
     }
   }
 }

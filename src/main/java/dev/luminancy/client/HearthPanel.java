@@ -10,6 +10,15 @@ public final class HearthPanel {
   private HearthPanel() {}
   public static final int FLUID=10, SPECTRA=78, ARROW_X=103, ARROW_Y=52, ARROW_W=35, ARROW_H=14;
 
+  public static void luminall(GuiGraphics g,int amount,int capacity){
+    gauge(g,FLUID,amount,capacity,null);
+    var font=Minecraft.getInstance().font;
+    g.drawCenteredString(font,""+amount,19,85,Walnut.TEXT);
+    g.fill(7,96,31,97,0xffa76839);
+    g.drawCenteredString(font,""+capacity,19,101,Walnut.TEXT);
+    g.drawCenteredString(font,"mB",19,113,Walnut.GOLD);
+  }
+
   public static void gauge(GuiGraphics g,int x,int amount,int capacity,Optics.Color type){
     gauge(g,x,25,54,amount,capacity,type);
   }

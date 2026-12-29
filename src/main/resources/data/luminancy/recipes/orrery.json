@@ -1,28 +1,31 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "luminancy:artisan",
   "pattern": [
     "CLC",
-    "CSC",
+    "COC",
     "PTP"
   ],
   "key": {
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "S": {
-      "item": "luminancy:platform_socket"
+    "O": {
+      "item": "luminancy:lumina_core"
     },
     "P": {
       "item": "minecraft:dark_oak_planks"
     },
-    "T": {
-      "type": "luminancy:empty_tank"
-    },
     "L": {
       "item": "luminancy:oculus_lens"
+    },
+    "T": {
+      "type": "luminancy:empty_tank"
     }
   },
   "result": {
     "item": "luminancy:orrery"
-  }
+  },
+  "spectra": "violet",
+  "luminall": 100,
+  "units": 25
 }

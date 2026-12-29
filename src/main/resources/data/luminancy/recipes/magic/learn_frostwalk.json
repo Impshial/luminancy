@@ -1,0 +1,19 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "adept",
+  "spell": "frostwalk",
+  "items": {
+    "minecraft:packed_ice": 4,
+    "minecraft:magma_cream": 2,
+    "minecraft:leather_boots": 1
+  },
+  "spectra": {
+    "cyan": 100,
+    "blue": 60
+  },
+  "luminall": 350,
+  "ticks": 160,
+  "lumina": 35,
+  "cooldown": 400
+}

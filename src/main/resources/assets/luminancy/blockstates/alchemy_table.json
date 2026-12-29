@@ -1,35 +1,67 @@
 {
   "variants": {
-    "facing=south,upper=false": {
+    "facing=south,right=false,upper=false": {
       "model": "luminancy:block/alchemy_table",
       "y": 0
     },
-    "facing=west,upper=false": {
+    "facing=west,right=false,upper=false": {
       "model": "luminancy:block/alchemy_table",
       "y": 90
     },
-    "facing=north,upper=false": {
+    "facing=north,right=false,upper=false": {
       "model": "luminancy:block/alchemy_table",
       "y": 180
     },
-    "facing=east,upper=false": {
+    "facing=east,right=false,upper=false": {
       "model": "luminancy:block/alchemy_table",
       "y": 270
     },
-    "facing=south,upper=true": {
+    "facing=south,right=false,upper=true": {
       "model": "luminancy:block/alchemy_table_upper",
       "y": 0
     },
-    "facing=west,upper=true": {
+    "facing=west,right=false,upper=true": {
       "model": "luminancy:block/alchemy_table_upper",
       "y": 90
     },
-    "facing=north,upper=true": {
+    "facing=north,right=false,upper=true": {
       "model": "luminancy:block/alchemy_table_upper",
       "y": 180
     },
-    "facing=east,upper=true": {
+    "facing=east,right=false,upper=true": {
       "model": "luminancy:block/alchemy_table_upper",
+      "y": 270
+    },
+    "facing=south,right=true,upper=false": {
+      "model": "luminancy:block/alchemy_table_right",
+      "y": 0
+    },
+    "facing=west,right=true,upper=false": {
+      "model": "luminancy:block/alchemy_table_right",
+      "y": 90
+    },
+    "facing=north,right=true,upper=false": {
+      "model": "luminancy:block/alchemy_table_right",
+      "y": 180
+    },
+    "facing=east,right=true,upper=false": {
+      "model": "luminancy:block/alchemy_table_right",
+      "y": 270
+    },
+    "facing=south,right=true,upper=true": {
+      "model": "luminancy:block/alchemy_table_right_upper",
+      "y": 0
+    },
+    "facing=west,right=true,upper=true": {
+      "model": "luminancy:block/alchemy_table_right_upper",
+      "y": 90
+    },
+    "facing=north,right=true,upper=true": {
+      "model": "luminancy:block/alchemy_table_right_upper",
+      "y": 180
+    },
+    "facing=east,right=true,upper=true": {
+      "model": "luminancy:block/alchemy_table_right_upper",
       "y": 270
     }
   }

@@ -15,10 +15,46 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.*;
 
 public enum Spell {
-  SIGHT(Optics.Color.YELLOW), LIFT(Optics.Color.GREEN), RAIN(Optics.Color.BLUE), CLEAR(Optics.Color.CYAN),
-  BOLT(Optics.Color.ORANGE), FLOAT(Optics.Color.VIOLET), SHATTER(Optics.Color.RED), STORM(Optics.Color.BLUE), CREATE(Optics.Color.GREEN);
+  // The first nine ordinals are the original saved masks and slot values.
+  SIGHT(Optics.Color.YELLOW,100),
+  LIFT(Optics.Color.GREEN,60),
+  RAIN(Optics.Color.BLUE,600),
+  CLEAR(Optics.Color.CYAN,600),
+  BOLT(Optics.Color.ORANGE,60),
+  FLOAT(Optics.Color.VIOLET,40),
+  SHATTER(Optics.Color.RED,20),
+  STORM(Optics.Color.BLUE,240),
+  CREATE(Optics.Color.RED,10),
+  KINDLE(Optics.Color.ORANGE,20),
+  MAGE_LIGHT(Optics.Color.YELLOW,20),
+  FEATHER_FALL(Optics.Color.BLUE,200),
+  FLOURISH(Optics.Color.GREEN,160),
+  FROSTWALK(Optics.Color.CYAN,400),
+  REPULSION(Optics.Color.RED,100),
+  SHIELD(Optics.Color.VIOLET,400),
+  CONJURE_BRIDGE(Optics.Color.BLUE,200),
+  GRAVITY_WELL(Optics.Color.BLUE,240),
+  MASS_LEVITATION(Optics.Color.GREEN,300),
+  SANCTUARY(Optics.Color.YELLOW,600),
+  FLIGHT(Optics.Color.BLUE,1200),
+  GENESIS(Optics.Color.GREEN,900),
+  METEOR(Optics.Color.ORANGE,900),
+  POLYMORPH(Optics.Color.VIOLET,600),
+  TEMPORAL_STASIS(Optics.Color.VIOLET,600);
   public final Optics.Color color;
-  Spell(Optics.Color color){this.color=color;}
+  public final int defaultCooldown;
+  Spell(Optics.Color color,int cooldown){this.color=color;defaultCooldown=cooldown;}
+  static Spell legacy(String name){
+    String key=name.replaceFirst("^.*/","").toUpperCase(Locale.ROOT).replace(' ','_').replaceFirst("^LEARN_","");
+    return switch(key){
+      case "NIGHT_SIGHT","CREATURE_SIGHT"->SIGHT;
+      case "LIGHTNING"->BOLT;
+      case "LEVITATE"->LIFT;
+      case "THUNDERSTORM","MASS_LIGHTNING"->STORM;
+      case "ARCANE_SHIELD"->SHIELD;
+      default->Arrays.stream(values()).filter(s->s.name().equals(key)).findFirst().orElse(null);
+    };
+  }
   public Component title(){return Component.translatable("spell.luminancy."+name().toLowerCase(Locale.ROOT));}
   public Component description(){return Component.translatable("spell.luminancy."+name().toLowerCase(Locale.ROOT)+".description");}
   public int bit(){return 1<<ordinal();}
@@ -33,9 +69,12 @@ public enum Spell {
     return i>=0&&i<Rank.of(wand).slots&&n>0&&n<=values().length&&values()[n-1].known(wand)?values()[n-1]:null;
   }
   static void prepare(ItemStack wand,int slot,Spell choice){
-    if(slot<0||slot>=Rank.of(wand).slots||choice!=null&&!choice.known(wand))return;
+    if(slot<0||slot>=Rank.of(wand).slots)return;
     var tag=wand.getOrCreateTagElement(KEY);
-    for(int i=0;i<Rank.of(wand).slots;i++)if(slot(wand,i)==choice)tag.remove("Slot"+i);
+    if(choice!=null){
+      tag.putInt("Known",tag.getInt("Known")|choice.bit());
+      for(int i=0;i<Rank.of(wand).slots;i++)if(slot(wand,i)==choice)tag.remove("Slot"+i);
+    }
     if(choice==null)tag.remove("Slot"+slot);else tag.putInt("Slot"+slot,choice.ordinal()+1);
     if(active(wand)==null)tag.remove("Active");
   }
@@ -58,60 +97,108 @@ public enum Spell {
     return null;
   }
   InteractionResult cast(ServerPlayer p){
-    var l=p.serverLevel();var wand=p.getMainHandItem();var recipe=recipe(l);
-    if(active(wand)!=this||recipe==null||!Rank.of(wand).meets(recipe.rank())||p.isSpectator()
-        ||p.getCooldowns().isOnCooldown(wand.getItem()))return InteractionResult.FAIL;
+    var l=p.serverLevel();var wand=Lumina.selected(p);var recipe=recipe(l);
+    if(wand.isEmpty()||active(wand)!=this||recipe==null||!Rank.of(wand).meets(recipe.rank()))return InteractionResult.FAIL;
+    if(this==FLOAT&&SpellEffects.holding(p))return SpellEffects.placeHeld(p)?InteractionResult.SUCCESS:InteractionResult.FAIL;
+    long now=l.getGameTime();
+    var cooldowns=Knowledge.section(p.getPersistentData(),"luminancy:cooldowns");
+    if(cooldowns.getLong(name())>now){
+      p.displayClientMessage(Component.translatable("luminancy.magic.cooldown",MagicRecipe.seconds((int)(cooldowns.getLong(name())-now))),true);
+      return InteractionResult.FAIL;
+    }
     if(Lumina.balance(p)<recipe.lumina()){
       p.displayClientMessage(Component.translatable("luminancy.magic.charge",recipe.lumina()),true);return InteractionResult.FAIL;
     }
     if(!perform(p)){
       p.displayClientMessage(description(),true);return InteractionResult.FAIL;
     }
-    Lumina.spend(p,recipe.lumina());p.getCooldowns().addCooldown(wand.getItem(),15);
+    Lumina.spend(p,recipe.lumina());cooldowns.putLong(name(),now+recipe.cooldown());
     l.playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.EVOKER_CAST_SPELL,net.minecraft.sounds.SoundSource.PLAYERS,.65f,1.3f);
     return InteractionResult.SUCCESS;
   }
+  static boolean ally(ServerPlayer p,Mob mob){
+    return mob.isAlliedTo(p)||p.isAlliedTo(mob)||mob instanceof TamableAnimal pet&&pet.isOwnedBy(p);
+  }
+  static List<Mob> nearby(ServerPlayer p,Vec3 center,double range){
+    return p.serverLevel().getEntitiesOfClass(Mob.class,new AABB(center,center).inflate(range),
+        m->m.isAlive()&&m.distanceToSqr(center)<=range*range);
+  }
+  private static Mob aim(ServerPlayer p,double range){
+    var eye=p.getEyePosition();var end=p.pick(range,1,false).getLocation();
+    var hit=ProjectileUtil.getEntityHitResult(p,eye,end,new AABB(eye,end).inflate(1),e->e instanceof Mob&&e.isAlive(),eye.distanceToSqr(end));
+    return hit==null?null:(Mob)hit.getEntity();
+  }
+  private static boolean lightning(ServerPlayer p,Mob target){
+    var l=p.serverLevel();
+    if(!target.hurt(l.damageSources().indirectMagic(p,p),10))return false;
+    var bolt=EntityType.LIGHTNING_BOLT.create(l);
+    if(bolt!=null){bolt.moveTo(target.position());bolt.setVisualOnly(true);l.addFreshEntity(bolt);}
+    return true;
+  }
+  static boolean convert(ServerPlayer p,Vec3 at){
+    var l=p.serverLevel();
+    int count=3+l.random.nextInt(4);
+    var targets=new ArrayList<>(nearby(p,at,16));
+    targets.removeIf(m->!(m instanceof net.minecraft.world.entity.monster.Enemy)||ally(p,m)
+        ||m.getType().is(net.minecraftforge.common.Tags.EntityTypes.BOSSES)
+        ||m instanceof net.minecraft.world.entity.boss.wither.WitherBoss||m instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon);
+    boolean changed=false;
+    for(int i=0;i<count&&!targets.isEmpty();i++){
+      var victim=targets.remove(l.random.nextInt(targets.size()));
+      var sheep=EntityType.SHEEP.create(l);
+      if(sheep==null)continue;
+      sheep.moveTo(victim.position().x,victim.getY(),victim.getZ(),victim.getYRot(),victim.getXRot());
+      sheep.setColor(net.minecraft.world.item.DyeColor.byId(l.random.nextInt(16)));
+      if(l.addFreshEntity(sheep)){victim.discard();changed=true;}
+    }
+    return changed;
+  }
   private boolean perform(ServerPlayer p){
     var l=p.serverLevel();
-    if(this==CLEAR||this==RAIN){
-      if(!l.dimensionType().hasSkyLight())return false;
-      l.setWeatherParameters(this==CLEAR?6000:0,6000,this==RAIN,false);return true;
-    }
-    if(this==SIGHT){
-      if(!l.isNight())return false;
-      for(var m:l.getEntitiesOfClass(Mob.class,p.getBoundingBox().inflate(24)))m.addEffect(new MobEffectInstance(MobEffects.GLOWING,400));
-      return true;
-    }
-    if(this==LIFT||this==BOLT||this==STORM){
-      var eye=p.getEyePosition();var end=p.pick(24,0,false).getLocation();
-      var hit=ProjectileUtil.getEntityHitResult(p,eye,end,new AABB(eye,end).inflate(1),e->e instanceof Mob&&e.isAlive(),eye.distanceToSqr(end));
-      if(hit==null||!(hit.getEntity() instanceof Mob mob))return false;
-      if(this==LIFT)return mob.addEffect(new MobEffectInstance(MobEffects.LEVITATION,60,2));
-      var targets=this==STORM?l.getEntitiesOfClass(Mob.class,mob.getBoundingBox().inflate(5),m->m.isAlive()&&!p.isAlliedTo(m)):List.of(mob);
-      for(var target:targets.stream().limit(8).toList()){
-        var bolt=EntityType.LIGHTNING_BOLT.create(l);
-        if(bolt!=null){bolt.moveTo(target.position());bolt.setVisualOnly(true);l.addFreshEntity(bolt);}
-        target.hurt(l.damageSources().indirectMagic(p,p),10);
+    switch(this){
+      case RAIN,CLEAR -> {
+        if(!l.dimensionType().natural()||!l.dimensionType().hasSkyLight())return false;
+        l.setWeatherParameters(this==CLEAR?6000:0,6000,this==RAIN,false);return true;
       }
-      return !targets.isEmpty();
+      case SIGHT -> {
+        if(!l.isNight())return false;
+        boolean ok=false;
+        for(var mob:nearby(p,p.position(),24))ok|=mob.addEffect(new MobEffectInstance(MobEffects.GLOWING,400));
+        return ok;
+      }
+      case LIFT,BOLT,STORM,KINDLE -> {
+        var mob=aim(p,this==KINDLE?8:24);
+        if(this==KINDLE){
+          if(mob==null)return SpellTerrain.cast(p,this);
+          if(mob.fireImmune())return false;
+          mob.setSecondsOnFire(5);return true;
+        }
+        if(mob==null)return false;
+        if(this==LIFT)return mob.addEffect(new MobEffectInstance(MobEffects.LEVITATION,60,2));
+        if(this==BOLT)return lightning(p,mob);
+        var list=nearby(p,mob.position(),5);
+        list.sort(Comparator.comparingDouble(m->m.distanceToSqr(mob)));
+        boolean ok=false;
+        for(var m:list.stream().filter(m->!ally(p,m)).limit(8).toList())ok|=lightning(p,m);
+        return ok;
+      }
+      case FEATHER_FALL -> {p.fallDistance=0;p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING,600));return true;}
+      case REPULSION -> {
+        var list=nearby(p,p.position(),8);
+        for(var mob:list){
+          var v=mob.position().subtract(p.position()).multiply(1,0,1).normalize().scale(1.7);
+          mob.push(v.x,.48,v.z);mob.hurtMarked=true;
+        }
+        return !list.isEmpty();
+      }
+      case POLYMORPH,GRAVITY_WELL,MASS_LEVITATION,METEOR -> {
+        var mob=aim(p,24);
+        var at=mob==null?p.pick(24,1,false).getLocation():mob.position();
+        if(this==POLYMORPH)return convert(p,at);
+        return SpellEffects.begin(p,this,at);
+      }
+      case TEMPORAL_STASIS,FLIGHT,FROSTWALK,SHIELD,SANCTUARY -> {return SpellEffects.begin(p,this,p.position());}
+      default -> {return SpellTerrain.cast(p,this);}
     }
-    if(!(p.pick(5,0,false) instanceof BlockHitResult hit)||hit.getType()!=HitResult.Type.BLOCK||!p.mayBuild())return false;
-    var pos=hit.getBlockPos();var state=l.getBlockState(pos);
-    if(!l.mayInteract(p,pos))return false;
-    if(this==CREATE){
-      var place=pos.relative(hit.getDirection());
-      if(!l.isEmptyBlock(place)||!l.mayInteract(p,place)||l.isOutsideBuildHeight(place)
-          ||!l.isUnobstructed(Blocks.STONE.defaultBlockState(),place,net.minecraft.world.phys.shapes.CollisionContext.empty()))return false;
-      var snapshot=net.minecraftforge.common.util.BlockSnapshot.create(l.dimension(),l,place);
-      if(!l.setBlockAndUpdate(place,Blocks.STONE.defaultBlockState()))return false;
-      if(net.minecraftforge.event.ForgeEventFactory.onBlockPlace(p,snapshot,hit.getDirection())){snapshot.restore(true,false);return false;}
-      return true;
-    }
-    if(state.hasBlockEntity()||state.getDestroySpeed(l,pos)<0||!state.getFluidState().isEmpty())return false;
-    if(this==SHATTER)return p.gameMode.destroyBlock(pos);
-    if(!state.isCollisionShapeFullBlock(l,pos)||!l.isEmptyBlock(pos.above())||
-        net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(l,p.gameMode.getGameModeForPlayer(),p,pos)<0)return false;
-    var entity=FallingBlockEntity.fall(l,pos,state);
-    entity.setDeltaMovement(0,.55,0);return true;
   }
 }

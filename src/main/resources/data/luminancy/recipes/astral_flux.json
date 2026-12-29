@@ -1,0 +1,25 @@
+{
+  "type": "luminancy:athanor",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:amethyst_shard"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glowstone_dust"
+      },
+      "count": 2
+    }
+  ],
+  "luminall": 200,
+  "spectra": "violet",
+  "units": 25,
+  "ticks": 200,
+  "result": {
+    "item": "luminancy:astral_flux",
+    "count": 1
+  }
+}

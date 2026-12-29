@@ -34,7 +34,7 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
     for (var garment : Garment.values()) {
       int id = garment.ordinal();
       var icon = new ItemStack(garment.item());
-      var button = addRenderableWidget(new Walnut.Control(leftPos+11, topPos+19+id*22, 21, 21,
+      var button = addRenderableWidget(new Walnut.Control(leftPos+11, topPos+21+id*22, 21, 21,
           Component.empty(), b -> send(id)) {
         @Override boolean selected() { return !menu.upgrading()&&menu.garment() == garment; }
         @Override protected void renderWidget(GuiGraphics g, int x, int y, float tick) {
@@ -44,11 +44,11 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
       });
       button.setTooltip(Tooltip.create(icon.getHoverName()));
     }
-    var upgrade=addRenderableWidget(new Walnut.Control(leftPos+11,topPos+108,21,21,Component.literal("↑"),b->send(BenchMenu.UPGRADE)){
+    var upgrade=addRenderableWidget(new Walnut.Control(leftPos+11,topPos+110,21,21,Component.literal("↑"),b->send(BenchMenu.UPGRADE)){
       @Override boolean selected(){return menu.upgrading();}
     });
     upgrade.setTooltip(Tooltip.create(MagicClient.text("upgrade")));
-    craft = addRenderableWidget(new Walnut.Control(leftPos+184, topPos+122, 49, 18,
+    craft = addRenderableWidget(new Walnut.Control(leftPos+208, topPos+122, 49, 18,
         Component.translatable("luminancy.bench.craft"), b -> send(BenchMenu.CRAFT)));
     craft.active = menu.ready();
   }
@@ -70,7 +70,7 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
   }
 
   @Override public boolean mouseClicked(double x,double y,int button) {
-    rotating = button == 0 && isHovering(38,18,109,121,x,y);
+    rotating = button == 0 && isHovering(38,22,109,117,x,y);
     return rotating || super.mouseClicked(x,y,button);
   }
   @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy) {
@@ -95,8 +95,9 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
     g.pose().pushPose();
     g.pose().translate(leftPos,topPos,0);
     Walnut.inventory(g,menu,imageWidth,imageHeight,BenchMenu.DIVIDER);
-    Walnut.inset(g,37,17,111,123);
-    Walnut.rule(g,157,119,124);
+    Walnut.rule(g,10,17,298);
+    Walnut.inset(g,37,21,111,119);
+    Walnut.rule(g,157,119,148);
     for(int i=0;!menu.upgrading()&&i<2;i++) {
       var slot=menu.getSlot(i);
       if (!slot.hasItem() && (i==0 || menu.garment().gold) && (menu.garment().gold || !menu.getSlot(1).hasItem())) {
@@ -112,11 +113,11 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
   }
 
   @Override protected void renderLabels(GuiGraphics g,int mx,int my) {
-    g.drawString(font,title,14,7,Walnut.TEXT);
-    g.drawString(font,playerInventoryTitle,66,147,Walnut.TEXT);
+    g.drawString(font,title,13,7,Walnut.GOLD);
+    g.drawString(font,playerInventoryTitle,79,148,Walnut.TEXT);
     if(menu.upgrading()){
       var rank=menu.rank();
-      g.drawString(font,MagicClient.text("piece"),157,17,Walnut.TEXT);
+      g.drawString(font,MagicClient.text("piece"),157,29,Walnut.TEXT);
       if(!menu.getSlot(0).hasItem())return;
       if(rank==Rank.MASTER){g.drawString(font,MagicClient.text("max"),157,72,Walnut.GOLD);return;}
       g.drawString(font,rank.label().copy().append(" > ").append(rank.next().label()),157,72,Walnut.GOLD);
@@ -124,7 +125,7 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
       g.drawString(font,menu.cores()+"x "+Luminancy.LUMINA_CORE.get().getDescription().getString(),157,101,Walnut.TEXT);
       return;
     }
-    g.drawString(font,Component.translatable("luminancy.bench.function"),162,18,Walnut.TEXT);
+    g.drawString(font,Component.translatable("luminancy.bench.function"),158,30,Walnut.TEXT);
     var garment=menu.garment();
     for(int i=0;!menu.upgrading()&&i<2;i++) {
       var slot=menu.getSlot(i);
@@ -136,7 +137,7 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
       var region=garment.rows.get(i);
       int y=menu.getSlot(i+2).y+4;
       g.drawString(font,region.label(),158,y,Walnut.TEXT);
-      g.drawString(font,String.valueOf(region.count),251,y,Walnut.GOLD);
+      g.drawString(font,String.valueOf(region.count),275,y,Walnut.GOLD);
     }
   }
 
@@ -150,7 +151,7 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
     var garment=menu.garment();
     for(int i=0;i<garment.rows.size();i++) {
       var slot=menu.getSlot(i+2);
-      if(!isHovering(157,slot.y,122,16,mx,my)) continue;
+      if(!isHovering(157,slot.y,145,16,mx,my)) continue;
       var row=garment.rows.get(i);
       var detail=Component.translatable("luminancy.bench.region",row.label(),row.count);
       var lines=new java.util.ArrayList<Component>();
@@ -158,7 +159,7 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
       if(slot.hasItem()) lines.add(slot.getItem().getHoverName());
       g.renderComponentTooltip(font,lines,mx,my);
     }
-    if (isHovering(162,18,86,29,mx,my) && (hoveredSlot==null || !hoveredSlot.hasItem())) {
+    if (isHovering(158,24,125,20,mx,my) && (hoveredSlot==null || !hoveredSlot.hasItem())) {
       var lines=new java.util.ArrayList<Component>();
       lines.add(Component.translatable("luminancy.bench.required",garment.count,garment.material().getDescription()));
       if(garment.gold) lines.add(Component.translatable("luminancy.bench.required",1,Items.GOLD_INGOT.getDescription()));

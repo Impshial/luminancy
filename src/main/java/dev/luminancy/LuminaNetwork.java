@@ -17,7 +17,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      Luminancy.id("main"), () -> "15", "15"::equals, "15"::equals);
+      Luminancy.id("main"), () -> "16", "16"::equals, "16"::equals);
 
   private record OpenWheel(long id,int slot,int item,int installed){}
   private record SetWheel(long id,int disabled){}
@@ -93,7 +93,21 @@ public final class LuminaNetwork {
   static void update(ServerPlayer player,String kind,net.minecraft.nbt.CompoundTag data){
     CHANNEL.send(PacketDistributor.PLAYER.with(()->player),new MagicUpdate(kind,data.copy()));
   }
+  private record SpellRequest(int menu,StationMenu.Action action,int spell,int slot,net.minecraft.world.item.ItemStack wand){}
+  public static void workstation(StationMenu menu,StationMenu.Action action,int spell,int slot){
+    CHANNEL.sendToServer(new SpellRequest(menu.containerId,action,spell,slot,menu.wand().copy()));
+  }
   static void init() {
+    CHANNEL.registerMessage(20,SpellRequest.class,(m,b)->{
+      b.writeVarInt(m.menu).writeEnum(m.action).writeInt(m.spell).writeInt(m.slot);
+      b.writeItem(m.wand);
+    },b->new SpellRequest(b.readVarInt(),b.readEnum(StationMenu.Action.class),b.readInt(),b.readInt(),b.readItem()),(m,c)->{
+      var ctx=c.get();var p=ctx.getSender();
+      if(p!=null)ctx.enqueueWork(()->{
+        if(p.containerMenu instanceof StationMenu menu&&menu.containerId==m.menu)menu.request(p,m.action,m.spell,m.slot,m.wand);
+      });
+      ctx.setPacketHandled(true);
+    },Optional.of(NetworkDirection.PLAY_TO_SERVER));
     CHANNEL.registerMessage(18,GuildRequest.class,(m,b)->{b.writeUtf(m.action,16);b.writeUtf(m.value,48);},
         b->new GuildRequest(b.readUtf(16),b.readUtf(48)),(m,c)->{
           var ctx=c.get();var p=ctx.getSender();

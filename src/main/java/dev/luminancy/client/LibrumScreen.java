@@ -120,24 +120,13 @@ final class LibrumScreen extends Screen {
       for(var cost:ability.costs)lines.add(cost.color().spectrumName().copy().append("  "+cost.units(0)+" / "+cost.units(1)+" / "+cost.units(2)+" SU"));
       choices.add(new Page(ability.title(),new ItemStack(ability.catalyst()),lines));
     }
-    if(section==2){
-      var recipes=MagicClient.notes.getCompound("ALCHEMY");
-      for(var id:recipes.getAllKeys()){
-        var n=recipes.getCompound(id);var result=ItemStack.of(n.getCompound("Result"));
-        var lines=new java.util.ArrayList<Component>();
-        lines.add(Rank.valueOf(n.getString("Rank")).label());
-        for(var tag:n.getList("Items",10)){
-          var item=ItemStack.of((net.minecraft.nbt.CompoundTag)tag);
-          lines.add(Component.literal(item.getCount()+"x ").append(item.getHoverName()));
-        }
-        lines.add(Component.literal(n.getInt("Fluid")+" mB Luminall"));
-        for(var c:LibrumCatalog.COLORS)if(n.getInt(c.id())>0)lines.add(c.spectrumName().copy().append(" "+n.getInt(c.id())+" SU"));
-        choices.add(new Page(result.getHoverName(),result,lines));
-      }
-    }
+    // Alchemy notes remain in saved knowledge until the recipes are finalized.
     if(section==3)for(var r:MagicRecipe.all(minecraft.level,MagicRecipe.Kind.LEARN)){
       var lines=new java.util.ArrayList<Component>();
-      lines.add(r.rank().label().copy().append("   "+r.lumina()+" Lumina"));
+      lines.add(r.rank().label());
+      lines.add(MagicClient.text("cast_cost",r.lumina()));
+      lines.add(MagicClient.text("cooldown",MagicRecipe.seconds(r.cooldown())));
+      lines.add(MagicClient.text("study",r.timing()));
       lines.add(r.spell().description());lines.add(label("cast",Component.keybind("key.luminancy.imbuement_wheel"),Component.keybind("key.use")));
       if(MagicClient.notes.getCompound("LEARN").contains(r.id().toString()))lines.add(label("learned"));
       choices.add(new Page(r.spell().title(),new ItemStack(Luminancy.LUMINANCE_WAND.get()),lines));

@@ -1,0 +1,21 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "master",
+  "spell": "flight",
+  "items": {
+    "minecraft:phantom_membrane": 6,
+    "minecraft:feather": 16,
+    "minecraft:ghast_tear": 2,
+    "minecraft:diamond": 2
+  },
+  "spectra": {
+    "blue": 250,
+    "green": 150,
+    "violet": 100
+  },
+  "luminall": 900,
+  "ticks": 320,
+  "lumina": 250,
+  "cooldown": 1200
+}

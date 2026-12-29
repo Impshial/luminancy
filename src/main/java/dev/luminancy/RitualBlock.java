@@ -21,6 +21,7 @@ public class RitualBlock extends Block {
         .isViewBlocking((s,w,p) -> part != Ritual.Part.PYLON && part != Ritual.Part.FOUNDATION)
         .isSuffocating((s,w,p) -> part != Ritual.Part.PYLON && part != Ritual.Part.FOUNDATION)
         .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK);
+    if(part==Ritual.Part.ALTAR)properties.noOcclusion();
     if(part==Ritual.Part.PYLON)properties.dynamicShape().noOcclusion();
     if(part==Ritual.Part.CORNERSTONE)properties.lightLevel(s->s.getValue(Corner.LIT)?7:0);
     return properties;

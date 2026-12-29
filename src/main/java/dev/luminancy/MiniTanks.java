@@ -4,7 +4,7 @@ import java.util.*;
 import net.minecraft.nbt.*;
 import net.minecraft.world.item.ItemStack;
 
-/** A slot represents a sealed 100 mB cell. Validate all withdrawals before modifying any cell. */
+/** A slot represents a sealed 100 SU cell. Validate all withdrawals before modifying any cell. */
 public final class MiniTanks {
   private int revision;
   int revision(){return revision;}

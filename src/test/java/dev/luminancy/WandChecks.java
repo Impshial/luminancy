@@ -11,29 +11,74 @@ public final class WandChecks {
     if (!ok) throw new AssertionError(msg);
   }
 
+  private static void workstationChecks() throws IOException {
+    check(java.util.Arrays.equals(java.util.Arrays.stream(Rank.values()).mapToInt(r->r.slots).toArray(),
+        new int[]{2,3,4,6,8}),"Prepared slot limits");
+    String[] original={"SIGHT","LIFT","RAIN","CLEAR","BOLT","FLOAT","SHATTER","STORM","CREATE"};
+    for (int i=0;i<original.length;i++)check(Spell.values()[i].name().equals(original[i]),"Saved spell "+i);
+    check(Spell.legacy("Night Sight")==Spell.SIGHT&&Spell.legacy("Arcane Shield")==Spell.SHIELD
+        &&Spell.legacy("Thunderstorm")==Spell.STORM,"Spell aliases");
+    check(Station.analysisTicks(0)==6&&Station.analysisTicks(25)==106&&Station.analysisTicks(26)==108
+        &&Station.analysisTicks(400)==406&&Station.analysisTicks(10000)==1200,"Orrery duration");
+    var counts=new int[5];
+    for(var spell:Spell.values()){
+      String name=spell.name().toLowerCase(java.util.Locale.ROOT);
+      try(var stream=WandChecks.class.getResourceAsStream("/data/luminancy/recipes/magic/learn_"+name+".json")){
+        check(stream!=null,"Missing recipe "+name);
+        var r=JsonParser.parseReader(new InputStreamReader(stream,StandardCharsets.UTF_8)).getAsJsonObject();
+        Rank rank=Rank.valueOf(r.get("rank").getAsString().toUpperCase(java.util.Locale.ROOT));
+        counts[rank.ordinal()]++;
+        int cells=r.getAsJsonObject("spectra").entrySet().stream().mapToInt(e->(e.getValue().getAsInt()+99)/100).sum();
+        check(r.get("spell").getAsString().equals(name)&&r.get("kind").getAsString().equals("learn")
+            &&r.get("lumina").getAsInt()<=rank.capacity&&r.get("cooldown").getAsInt()==spell.defaultCooldown
+            &&r.get("luminall").getAsInt()<=Station.CAPACITY&&r.getAsJsonObject("items").size()<=6&&cells<=7,
+            "Learn recipe must fit the station and its minimum Wand rank: "+name);
+      }
+    }
+    for(int n:counts)check(n==5,"Five spells per rank");
+    for(var rank:Rank.values()){
+      var name=(rank==Rank.NOVICE?"":rank.id()+"_")+"imbuement_altar";
+      try(var top=WandChecks.class.getResourceAsStream("/assets/luminancy/textures/block/altar_top_"+rank.id()+".png");
+          var block=WandChecks.class.getResourceAsStream("/assets/luminancy/models/block/"+name+".json");
+          var item=WandChecks.class.getResourceAsStream("/assets/luminancy/models/item/"+name+".json")){
+        var texture=ImageIO.read(top);
+        var faces=JsonParser.parseReader(new InputStreamReader(block,StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("elements");
+        var lid=faces.get(faces.size()-1).getAsJsonObject();
+        var up=lid.getAsJsonObject("faces").getAsJsonObject("up");
+        check(texture.getWidth()==32&&texture.getHeight()==32&&lid.getAsJsonArray("to").get(1).getAsInt()==16
+            &&up.getAsJsonArray("uv").toString().equals("[0,0,16,16]")&&up.get("texture").getAsString().equals("#altar_top_"+rank.id())
+            &&JsonParser.parseReader(new InputStreamReader(item,StandardCharsets.UTF_8)).getAsJsonObject()
+              .get("parent").getAsString().equals("luminancy:block/"+name),"Altar lid and inventory model "+rank);
+      }
+    }
+    System.out.println("All 25 spell recipes, legacy ordinals, Orrery timings and five Altar lids passed.");
+  }
+
   public static void run() {
-    check(Lumina.MAX_THIRDS == 1500, "Wand capacity");
+    try {workstationChecks();}catch(IOException ex){throw new AssertionError(ex);}
+    check(java.util.Arrays.equals(java.util.Arrays.stream(Rank.values()).mapToInt(r->r.capacity).toArray(),new int[]{100,250,500,1000,2000}),"Wand capacities");
     check(Lumina.format(2, 1).equals("2") && Lumina.format(2, 2).equals("3"),
         "Round thirds to the nearest whole Lumina");
     check(Lumina.formatThirds(7.49).equals("2") && Lumina.formatThirds(7.5).equals("3"),
         "Include partial bottle credit when rounding");
     check(Lumina.formatThirds(0).equals("0") && Lumina.formatThirds(1499).equals("500")
         && Lumina.formatThirds(1500).equals("500"), "Wand display bounds");
-    for (int stored = 0; stored <= Lumina.MAX_THIRDS; stored++) {
+    for (Rank rank:Rank.values()) for (int stored = 0; stored <= rank.capacity*3; stored++) {
+      int max=rank.capacity*3;
       for (double tail : new double[] {0, .25, .5, .75}) {
-        if (stored == Lumina.MAX_THIRDS && tail != 0) continue;
-        int room = Lumina.wholeThirdsFree(stored, tail);
-        check(room >= 0 && stored + tail + room <= 1500 && stored + tail + room > 1499,
+        if (stored == max && tail != 0) continue;
+        int room = Lumina.wholeThirdsFree(max,stored, tail);
+        check(room >= 0 && stored + tail + room <= max && stored + tail + room > max-1,
             "Whole thirds must fit without losing fractional credit");
         for (double serving : new double[] {.25, .5, 1, 3, 750, 1500}) {
-          check(Lumina.fits(stored, tail, serving) == (stored + tail + serving <= 1500),
+          check(Lumina.fits(max,stored, tail, serving) == (stored + tail + serving <= max),
               "Serving fit " + stored + " + " + tail + " + " + serving);
         }
       }
     }
-    check(Lumina.wholeThirdsFree(1499, 0) == 1, "One third free at 499 and two thirds");
-    check(!Lumina.fits(750, 1e-15, 750), "Tiny remainder must still reserve space");
-    check(!Lumina.fits(0, 0, Double.NaN) && !Lumina.fits(0, 0, -1), "Invalid serving");
+    check(Lumina.wholeThirdsFree(1500,1499, 0) == 1, "One third free at 499 and two thirds");
+    check(!Lumina.fits(1500,750, 1e-15, 750), "Tiny remainder must still reserve space");
+    check(!Lumina.fits(1500,0, 0, Double.NaN) && !Lumina.fits(1500,0, 0, -1), "Invalid serving");
     try (var image = WandChecks.class.getResourceAsStream("/assets/luminancy/textures/gui/wand_gauge.png");
          var recipe = WandChecks.class.getResourceAsStream("/data/luminancy/recipes/lumina_collector.json")) {
       var atlas = ImageIO.read(image);

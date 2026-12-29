@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.7.2 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.5 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.8.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.5 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -46,7 +46,7 @@ Right-click the Collector with a Reservoir to draw committed Spectra. A Collecto
 
 Craft two rolls of Fabric with wool in the center and three String in each of the top and bottom rows. The Infuser converts one roll for 10 Lumina or 10 mB of Luminall. All 16 wool colors carry through. Existing plain Infused Fabric counts as green. A saved Infuser with wool in progress keeps its payment and finishes in the wool's color.
 
-Craft one Vestments Bench using the following grid. Place it with two spaces free. The roll and runner keep the color of the Infused Fabric, including after pickup.
+Craft one Vestments Bench at the Artisan's Bench with 100 mB Luminall and 25 SU Vita. Place it with two spaces free. The roll and runner keep the color of the Infused Fabric, including after pickup.
 
 | Left | Center | Right |
 | --- | --- | --- |
@@ -73,7 +73,7 @@ Equip the Hat and press **I** to lower the lens from above. Press **I** again to
 
 With the Oculus in your main hand, hold Use to raise the lens. It follows your aim continuously until you release Use. Moving to a new target starts its scan automatically. A block within reach takes priority over the item in your offhand. Aim into open air to examine the offhand item. With no subject, the lens stays clear and no scan starts. The name of the subject appears above the center of the glass during the scan and remains visible with the result. Keep the same subject in focus for two seconds. The matching circles on the rim brighten and show the names of the Spectra you discovered. Later scans of the same material show the result immediately, including when switching between a placed block and its item form. Discoveries belong to the player and survive rejoining. Scanning leaves the material intact and costs no Lumina.
 
-Craft a Librum with four Leather in the corners, Infused Lumite Shards at the top and bottom center, a Book and Quill on each side, and a Lumina Core in the center. Right-click any copy to view your own discoveries. After you craft one, press K (Open Librum) to open it without a book. Select a gem to filter by Spectra. A colored question mark indicates presence. The other bookmarks show Imbuements, successful Alchemy recipes and Spells. After analysis the Catalog and both Oculus modes show the exact SU together.
+Craft a Librum with four Leather in the corners, Infused Lumite Shards at the top and bottom center, a Book and Quill on each side, and a Lumina Core in the center. Right-click any copy to view your own discoveries. After you craft one, press K (Open Librum) to open it without a book. Select a gem to filter by Spectra. A colored question mark indicates presence. The other bookmarks show Imbuements, an empty Alchemy section and Spells. After analysis the Catalog and both Oculus modes show the exact SU together.
 
 Right-click an empty lectern with a Librum to place it. Right-click again to read your own discoveries, even with an empty hand. Closing the screen leaves the book in place. Select Take Book to retrieve it. Reading a shared copy does not unlock the K shortcut.
 
@@ -87,19 +87,19 @@ Single-color Spectra beams are one texture pixel narrower than the white source 
 
 ## Orrery and Guilds
 
-Use matching 0.7.2 builds on client and server. Back up the world before upgrading. The server stores personal discoveries, analysis jobs, Guilds and notes in the overworld's `data/luminancy_knowledge.dat`. Keep this file with the world. On first login, old Oculus records retain their discoveries. Only an explicit completed analysis unlocks the recorded amounts. Older scans lack timestamps, so their initial backlog uses registry key order. New scans use discovery order.
+Use matching 0.8.0 builds on client and server. Back up the world before upgrading. The server stores personal discoveries, analysis jobs, Guilds and notes in the overworld's `data/luminancy_knowledge.dat`. Keep this file with the world. On first login, old Oculus records retain their discoveries. Only an explicit completed analysis unlocks the recorded amounts. Older scans lack timestamps, so their initial backlog uses registry key order. New scans use discovery order.
 
-Craft an Orrery in a standard crafting table.
+Craft the Orrery at the Artisan's Bench using 100 mB Luminall and 25 SU Essentia. Use an empty tank.
 
 | Left | Middle | Right |
 |---|---|---|
 | Copper Ingot | Oculus Lens | Copper Ingot |
-| Copper Ingot | Mechanical Socket | Copper Ingot |
+| Copper Ingot | Lumina Core | Copper Ingot |
 | Dark Oak Planks | Empty Luminall Tank | Dark Oak Planks |
 
-Leave the block above the Orrery, Alchemy Table, Wandcrafting Cradle and Artisan's Bench clear for their equipment. Existing workstations under a ceiling keep their contents and function. The fittings appear when the space above is clear. Insert any Librum and supply Luminall through a pipe or compatible container. The Orrery measures the inserter's unverified discoveries in order. The book stays in the slot. The machine works while its chunk ticks, including while the player is offline. Removing the book pauses the job. Reinsert a Librum to resume paid work. Additional machines coordinate the same job.
+Allow two blocks across and two high for the Orrery, Alchemy Table and Wand Crafter. Either side accesses the same inventory. The Artisan's Bench needs one block across and two high. Older cabinets extend to the right once both spaces are free. Existing workstations under a ceiling keep their contents and function. The fittings appear when the space above is clear. Insert any Librum and supply Luminall through a pipe or compatible container. The Orrery measures the inserter's unverified discoveries in order. The book stays in the slot. The machine works while its chunk ticks, including while the player is offline. Removing the book pauses the job. Reinsert a Librum to resume paid work. Additional machines coordinate the same job.
 
-Press **G** or use **Guild** in the inventory to create a Guild, invite a player or respond to an invitation. Members share material discoveries and completed analyses, including prior knowledge when they join. Leaving retains everything already learned. Alchemy notes and learned spell records are personal.
+Press **G** or use **Guild** in the inventory to create a Guild, invite a player or respond to an invitation. Members share material discoveries and completed analyses, including prior knowledge when they join. Leaving retains everything already learned. Guild members share learned spells and Alchemy records as well. Shared spells can be prepared without another Learn payment. Each Wand retains its own rank, charge, prepared slots and selection.
 
 ## Magical progression
 
@@ -115,17 +115,19 @@ Use the Artisan's Bench to upgrade an Altar with its predecessor in the center. 
 
 Craft thread at the Artisan's Bench. Select the up arrow at the Vestments Bench and supply a garment, the next thread and Lumina Cores. The Hat costs 3 thread and 1 core, Robes 5 and 2, Leggings 2 and 1, Boots 2 and 1. A full step costs 12 thread and 5 cores. Colors, names and an installed lens carry over.
 
-The Alchemy Table and Wandcrafting Cradle each accept 2,000 mB of Luminall. Click a mini-tank with a Transference Vial on the cursor to deposit or recover Spectra. Each of the seven tanks holds 100 mB, equal to 100 SU. Duplicates combine for payments.
+The Alchemy Table and Wand Crafter each accept 2,000 mB of Luminall. Click a mini-tank with a Transference Vial on the cursor to deposit or recover Spectra. Each of the seven tanks holds 100 SU. Duplicates combine for payments.
 
-**Alchemy Table** — Wear all four pieces. The lowest rank sets eligibility. A higher Hat reduces time, Robes reduce Luminall, Leggings reduce Spectra and Boots can yield an extra result. Add ingredients, fill the tanks and press Transmute. The Alchemy bookmark records the base recipe after success. Star Salt is available at Adept before Celestial Thread requires it.
+**Alchemy Table** — Wear all four pieces. The lowest rank sets eligibility. A higher Hat reduces time, Robes reduce Luminall, Leggings reduce Spectra and Boots can yield an extra result. The Alchemy bookmark stays empty in this release. Saved notes remain in the world. The table accepts data pack recipes.
 
-**Wandcrafting Cradle** — Insert the Wand. Learn shows eligible spells and their costs. Select a spell, supply the materials and take the result. In Prepare, select a slot and a learned spell, then press Prepare. Upgrade uses the next rank's recipe, also available in JEI. Charge, prepared slots and learned spells travel with the Wand. Hold **V** and click a prepared spell to select it. Release **V** and right-click to cast. Click the active spell again to clear it. Sneak and scroll retains Automatons mode selection.
+**Wand Crafter** — Insert the Wand. Learn shows eligible spells and their costs. Select a spell, supply the materials and take the result. In Prepare, select a slot and a learned spell, then press Prepare. Clear Slot removes only the highlighted assignment. Upgrade uses the next rank's recipe, also available in JEI. Charge, prepared slots and learned spells travel with the Wand. Hold **V** and click a prepared spell to select it. Release **V** and right-click to cast. Click the active spell again to clear it. Sneak and scroll retains Automatons mode selection.
 
-### Provisional balance
+### Costs and timing
 
-The starting recipes for both crafting stations, upgrades, thread yields, Alchemy, spell learning, potion effects and casting costs are initial balance choices. Edit the datapack recipes in `data/luminancy/recipes/`, including `magic/`. Spell actions and the two potion effect definitions are registered in code. Alchemy ingredients and outputs stay out of JEI. Spell and Wand recipes synchronize with the server.
+The Athanor makes one Astral Flux from two Amethyst Shards, two Glowstone Dust, 200 mB Luminall and 25 SU Essentia in 10 seconds. This interim ingredient replaces the old salt in existing saves. Combine one Prismatic Thread, one Nether Star and one Astral Flux at the Artisan's Bench with 500 mB Luminall and 80 SU Essentia for four Celestial Thread.
 
-The progression config defaults to 6 ticks plus 4 per SU and 1 mB plus the integer part of the square root of total SU divided by 2. The bundled catalog gives Dirt 0.5 seconds and 1 mB, Cobblestone 0.9 seconds and 1 mB, and a Block of Gold 81.3 seconds and 11 mB. Each rank above Novice adds 5 percentage points to that garment's Alchemy benefit. The values can be changed under `progression` in the Luminancy config. Existing paid jobs keep their initial quote.
+Each rank adds five spells. The 25 Learn recipes in `data/luminancy/recipes/magic` define ingredients, learning time, casting cost and cooldown in ticks. Each spell has its own cooldown. Press V with an empty Wand to see its unprepared state.
+
+Orrery analysis takes 0.3 seconds plus 0.2 seconds per SU up to 25 SU. Above 25 SU add the square root of total SU to 0.3 seconds. The limit is 60 seconds. Fuel is 1 mB plus the whole part of half the square root of total SU, paid during analysis. Existing paid jobs retain their quote. Each garment rank above Novice adds 5 percentage points to its Alchemy benefit by default.
 
 ## Artisan's Bench
 
@@ -135,7 +137,9 @@ The Bench supports ordinary 3×3 crafting without a cost. Each player has a sepa
 
 | Result | Ingredients | Luminall | Spectra |
 |---|---|---:|---|
-| Imbuement Altar | Infused Glowstone between two Infused Steel Ingots, Lumina Core between two Diamonds, three Polished Crying Obsidian on the bottom | 500 mB | 100 SU Essentia |
+| Wand Crafter | Wand Head between Gold Ingots, Lumina Core between Copper Ingots, empty Tank between Dark Oak Planks | 250 mB | 25 SU Spatium |
+| Alchemy Table | Brewing Stand between Copper Ingots, Lumina Core between empty Transference Vials, empty Tank between Dark Oak Planks | 250 mB | 25 SU Nexus |
+| Imbuement Altar | Infused Glowstone between two Infused Steel Ingots, Lumina Core between two Diamonds, three Polished Crying Obsidian on the bottom | 250 mB | 25 SU Essentia |
 | Attraction Catalyst | Catalyst Base and Block of Iron | 25 mB | 10 SU Nexus |
 | Expansion Catalyst | Catalyst Base and TNT | 25 mB | 10 SU Spatium |
 | Combustion Catalyst | Catalyst Base and Fire Charge | 25 mB | 10 SU Ignis |
@@ -204,7 +208,7 @@ Craft a Luminance Wand Head using an Infused Lumite Shard, a Lumina Core, two go
 
 Sneak and right-click a Platform, Reservoir, Infusing Pedestal, Tank, Collector, Drain or Lantern to pack it. A click confirms pickup. The item goes into your inventory or drops at the block if your inventory is full. Fluid, bottles and infusion progress travel with the equipment. The Creative Luminall Tank requires Creative mode. Wrench actions are free even when the wand is empty.
 
-Each wand holds up to 500 Lumina. Charge travels with the item, including through chests and player handoffs. Death follows the normal inventory rules. Old character balances are ignored. Existing wands without charge data start empty.
+Wand capacity rises from 100 Lumina at Novice to 250 at Apprentice, 500 at Adept, 1,000 at Expert and 2,000 at Master. Upgrades preserve the charge without filling the new space. Charge travels with the item, including through chests and player handoffs. Death follows the normal inventory rules. Old character balances are ignored. Existing wands without charge data start empty.
 
 Harvest natural logs, mature crops or other eligible plants. Orbs seek the nearest eligible player within eight blocks, filling the selected wand first and then other hotbar wands in slot order. You can keep using your axe. Offhand and backpack wands cannot collect. If no player can accept the orb, a nearby Lumina Collector can convert it to Luminall. Authorized automated mature crop breaks within Collector range also release orbs. Unclaimed orbs expire after ten seconds at normal tick speed.
 
