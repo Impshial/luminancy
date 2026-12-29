@@ -177,6 +177,8 @@ public final class LuminaHarvest {
       // Only a completed removal pays. The event's pre-break state decided eligibility.
       SourceReserves.get(p.level).forget(p.pos);
       award(p.level, Vec3.atCenterOf(p.pos), p.category);
+      if(!p.category.isEmpty()&&p.event.getPlayer() instanceof net.minecraft.server.level.ServerPlayer player
+          && !(player instanceof FakePlayer))GuideProgress.mark(player,"sources");
       SourceReserves d = SourceReserves.get(p.level);
       d.setPlacedLog(p.pos.asLong(), false);
       d.setPlacedPlant(p.pos.asLong(), false);

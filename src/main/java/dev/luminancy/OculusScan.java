@@ -63,6 +63,7 @@ public final class OculusScan {
     if (hit == null && player.getOffhandItem().isEmpty()) { clear(player); return; }
     var scan = new OculusScan(player, hit);
     active.put(player, scan);
+    if(scan.mask>=0)GuideProgress.mark(player,scan.block==null?"offhand":"block");
     scan.sync(player);
   }
   private void sync(ServerPlayer player) {
@@ -125,6 +126,7 @@ public final class OculusScan {
     }
     if (scan.mask < 0 && scan.level.getGameTime() - scan.started >= DURATION) {
       var profile = scan.block == null ? SpectraProfiles.lookup(scan.sample) : SpectraProfiles.lookup(scan.block);
+      GuideProgress.mark(player,scan.block==null?"offhand":"block");
       scan.mask = Librum.discover(player, scan.material, profile);
       scan.sync(player);
     }

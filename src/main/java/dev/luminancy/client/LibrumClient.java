@@ -19,6 +19,24 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = Luminancy.MOD_ID, value = Dist.CLIENT)
 public final class LibrumClient {
   private static UUID opening;
+  private record Reader(UUID world,UUID player){}
+  private static final java.util.Map<Reader,LibrumScreen.Position> positions=new java.util.HashMap<>();
+  private static Reader reader;
+  static java.util.Set<String> done=java.util.Set.of();
+
+  static void progress(net.minecraft.nbt.CompoundTag packet){
+    var player=Minecraft.getInstance().player;
+    if(player==null||!packet.hasUUID("World"))return;
+    reader=new Reader(packet.getUUID("World"),player.getUUID());
+    done=java.util.Set.copyOf(packet.getCompound("Done").getAllKeys());
+  }
+  static LibrumScreen.Position position(){
+    return reader==null?new LibrumScreen.Position():positions.computeIfAbsent(reader,r->new LibrumScreen.Position());
+  }
+
+  @SubscribeEvent public static void recipes(net.minecraftforge.client.event.RecipesUpdatedEvent event){
+    if(Minecraft.getInstance().screen instanceof LibrumScreen screen)screen.recipesChanged();
+  }
   private static final List<LibrumCatalog.Discovery> pending = new ArrayList<>();
 
   @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
@@ -58,7 +76,7 @@ public final class LibrumClient {
   }
 
   @SubscribeEvent public static void screen(ScreenEvent.Opening event) { clear(); }
-  @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { clear(); dev.luminancy.Spell.clientAccess(-1); MagicClient.notes=new net.minecraft.nbt.CompoundTag(); }
+  @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { clear(); reader=null; done=java.util.Set.of(); dev.luminancy.Spell.clientAccess(-1); MagicClient.notes=new net.minecraft.nbt.CompoundTag(); }
   @SubscribeEvent public static void unload(LevelEvent.Unload event) {
     if (event.getLevel().isClientSide()) clear();
   }

@@ -114,7 +114,10 @@ public final class LuminallTankBlock extends BaseEntityBlock {
         player.setItemInHand(hand,ItemStack.EMPTY);
         machine.changed();
         machine.synchronize();
-      } else if (Lumina.draw(held,machine,server)) machine.synchronize();
+      } else if (Lumina.draw(held,machine,server)) {
+        GuideProgress.mark(server,"direct");
+        machine.synchronize();
+      }
       return InteractionResult.CONSUME;
     }
     if (machine.ordinary() && held.isEmpty()) {

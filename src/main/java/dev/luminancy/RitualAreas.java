@@ -148,6 +148,31 @@ public final class RitualAreas extends SavedData {
     if(state.start<0)runs.remove(state.center);
     setDirty(); LuminaNetwork.ritual(w,state);
   }
+  // Forge captures placements before the normal block callbacks. Wait for validation
+  // after rollback, keeping the last actual contributor for each footprint.
+  private record Placement(ServerPlayer player,net.minecraft.world.level.block.Block block){}
+  private final Map<BlockPos,Placement> placements=new LinkedHashMap<>();
+
+  @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+  public static void contributor(BlockEvent.EntityPlaceEvent e){
+    if(!(e.getLevel() instanceof ServerLevel w)||!(e.getEntity() instanceof ServerPlayer p)||p.isSpectator())return;
+    var pos=e.getPos().immutable();
+    var state=w.getBlockState(pos);
+    if(state.getBlock() instanceof StationBlock)pos=WorkshopBlock.owner(pos,state);
+    else if(!(state.getBlock() instanceof RitualBlock))return;
+    var queue=get(w).placements;
+    queue.remove(pos);
+    queue.put(pos,new Placement(p,state.getBlock()));
+  }
+  private void credit(ServerLevel w,BlockPos center){
+    ServerPlayer last=null;
+    for(var e:placements.entrySet()){
+      var pos=e.getKey();
+      if((within(pos,center,4)||Ritual.OFFSETS.contains(pos.subtract(center)))
+          &&w.getBlockState(pos).is(e.getValue().block()))last=e.getValue().player();
+    }
+    if(last!=null)GuideProgress.mark(last,"formed");
+  }
   private void validate(ServerLevel w,BlockPos c) {
     var old=areas.get(c);
     if (old==null) return;
@@ -169,6 +194,7 @@ public final class RitualAreas extends SavedData {
     var next=allLoaded && intact && mask==Ritual.COMPLETE && old.formed()?old:new State(c,intact,mask,-1);
     update(w,next);
     if (next.formed() && !old.formed()) {
+      credit(w,c);
       w.playSound(null,c.above(),SoundEvents.BEACON_ACTIVATE,SoundSource.BLOCKS,.8f,1.35f);
       for (var p:w.players()) if (c.closerToCenterThan(p.position(),24)) message(p,"formed");
     }
@@ -251,6 +277,7 @@ public final class RitualAreas extends SavedData {
         data.validate(w,center);
         if(data.at(center)!=a)continue;
         if(!run.commit(w,center)){data.cancel(w,a);continue;}
+        Knowledge.get(w.getServer()).mark(run.owner(),"imbue");
         data.update(w,new State(center,true,a.installed,a.start,a.lanes,true));
         w.playSound(null,center.above(3),SoundEvents.ENCHANTMENT_TABLE_USE,SoundSource.BLOCKS,1f,.92f);
         w.playSound(null,center.above(3),SoundEvents.LIGHTNING_BOLT_THUNDER,SoundSource.BLOCKS,.38f,1.2f);
@@ -262,7 +289,13 @@ public final class RitualAreas extends SavedData {
     }
   }
   void flush(ServerLevel w) {
-    if (loadedChunks.isEmpty() && dirtyBlocks.isEmpty()) return;
+    if (loadedChunks.isEmpty() && dirtyBlocks.isEmpty() && placements.isEmpty()) return;
+    placements.forEach((pos,entry)->{
+      if(!(entry.block() instanceof StationBlock station)||!w.hasChunkAt(pos))return;
+      var state=w.getBlockState(pos);
+      if(state.is(station)&&!WorkshopBlock.proxy(state)&&w.getBlockEntity(pos) instanceof Station)
+        GuideProgress.station(entry.player(),station.kind);
+    });
     Set<BlockPos> check=new LinkedHashSet<>();
     for (var key:loadedChunks) {
       var chunk=w.getChunkSource().getChunkNow(key.x,key.z);
@@ -285,6 +318,7 @@ public final class RitualAreas extends SavedData {
     check.forEach(c->validate(w,c));
     for (var p:dirtyBlocks) detect(w,p);
     dirtyBlocks.clear();
+    placements.clear();
   }
   static boolean mayUse(ServerPlayer p,BlockPos pos) {
     return !p.isSpectator() && p.mayBuild() && p.canReach(pos,0) && p.serverLevel().mayInteract(p,pos)
@@ -326,6 +360,7 @@ public final class RitualAreas extends SavedData {
     if(!p.isAlive() || !p.getItemInHand(hand).is(Luminancy.LUMINANCE_WAND.get()) || !mayUse(p,c.above())
         || RitualPlan.mount(w,c,0)!=altar || altar.pylon())return InteractionResult.FAIL;
     if(!formed(w,c))return message(p,"incomplete");
+    GuideProgress.usedAltar(p,c);
     if(runs.containsKey(c))return message(p,"running");
     if(altar.selected()!=null){
       var needed=Rank.required(altar.selected());

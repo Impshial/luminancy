@@ -67,7 +67,7 @@ public final class Infuser extends BlockEntity {
     lastTransfer[slot]=-1000;
     changed();
   }
-  private static final int RESERVOIR_RANGE = 8;
+  public static final int RESERVOIR_RANGE = 8;
 
   /** The actual payer of a transfer. Entity IDs are only sent to tracking clients. */
   public record TransferSource(BlockPos block, int entityId) {
@@ -193,8 +193,10 @@ public final class Infuser extends BlockEntity {
   }
 
   private TransferSource payment(int corner, ServerPlayer player) {
-    if (eligible(corner, player) && -Lumina.addThirds(player, -1) == 1)
+    if (eligible(corner, player) && -Lumina.addThirds(player, -1) == 1) {
+      GuideProgress.mark(player,"donor");
       return TransferSource.entity(player.getId());
+    }
     InfusionDonor contributor = entityDonor(corner);
     if (donorPayment(contributor)) return TransferSource.entity(contributor.donorEntity().getId());
     return fluidPayment(corner);

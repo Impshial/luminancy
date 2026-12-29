@@ -1,10 +1,10 @@
 # Luminancy
 
-Luminancy 0.8.3 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.9.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
-1. Mine Lumite in the Overworld with a stone pickaxe or better. Stone Lumite is most common at Y 16 and Deepslate Lumite at Y −32. Both drop raw Lumite Shards.
+1. Mine Lumite in the Overworld with a stone pickaxe or better. Stone Lumite is most common at Y 16 and Deepslate Lumite at Y −32. Both drop raw Lumite Shards. Use the first uncharged shard and a regular Book in any two crafting slots for the Librum. Keep eight more shards for the first Wand route.
 2. Craft an Infusing Pedestal and a Lumina Collector. The Collector recipe uses stone in the four corners, an empty Reservoir in the center and one uncharged Lumite Shard each above and below it. Leave the middle left and right slots empty.
 3. Place the Collector near vegetation and the pedestal within eight blocks of the Collector. Let the Collector gather 250 mB of Luminall. Right-click the pedestal corners with five raw shards, in batches of up to four. Each costs 50 mB. No wand is needed.
 4. Surround another uncharged shard with four glass blocks to make an Empty Core. Surround that core with four infused shards to make a Lumina Core. Use the fifth infused shard and the core to make the Wand Head, then assemble the [Luminance Wand](#luminance-wand). It starts empty.
@@ -73,7 +73,22 @@ Equip the Hat and press **I** to lower the lens from above. Press **I** again to
 
 With the Oculus in your main hand, hold Use to raise the lens. It follows your aim continuously until you release Use. Moving to a new target starts its scan automatically. A block within reach takes priority over the item in your offhand. Aim into open air to examine the offhand item. With no subject, the lens stays clear and no scan starts. The name of the subject appears above the center of the glass during the scan and remains visible with the result. Keep the same subject in focus for two seconds. The matching circles on the rim brighten and show the names of the Spectra you discovered. Later scans of the same material show the result immediately, including when switching between a placed block and its item form. Discoveries belong to the player and survive rejoining. Scanning leaves the material intact and costs no Lumina.
 
-Craft a Librum with four Leather in the corners, Infused Lumite Shards at the top and bottom center, a Book and Quill on each side, and a Lumina Core in the center. Right-click any copy to view your own discoveries. After you craft one, press K (Open Librum) to open it without a book. Select a gem to filter by Spectra. A colored question mark indicates presence. The other bookmarks show Imbuements, an empty Alchemy section and Spells. After analysis the Catalog and both Oculus modes show the exact SU together.
+### Guide and bookmarks
+
+The first uncharged Lumite Shard unlocks the Librum recipe. Craft one Book and one uncharged shard in either grid to make one Librum before you have an Infuser. Partly charged and infused shards are ineligible. Right-click any copy to read it. Crafting your own copy unlocks Open Librum (K by default). Existing copies and previously earned shortcuts continue to work.
+
+The violet Guide ribbon opens twelve chapter maps. Choose a chapter, drag the map, and scroll over it to zoom. Green checks mark completed steps, gold marks ready steps and gray marks later steps. Click any step to read its instructions. Escape closes the detail first. Reading position is local to this client session, world and reader.
+
+| Bookmark | Personal milestone |
+| --- | --- |
+| Catalog | Craft the handheld Oculus |
+| Imbuements | Complete a valid Imbuement Altar, including all seventeen components |
+| Alchemy | Place an Alchemy Table |
+| Spells | Place a Wand Crafter |
+
+Guide history is stored per player in the overworld knowledge file. Equipment removal, death and the knowledge reset command leave construction milestones in place. Guilds share records as before. They grant no construction credit. The Catalog's gem filters select Spectra. A question mark shows presence until analysis measures SU. Alchemy notes remain saved while that bookmark is empty.
+
+On upgrade, the server checks personal crafting and mining statistics, existing records and current equipment. Returning readers can open a working station or use a formed Altar with a valid tool to recover missing construction history. If there is no reliable record, repeat the action. For example, craft an Oculus if the crafting statistic is missing. Carrying a station or visiting a base grants no bookmark.
 
 Right-click an empty lectern with a Librum to place it. Right-click again to read your own discoveries, even with an empty hand. Closing the screen leaves the book in place. Select Take Book to retrieve it. Reading a shared copy does not unlock the K shortcut.
 
@@ -87,7 +102,7 @@ Single-color Spectra beams are one texture pixel narrower than the white source 
 
 ## Orrery and Guilds
 
-Use matching 0.8.3 builds on client and server. Back up the world before upgrading. The server stores personal discoveries, analysis jobs, Guilds and notes in the overworld's `data/luminancy_knowledge.dat`. Keep this file with the world. On first login, old Oculus records retain their discoveries. Only an explicit completed analysis unlocks the recorded amounts. Older scans lack timestamps, so their initial backlog uses registry key order. New scans use discovery order.
+Use matching 0.9.0 builds on client and server. Back up the world before upgrading. The server stores personal discoveries, analysis jobs, Guilds and notes in the overworld's `data/luminancy_knowledge.dat`. Keep this file with the world. On first login, old Oculus records retain their discoveries. Only an explicit completed analysis unlocks the recorded amounts. Older scans lack timestamps, so their initial backlog uses registry key order. New scans use discovery order.
 
 Craft the Orrery at the Artisan's Bench using 100 mB Luminall and 25 SU Essentia. Use an empty tank.
 
@@ -287,7 +302,7 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 
 The production JAR is `build/libs/luminancy-0.6.0.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.8.3`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.8.3`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.9.0`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.9.0`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

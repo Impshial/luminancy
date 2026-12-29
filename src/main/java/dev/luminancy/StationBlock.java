@@ -38,8 +38,11 @@ public final class StationBlock extends WorkshopBlock {
     if(player.getItemInHand(h).getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER_ITEM).isPresent()
         &&net.minecraftforge.fluids.FluidUtil.interactWithFluidHandler(player,h,l,base,hit.getDirection()))
       return InteractionResult.sidedSuccess(l.isClientSide);
-    if(player instanceof ServerPlayer sp && l.getBlockEntity(base) instanceof Station station)
+    if(player instanceof ServerPlayer sp && l.getBlockEntity(base) instanceof Station station
+        && l.getBlockState(base).is(this) && !proxy(l.getBlockState(base))){
       NetworkHooks.openScreen(sp,station,base);
+      if(sp.containerMenu instanceof StationMenu)GuideProgress.usedStation(sp,kind);
+    }
     return InteractionResult.sidedSuccess(l.isClientSide);
   }
   @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l,BlockState s,BlockEntityType<T> t){

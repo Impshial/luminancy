@@ -14,6 +14,33 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID)
 public final class Knowledge extends SavedData {
   private final CompoundTag data;
+  private final Set<UUID> guideDirty=new HashSet<>();
+  // Personal history never enters the Guild's scans/notes union or a book stack.
+  CompoundTag history(UUID id){return section(person(id),"Guide");}
+  void mark(UUID id,String key){
+    var history=history(id);
+    if(!history.getBoolean(key)){
+      history.putBoolean(key,true);
+      setDirty();
+      guideDirty.add(id);
+    }
+  }
+  void syncGuide(ServerPlayer p,boolean force){
+    UUID id=p.getUUID();
+    if(!guideDirty.remove(id)&&!force)return;
+    if(!data.hasUUID("GuideWorld")){data.putUUID("GuideWorld",UUID.randomUUID());setDirty();}
+    var flags=history(id).copy();
+    var scans=records(id);
+    if(!scans.isEmpty())flags.putBoolean("discovery",true);
+    if(scans.getAllKeys().stream().anyMatch(key->scans.getCompound(key).getBoolean("Analyzed")))
+      flags.putBoolean("analysis",true);
+    if(!notes(id).getCompound("LEARN").isEmpty())flags.putBoolean("learn",true);
+    if(!notes(id).getCompound("ALCHEMY").isEmpty())flags.putBoolean("brew",true);
+    var packet=new CompoundTag();
+    packet.putUUID("World",data.getUUID("GuideWorld"));
+    packet.put("Done",flags);
+    LuminaNetwork.update(p,"guide",packet);
+  }
   private final Map<UUID,List<String>> pending=new HashMap<>();
   private final Map<String,Long> claimed=new HashMap<>();
   private final MinecraftServer server;
@@ -57,11 +84,14 @@ public final class Knowledge extends SavedData {
   @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e){
     if(e.getEntity() instanceof ServerPlayer p){
       var k=get(p.server);
+      var prior=k.people().contains(p.getUUID().toString());
+      if(prior&&!k.person(p.getUUID()).contains("Guide"))k.history(p.getUUID()).putBoolean("legacy",true);
       k.person(p.getUUID()).putString("Name",p.getGameProfile().getName());k.setDirty();
       k.records(p);
       // Upgrade existing guilds too, including members who are currently offline.
       k.merge(k.members(p.getUUID()));
       k.notes(p);
+      GuideProgress.join(p,k);
       if(!k.person(p.getUUID()).getString("Invitation").isEmpty())k.notifyInvite(p);
     }
   }
@@ -73,7 +103,7 @@ public final class Knowledge extends SavedData {
     return ids;
   }
   private void changed(UUID id,String key){
-    pending.remove(id);setDirty();
+    pending.remove(id);guideDirty.add(id);setDirty();
     var p=server.getPlayerList().getPlayer(id);
     if(p!=null && !loading){
       OculusScan.changed(p);
@@ -204,6 +234,7 @@ public final class Knowledge extends SavedData {
   long revision(UUID id){return data.getCompound("Players").getCompound(id.toString()).getLong("ResearchRevision");}
   int wandAccess(UUID id){return revision(id)==0?-1:learned(id);}
   void notes(ServerPlayer p){
+    guideDirty.add(p.getUUID());
     var packet=notes(p.getUUID()).copy();
     packet.putInt("WandAccess",wandAccess(p.getUUID()));
     LuminaNetwork.update(p,"notes",packet);
@@ -284,7 +315,7 @@ public final class Knowledge extends SavedData {
         var name=value.strip();
         if(g.isEmpty() && name.matches("[\\p{L}\\p{N} _-]{1,24}") &&
             groups().getAllKeys().stream().noneMatch(k->groups().getString(k).equalsIgnoreCase(name))){
-          String uid=UUID.randomUUID().toString();groups().putString(uid,name);who.putString("Guild",uid);who.remove("Invitation");
+          String uid=UUID.randomUUID().toString();groups().putString(uid,name);who.putString("Guild",uid);mark(id,"create");mark(id,"member");who.remove("Invitation");
         }else p.displayClientMessage(Component.translatable("luminancy.guild.invalid"),true);
       }
       case "invite" -> {
@@ -292,13 +323,13 @@ public final class Knowledge extends SavedData {
         if(!g.isEmpty() && target!=null && group(target.getUUID()).isEmpty()){
           var recipient=person(target.getUUID());
           if(!recipient.contains("Invitation")){
-            recipient.putString("Invitation",g);notifyInvite(target);notify.add(target.getUUID());
+            mark(id,"invite");recipient.putString("Invitation",g);notifyInvite(target);notify.add(target.getUUID());
           }else p.displayClientMessage(Component.translatable("luminancy.guild.pending"),true);
         }else p.displayClientMessage(Component.translatable("luminancy.guild.unavailable"),true);
       }
       case "accept" -> {
         if(g.isEmpty() && groups().contains(invite) && invite.equals(value)){
-          who.remove("Invitation");who.putString("Guild",invite);
+          who.remove("Invitation");mark(id,"accept");mark(id,"member");who.putString("Guild",invite);
           var all=members(id);notify.addAll(all);
           merge(all);
         }
@@ -306,7 +337,7 @@ public final class Knowledge extends SavedData {
       case "decline" -> {if(invite.equals(value))who.remove("Invitation");}
       case "leave" -> {
         if(!g.isEmpty()){
-          who.remove("Guild");
+          mark(id,"leave");who.remove("Guild");
           if(notify.size()==1){
             groups().remove(g);
             for(String k:people().getAllKeys()){
@@ -316,7 +347,7 @@ public final class Knowledge extends SavedData {
           }
         }
       }
-      case "open" -> {sendGuild(p,true);return;}
+      case "open" -> {mark(id,"guild");sendGuild(p,true);return;}
       default -> {return;}
     }
     setDirty();

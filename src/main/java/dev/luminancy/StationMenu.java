@@ -103,6 +103,7 @@ public final class StationMenu extends AbstractContainerMenu {
       if(held.getCount()>1&&p.getInventory().getFreeSlot()<0)return false;
       var result=station.tanks.transfer(action,held);
       if(result.isEmpty())return false;
+      if(SpectraContents.rawUnits(held)>SpectraContents.rawUnits(result))GuideProgress.mark(sp,"supplied");
       if(held.getCount()==1)setCarried(result);
       else{held.shrink(1);if(!p.addItem(result))p.drop(result,false);}
       station.setChanged();return true;

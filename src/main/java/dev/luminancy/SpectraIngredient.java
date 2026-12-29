@@ -13,8 +13,11 @@ public final class SpectraIngredient extends AbstractIngredient {
     super(Stream.of(new Ingredient.ItemValue(new ItemStack(shard?Luminancy.LUMITE_SHARD.get():SpectraEquipment.CONTAINER.get()))));
     this.shard=shard;
   }
+  static boolean raw(ItemStack s){
+    return s.is(Luminancy.LUMITE_SHARD.get()) && LumiteShardItem.paid(s)==0;
+  }
   @Override public boolean test(ItemStack s){
-    return s!=null&&(shard?s.is(Luminancy.LUMITE_SHARD.get())&&LumiteShardItem.paid(s)==0:
+    return s!=null&&(shard?raw(s):
         s.is(SpectraEquipment.CONTAINER.get())&&SpectraContents.rawUnits(s)==0);
   }
   @Override public boolean isSimple(){return false;}

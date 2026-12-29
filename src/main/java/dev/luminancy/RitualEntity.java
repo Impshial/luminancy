@@ -80,6 +80,7 @@ public final class RitualEntity extends BlockEntity {
       if(held.isEmpty() && !p.isShiftKeyDown()){
         if(stack.isEmpty())return RitualAreas.message(p,"empty");
         if(!Imbuement.valid(stack))return RitualAreas.message(p,"target");
+        GuideProgress.usedAltar(p,floor);
         long ticket=java.util.concurrent.ThreadLocalRandom.current().nextLong();
         net.minecraftforge.network.NetworkHooks.openScreen(p,new SimpleMenuProvider(
             (id,inv,viewer)->new AltarMenu(id,inv,worldPosition,ticket),getBlockState().getBlock().getName()),
@@ -98,6 +99,7 @@ public final class RitualEntity extends BlockEntity {
       }
     }
     if (stack.isEmpty() && !held.isEmpty()) {
+      if(!pylon())GuideProgress.usedAltar(p,floor);
       // Keep one authoritative copy of a previously imbued tool, even in Creative.
       if (!pylon() && Imbuement.installedMask(held)!=0) {
         stack=held.split(1);

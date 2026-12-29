@@ -27,14 +27,38 @@ final class LibrumScreen extends Screen {
   private final UUID lecternOpening;
   private boolean takeBook;
   private List<Material> materials;
-  private int section;
+  enum Section {
+    GUIDE("guide","",0xff843781,0xff543948),
+    CATALOG("catalog","oculus",0xff375b42,0xff47523c),
+    IMBUEMENTS("imbuements","formed",0xff72386a,0xff593c50),
+    ALCHEMY("alchemy","alchemy_station",0xff985529,0xff604634),
+    SPELLS("spells","wand_station",0xff314b86,0xff383f54);
+    final String id,milestone;
+    final int color,muted;
+    Section(String id,String milestone,int color,int muted){
+      this.id=id;this.milestone=milestone;this.color=color;this.muted=muted;
+    }
+    boolean visible(){return this==GUIDE||LibrumClient.done.contains(milestone);}
+    boolean details(){return this==IMBUEMENTS||this==ALCHEMY||this==SPELLS;}
+  }
+  private static final List<Section> RIBBONS=List.of(Section.GUIDE,Section.CATALOG,Section.IMBUEMENTS,Section.ALCHEMY,Section.SPELLS);
+  private record Saved(String query,int page,boolean descending,String selected){}
+  static final class Position {
+    Section section=Section.GUIDE;
+    int chapter;
+    final java.util.Map<String,GuideMap> maps=new java.util.HashMap<>();
+    final java.util.Map<Section,Saved> pages=new java.util.EnumMap<>(Section.class);
+    Optics.Color color;
+  }
+  private final Position position=LibrumClient.position();
+  private final LibrumGuide guide=new LibrumGuide(position);
+  private Section section=Section.GUIDE;
   private record Page(Component title,ItemStack icon,List<Component> lines,LibrumImbuement imbuement){}
   private List<Page> pages=List.of();
   private Page selectedItem;
-  private static final String[] SECTIONS={"catalog","imbuements","alchemy","spells"};
-  private final List<ItemStack> bookmarks=List.of(new ItemStack(Luminancy.OCULUS.get()),
-      new ItemStack(Items.DIAMOND_PICKAXE),new ItemStack(Items.POTION),new ItemStack(Luminancy.LUMINANCE_WAND.get()));
-  private static final int[] COLORS={0xff375b42,0xff72386a,0xff985529,0xff314b86};
+  private final java.util.Map<Section,ItemStack> bookmarks=java.util.Map.of(
+      Section.CATALOG,new ItemStack(Luminancy.OCULUS.get()),Section.IMBUEMENTS,new ItemStack(Items.DIAMOND_PICKAXE),
+      Section.ALCHEMY,new ItemStack(Items.POTION),Section.SPELLS,new ItemStack(Luminancy.LUMINANCE_WAND.get()));
   private Optics.Color color;
   private String selectedKey;
   private String catalogQuery = "", detailQuery = "";
@@ -75,14 +99,46 @@ final class LibrumScreen extends Screen {
       spread = Math.min(spread*oldRows/layout.rows(), lastSpread());
       detailPage = Math.min(detailPage*oldRows/layout.rows(), lastDetailsPage());
     }
+    guide.resize(layout,lecternOpening!=null);
+    if(oldRows==0)open(position.section.visible()?position.section:Section.GUIDE);
+    else initSearch();
+  }
+
+  private void remember(){
+    position.section=section;
+    if(section==Section.GUIDE)return;
+    position.color=color;
+    position.pages.put(section,new Saved(detail?detailQuery:catalogQuery,detail?detailPage:spread,descending,
+        !detail?selectedKey:selectedItem==null?null:selectedItem.title.getString()));
+  }
+  private void open(Section next){
+    section=next;detail=section.details();
+    if(section!=Section.GUIDE){
+      var saved=position.pages.getOrDefault(next,new Saved("",0,false,null));
+      descending=saved.descending;
+      if(detail){
+        detailQuery=saved.query;
+        updateDetails();
+        restoreDetails(saved.selected,saved.page);
+      }else{
+        color=position.color;catalogQuery=saved.query;selectedKey=saved.selected;
+        updateCatalog();spread=Math.min(saved.page,lastSpread());
+      }
+    }
     initSearch();
   }
+  private void restoreDetails(String title,int page){
+    for(var entry:pages)if(entry.title.getString().equals(title)){selectedItem=entry;break;}
+    detailPage=Math.min(page,lastDetailsPage());
+  }
+  void recipesChanged(){guide.invalidate();refreshNotes();}
 
   private float searchScale() {
     float pixels=layout.scale()*(float)minecraft.getWindow().getGuiScale();
     return Math.max(1,Math.round(SEARCH_SCALE*pixels))/pixels;
   }
   private void initSearch() {
+    if(section==Section.GUIDE){search=null;return;}
     Rect field = layout.search(detail);
     search = new EditBox(font, 0, 0, (int)((field.w()-37)/searchScale()), 12, label("search"));
     search.setBordered(false);
@@ -101,12 +157,18 @@ final class LibrumScreen extends Screen {
     });
   }
 
-  void refreshNotes(){if(detail)updateDetails();}
+  void refreshNotes(){
+    if(!detail)return;
+    String title=selectedItem==null?null:selectedItem.title.getString();
+    int page=detailPage;
+    updateDetails();restoreDetails(title,page);
+  }
   void replaceCatalog(List<LibrumCatalog.Discovery> rows){
     catalog.clear();
     for(var row:rows)catalog.add(Material.resolve(row));
-    selectedKey=null;
-    updateCatalog();
+    int page=spread;
+    updateCatalog();spread=Math.min(page,lastSpread());
+    if(selectedKey!=null&&catalog.stream().noneMatch(m->selectedKey.equals(m.discovery.key())))selectedKey=null;
   }
   void discovered(LibrumCatalog.Discovery row){
     int page=spread;
@@ -120,12 +182,12 @@ final class LibrumScreen extends Screen {
 
   private void updateDetails(){
     var choices=new java.util.ArrayList<Page>();
-    if(section==1)for(var ability:Imbuement.LEARNED){
+    if(section==Section.IMBUEMENTS)for(var ability:Imbuement.LEARNED){
       var detail=new LibrumImbuement(ability);
       choices.add(new Page(ability.title(),detail.catalyst,List.of(),detail));
     }
     // Alchemy notes remain in saved knowledge until the recipes are finalized.
-    if(section==3)for(var r:MagicRecipe.all(minecraft.level,MagicRecipe.Kind.LEARN)){
+    if(section==Section.SPELLS)for(var r:MagicRecipe.all(minecraft.level,MagicRecipe.Kind.LEARN)){
       var lines=new java.util.ArrayList<Component>();
       lines.add(r.rank().label());
       lines.add(MagicClient.text("cast_cost",r.lumina()));
@@ -150,12 +212,16 @@ final class LibrumScreen extends Screen {
 
   @Override public boolean isPauseScreen() { return false; }
   @Override public void removed() {
+    remember();guide.cancel();
     if (lecternOpening != null && minecraft.getConnection() != null
         && minecraft.getConnection().getConnection().isConnected())
       LuminaNetwork.closeLectern(lecternOpening, takeBook);
     super.removed();
   }
-  @Override public void tick() { search.tick(); }
+  @Override public void tick() {
+    if(!minecraft.isWindowActive())guide.cancel();
+    if(search!=null)search.tick();
+  }
 
   @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
     renderBackground(g);
@@ -166,27 +232,45 @@ final class LibrumScreen extends Screen {
     g.pose().translate(0,10,0);
     var art = new LibrumArt(font, g);
     art.book(layout);
-    header(g,art,mx,my,partialTick);
-    if (detail) drawDetails(g,art,mx,my);
+    if(guide.modal()||guide.captured())header(g,art,-1,-1,partialTick);
+    else header(g,art,mx,my,partialTick);
+    if(section==Section.GUIDE)guide.draw(g,art,font,mx,my);
+    else if (detail) drawDetails(g,art,mx,my);
     else drawCatalog(g,art,mx,my);
-    footer(art,mx,my);
+    if(guide.modal()||guide.captured())footer(art,-1,-1);
+    else footer(art,mx,my);
+    if(guide.modal()){
+      guide.popup(g,art,font,mx,my);
+      g.pose().popPose();
+      guide.ingredientHint(g,font,mouseX,mouseY);
+      return;
+    }
     g.pose().popPose();
+    if(section==Section.GUIDE)guide.hint(g,font,mouseX,mouseY);
     if (tooltip != null) g.renderTooltip(font, tooltip, mouseX, mouseY);
   }
 
   private void header(GuiGraphics g, LibrumArt art, int mx, int my, float tick) {
     art.item(book,59,42,44);
-    art.text(label(SECTIONS[section]).copy().withStyle(ChatFormatting.BOLD),89,41,layout.pageWidth()-58,2.8f,INK,false);
-    for(int i=0;i<bookmarks.size();i++){
+    art.text(label(section.id).copy().withStyle(ChatFormatting.BOLD),89,41,layout.pageWidth()-58,2.8f,INK,false);
+    for(int i=0;i<RIBBONS.size();i++){
+      var tab=RIBBONS.get(i);
       var ribbon=layout.ribbon(i);
-      int c=COLORS[i];
+      boolean hover=ribbon.contains(mx,my),active=tab==section;
       art.fill(ribbon,0xff381c17);
-      g.fill(ribbon.x(),ribbon.y()+2,ribbon.right()-2,ribbon.bottom()-2,c);
-      if(i==section||ribbon.contains(mx,my))g.fill(ribbon.x(),ribbon.y()+2,ribbon.right()-2,ribbon.bottom()-2,0x45ffffbb);
-      g.fill(ribbon.x()+5,ribbon.y()+2,ribbon.x()+8,ribbon.bottom()-2,i==section?GOLD:0x44ffeebb);
-      art.item(bookmarks.get(i),ribbon.cx()+3,ribbon.cy(),30);
-      if(ribbon.contains(mx,my))tooltip=label(SECTIONS[i]);
+      g.fill(ribbon.x(),ribbon.y()+2,ribbon.right()-2,ribbon.bottom()-2,tab.visible()?tab.color:tab.muted);
+      if(!tab.visible()){
+        if(hover)tooltip=Component.translatable("luminancy.guide.locked."+tab.id)
+            .withStyle(style->style.withItalic(true).withColor(0xb89bcc));
+        continue;
+      }
+      if(active||hover)g.fill(ribbon.x(),ribbon.y()+2,ribbon.right()-2,ribbon.bottom()-2,0x45ffffbb);
+      g.fill(ribbon.x()+5,ribbon.y()+2,ribbon.x()+8,ribbon.bottom()-2,active?GOLD:0x44ffeebb);
+      if(tab==Section.GUIDE)LibrumGuide.bookIcon(g,ribbon.cx()+3,ribbon.cy());
+      else art.item(bookmarks.get(tab),ribbon.cx()+3,ribbon.cy(),30);
+      if(hover)tooltip=label(tab.id);
     }
+    if(section==Section.GUIDE)return;
     Rect field = layout.search(detail);
     art.fill(field, search.isFocused() ? 0xffd79626 : 0xff8c8072);
     g.fill(field.x()+2,field.y()+2,field.right()-2,field.bottom()-2,0xff211c20);
@@ -258,7 +342,7 @@ final class LibrumScreen extends Screen {
 
   private void drawDetails(GuiGraphics g,LibrumArt art,int mx,int my){
     if(pages.isEmpty()){
-      art.text(label(section==2&&detailQuery.isBlank()?"no_alchemy":"no_results"),layout.pageX(0)+8,103,layout.pageWidth()-12,1.6f,INK,false);return;
+      art.text(label(section==Section.ALCHEMY&&detailQuery.isBlank()?"no_alchemy":"no_results"),layout.pageX(0)+8,103,layout.pageWidth()-12,1.6f,INK,false);return;
     }
     for(int i=0;i<layout.rows();i++){
       int index=detailPage*layout.rows()+i;if(index>=pages.size())break;
@@ -292,7 +376,15 @@ final class LibrumScreen extends Screen {
     art.text(label(fresh ? "empty" : "no_results"),layout.pageX(0)+12,121,layout.pageWidth()-24,1.55f,INK,false);
   }
 
-  private void footer(LibrumArt art, int mx, int my) {
+  private void footer(LibrumArt art,int mx,int my){
+    if(section!=Section.GUIDE)paging(art,mx,my);
+    if(lecternOpening!=null){
+      Rect take=layout.takeBook();
+      art.button(take,NEUTRAL,take.contains(mx,my));
+      art.text(Component.translatable("lectern.take_book"),take.cx(),take.cy(),take.w()-14,1.5f,INK,true);
+    }
+  }
+  private void paging(LibrumArt art, int mx, int my) {
     for (int i=0;i<2;i++) {
       boolean next = i==1;
       Rect arrow = layout.arrow(detail,next);
@@ -308,11 +400,6 @@ final class LibrumScreen extends Screen {
     }
     if (detail) art.text(Component.literal(Integer.toString(detailPage+1)),layout.pageX(0)+layout.pageWidth()/2,
         layout.footerY(),38,1.85f,INK,true);
-    if (lecternOpening != null) {
-      Rect take = layout.takeBook();
-      art.button(take,NEUTRAL,take.contains(mx,my));
-      art.text(Component.translatable("lectern.take_book"),take.cx(),take.cy(),take.w()-14,1.5f,INK,true);
-    }
   }
 
   private void press() {
@@ -322,6 +409,16 @@ final class LibrumScreen extends Screen {
 
   @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
     double x = mouseX/layout.scale(), y = mouseY/layout.scale()-10;
+    if(guide.modal()||guide.captured())return guide.click(x,y,button);
+    for(int i=0;i<RIBBONS.size();i++)if(layout.ribbon(i).contains(x,y)){
+      var next=RIBBONS.get(i);
+      if(button==0&&next!=section&&next.visible()){press();remember();open(next);}
+      return true;
+    }
+    if(button==0&&lecternOpening!=null&&layout.takeBook().contains(x,y)){
+      press();takeBook=true;onClose();return true;
+    }
+    if(section==Section.GUIDE)return guide.click(x,y,button);
     Rect field = layout.search(detail);
     search.setFocused(field.contains(x,y));
     if (search.isFocused()) {
@@ -330,17 +427,6 @@ final class LibrumScreen extends Screen {
       return true;
     }
     if (button != 0) return false;
-    if (lecternOpening != null && layout.takeBook().contains(x,y)) {
-      press();
-      takeBook = true;
-      onClose();
-      return true;
-    }
-    for(int i=0;i<bookmarks.size();i++)if(layout.ribbon(i).contains(x,y)){
-      press();section=i;detail=i>0;detailQuery="";
-      if(detail)updateDetails();else updateCatalog();
-      initSearch();return true;
-    }
     if(layout.filter(detail).contains(x,y)){
       press();descending=!descending;
       if(detail)updateDetails();else updateCatalog();return true;
@@ -387,13 +473,32 @@ final class LibrumScreen extends Screen {
     return false;
   }
 
+  @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy){
+    if(guide.modal())return true;
+    if(!guide.captured())return super.mouseDragged(x,y,button,dx,dy);
+    if(button==0)guide.drag(x/layout.scale(),y/layout.scale()-10);
+    return true;
+  }
+  @Override public boolean mouseReleased(double x,double y,int button){
+    if(guide.modal())return true;
+    if(!guide.captured())return super.mouseReleased(x,y,button);
+    if(button==0)guide.release(x/layout.scale(),y/layout.scale()-10);
+    return true;
+  }
+  @Override public boolean mouseScrolled(double x,double y,double amount){
+    return section==Section.GUIDE?guide.scroll(x/layout.scale(),y/layout.scale()-10,amount):super.mouseScrolled(x,y,amount);
+  }
   @Override public boolean keyPressed(int key, int scan, int modifiers) {
+    if(guide.modal()){
+      if(key==GLFW.GLFW_KEY_ESCAPE)guide.dismiss();
+      return true;
+    }
     if (key == GLFW.GLFW_KEY_ESCAPE) return super.keyPressed(key,scan,modifiers);
-    if (search.isFocused() && search.keyPressed(key,scan,modifiers)) return true;
+    if (search!=null && search.isFocused() && search.keyPressed(key,scan,modifiers)) return true;
     return super.keyPressed(key,scan,modifiers);
   }
 
   @Override public boolean charTyped(char value, int modifiers) {
-    return search.isFocused() && search.charTyped(value, modifiers);
+    return guide.modal() || search!=null && search.isFocused() && search.charTyped(value, modifiers);
   }
 }

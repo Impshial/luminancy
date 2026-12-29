@@ -40,7 +40,9 @@ public final class MagicClient {
   static Component text(String key,Object... args){return Component.translatable("luminancy.magic."+key,args);}
   public static void receive(String kind,CompoundTag data){
     var mc=Minecraft.getInstance();
-    if(kind.equals("notes")){
+    if(kind.equals("guide")){
+      LibrumClient.progress(data);
+    }else if(kind.equals("notes")){
       Spell.clientAccess(data.contains("WandAccess")?data.getInt("WandAccess"):-1);
       data.remove("WandAccess");
       notes=data;

@@ -240,6 +240,7 @@ public final class LuminaOrb extends Entity {
     if (p.getPersistentData().getLong("LuminaPickupAt") > now) return;
     int accepted = Lumina.collect(p, totalThirds());
     if (accepted <= 0) return;
+    GuideProgress.mark(p,"orbs");
     // Send the particle cue while clients are still tracking this entity.
     LuminaNetwork.pickup(this, p);
     debit(accepted);

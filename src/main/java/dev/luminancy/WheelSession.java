@@ -40,6 +40,7 @@ public final class WheelSession {
       LuminaNetwork.dismissWheel(p,id);
       return;
     }
+    if(!WheelEntry.wand(target.held))GuideProgress.mark(p,"wheel");
     p.getInventory().setChanged();
     // Vanilla's equipment comparison also sends changed stack tags to tracking clients.
     p.inventoryMenu.broadcastChanges();

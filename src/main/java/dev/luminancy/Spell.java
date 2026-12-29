@@ -142,6 +142,7 @@ public enum Spell {
     if(!perform(p)){
       p.displayClientMessage(description(),true);return InteractionResult.FAIL;
     }
+    GuideProgress.mark(p,"cast");
     Lumina.spend(p,recipe.lumina());cooldowns.putLong(name(),now+recipe.cooldown());
     l.playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.EVOKER_CAST_SPELL,net.minecraft.sounds.SoundSource.PLAYERS,.65f,1.3f);
     return InteractionResult.SUCCESS;

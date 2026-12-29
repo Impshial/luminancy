@@ -84,6 +84,7 @@ public final class LuminaNetwork {
     boolean canTake = LibrumLectern.begin(player, id, lectern);
     var target = PacketDistributor.PLAYER.with(() -> player);
     Knowledge.get(player.server).notes(player);
+    Knowledge.get(player.server).syncGuide(player,false);
     LibrumSnapshot.send(id, canTake, Librum.catalog(player), packet -> CHANNEL.send(target, packet));
   }
 

@@ -1,10 +1,7 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_core": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": { "items": [{ "items": ["luminancy:lumina_core"] }] }
-    }
+    "has_raw_shard": { "trigger": "minecraft:impossible" }
   },
   "rewards": { "recipes": ["luminancy:librum"] }
 }

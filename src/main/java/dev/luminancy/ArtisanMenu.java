@@ -38,7 +38,10 @@ public final class ArtisanMenu extends AbstractContainerMenu {
           if(special==null){
             super.onTake(player,stack); // Includes Forge crafting events and modded remainders.
           }else{
-            if(!player.level().isClientSide)machine.pay(special);
+            if(player instanceof net.minecraft.server.level.ServerPlayer server){
+              machine.pay(special);
+              GuideProgress.mark(server,"special");
+            }
             checkTakeAchievements(stack);
             consumeSpecial(player,special);
           }

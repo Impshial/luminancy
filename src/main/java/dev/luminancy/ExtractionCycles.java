@@ -14,8 +14,8 @@ import net.minecraftforge.fml.common.Mod;
 /** Server-thread ownership of reservations. Only completed payouts ever enter saved block data. */
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID)
 public final class ExtractionCycles {
-  static final int EXTRACTION_COST_MB = 100;
-  private static final int INTERFERENCE_STARTUP_COST_MB = 5;
+  public static final int EXTRACTION_COST_MB = 100;
+  public static final int INTERFERENCE_STARTUP_COST_MB = 5;
   private record Cycle(BeamTrace trace,BeamInterference.Route route,BeamState state,Set<net.minecraft.world.level.ChunkPos> chunks,Set<UUID> viewers,ExtractionDamage damage){
     void show(ServerPlayer player,boolean attack){
       if(viewers.add(player.getUUID()))LuminaNetwork.beam(player,attack?state:state.quiet());

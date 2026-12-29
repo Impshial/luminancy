@@ -57,6 +57,21 @@ record LibrumLayout(int width, int height, float scale, int rows) {
     int x = research ? middle + (forward ? 39 : -39) : forward ? width - 48 : 48;
     return new Rect(x - 14, footerY() - 14, 28, 28);
   }
+  Rect chapter(int index){
+    int top=70, space=height-top-42;
+    int y=top+space*index/12;
+    return new Rect(pageX(0),y,pageWidth(),top+space*(index+1)/12-y);
+  }
+  Rect viewport(boolean lectern){
+    int top=64,bottom=lectern?takeBook().y()-5:height-33;
+    return new Rect(pageX(1)+4,top,pageWidth()-6,bottom-top);
+  }
+  Rect popup(){
+    int w=Math.min(478,width-58),h=Math.min(326,height-32);
+    return new Rect((width+BOOKMARK_MARGIN-w)/2,(height-h)/2,w,h);
+  }
+  Rect closePopup(){var r=popup();return new Rect(r.right()-48,r.y()+16,32,32);}
+
   Rect card(int index) {
     int gap = 9;
     int w = (pageWidth() - gap) / 2;

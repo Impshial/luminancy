@@ -43,6 +43,7 @@ public final class AltarMenu extends AbstractContainerMenu {
     var areas=RitualAreas.get(player.serverLevel());
     if(!areas.formed(player.serverLevel(),pos.below())){RitualAreas.message(player,"incomplete");return;}
     original.select(choice);
+    GuideProgress.mark(player,"choose");
   }
   @Override public ItemStack quickMoveStack(Player player,int slot){return ItemStack.EMPTY;}
 }

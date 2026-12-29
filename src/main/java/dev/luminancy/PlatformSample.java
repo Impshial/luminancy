@@ -92,6 +92,7 @@ public final class PlatformSample extends BlockEntity {
         ||!LuminaHooks.get().canProcess(sp.serverLevel(),p,sp.getUUID())||ExtractionCycles.locked(w,p))return InteractionResult.FAIL;
     if(held.isEmpty()&&!s.stack.isEmpty()){player.setItemInHand(hand,s.take());return InteractionResult.CONSUME;}
     if(!held.isEmpty()&&s.stack.isEmpty()){
+      GuideProgress.mark(sp,"sample");
       s.displayOne(held);if(!player.getAbilities().instabuild)held.shrink(1);return InteractionResult.CONSUME;
     }
     return InteractionResult.FAIL;

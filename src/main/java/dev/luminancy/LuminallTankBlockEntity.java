@@ -240,6 +240,7 @@ public final class LuminallTankBlockEntity extends TankCell {
           && LuminaHooks.get().canProcess(server,worldPosition,standOwner)
           && LuminaHooks.get().canDraw(server,worldPosition,standOwner)
           && Lumina.draw(stand,this,null)) {
+        Knowledge.get(server.getServer()).mark(standOwner,"direct");
         changed();
         synchronize();
       }

@@ -61,9 +61,11 @@ public final class LuminanceWandItem extends Item {
     if (level.isClientSide) return InteractionResult.SUCCESS;
     if (!(player instanceof ServerPlayer server)) return InteractionResult.FAIL;
     var result = EquipmentPickup.pickUp(server, pos, true);
-    if (result.consumesAction())
+    if (result.consumesAction()) {
+      GuideProgress.mark(server,"pack");
       level.playSound(null, pos, net.minecraft.sounds.SoundEvents.STONE_BUTTON_CLICK_ON,
           net.minecraft.sounds.SoundSource.BLOCKS, 0.7f, 1.1f);
+    }
     return result;
   }
 
