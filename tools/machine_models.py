@@ -21,6 +21,19 @@ def write(path, obj):
     path.write_text(json.dumps(obj, indent=2) + '\n', encoding='utf8')
 
 
+def faces_overlap(a, b):
+    # In the common plane, two rectangles can be separated along either one's
+    # local axes. Meeting at an edge is intentional, sharing any area is not.
+    for rect in (a,b):
+        for i in (1,2):
+            axis=tuple(q-p for p,q in zip(rect[0],rect[i]))
+            u=[sum(x*y for x,y in zip(v,axis)) for v in a]
+            v=[sum(x*y for x,y in zip(v,axis)) for v in b]
+            if min(max(u),max(v))-max(min(u),min(v)) <= 1e-7:
+                return False
+    return True
+
+
 def png(name, size, pixel, frames=1):
     def chunk(tag, data):
         return pack('>I', len(data)) + tag + data + pack('>I', crc32(tag + data))
@@ -159,8 +172,17 @@ class Model:
     def pillar(self, mat, x,y,z, w,h, **kw):
         self.box(mat,x-w/2,y,z-w/2,x+w/2,y+h,z+w/2,**kw)
 
+    def slab(self, mat, y, Y, inset, corner_edge, *, front=None, top=None):
+        # The corner guards own their entire footprint. Stop the wood at their inner
+        # edges and keep its UVs in block coordinates so the grain crosses the joins.
+        a,b=corner_edge,16-corner_edge
+        end=16-inset if front is None else front
+        self.box(mat,a,y,inset,b,Y,end,top=top)
+        for x,X,join in [(inset,a,'east'),(b,16-inset,'west')]:
+            self.box(mat,x,y,a,X,Y,min(b,end),top=top,hide=(join,))
+
     def octagon(self, mat, x,y,z, radius, height, thickness):
-        # Eight tangent faces form an open vessel. Shorten the inner corners at each join.
+        # Give the diagonal sections a lip on both faces at the eight mitres.
         for side in range(8):
             a = side*math.pi/4
             u,v=x+math.sin(a)*(radius-thickness/2),z+math.cos(a)*(radius-thickness/2)
@@ -169,11 +191,14 @@ class Model:
             if side%4==2:
                 w,d=d,w
             turn=('y',45 if side%4==1 else -45,[u,y,v]) if side%2 else None
-            self.box(mat,u-w,y,v-d,u+w,y+height+(side%2)*.012,v+d,turn=turn)
+            lip=.035 if side%2 else 0
+            self.box(mat,u-w,y-lip,v-d,u+w,y+height+lip,v+d,turn=turn)
 
     def validate(self):
         # Check rotated corners, including items. A clipped part can show through adjacent cabinets.
+        planes={}
         for material, part in self.parts:
+            corners=[]
             for corner in product(*zip(part['from'],part['to'])):
                 v=list(corner)
                 if 'rotation' in part:
@@ -186,6 +211,22 @@ class Model:
                     v[i]=pivot[i]+x*math.cos(a)-y*math.sin(a)
                     v[j]=pivot[j]+x*math.sin(a)+y*math.cos(a)
                 assert 0<=v[0]<=16 and 0<=v[2]<=16 and 0<=v[1]<=32, (self.name, material, v)
+                corners.append(v)
+            # product() enumerates corners with x, y and z in bits 2, 1 and 0.
+            # Bucket by outward normal and plane so opposite mating faces are allowed.
+            for bit,sides in [(4,('west','east')),(2,('down','up')),(1,('north','south'))]:
+                for side,mask in zip(sides,(0,bit)):
+                    if side not in part['faces']:
+                        continue
+                    rect=[p for n,p in enumerate(corners) if n&bit==mask]
+                    length=math.dist(corners[mask],corners[bit-mask])
+                    normal=tuple((x-y)/length for x,y in zip(corners[mask],corners[bit-mask]))
+                    distance=sum(x*y for x,y in zip(normal,rect[0]))
+                    key=tuple(round(x,6) for x in (*normal,distance))
+                    faces=planes.setdefault(key,[])
+                    for other,points in faces:
+                        assert not faces_overlap(rect,points), (self.name,'overlap',side,material,other,rect)
+                    faces.append((material,rect))
             for face in part['faces'].values():
                 assert (TILES/(face['texture'][1:]+'.png')).exists()
                 assert all(0<=n<=16 for n in face['uv']), face
@@ -253,17 +294,19 @@ class Model:
                 x,y,z=8,24.2,8
                 u,v=radius*math.sin(a),radius*math.cos(a)
                 d,w=.15,radius*.422
+                # The diagonal braces wrap over both sides of the straight sections.
+                depth=.18 if side%2 else .14
                 if side%4==2:
                     d,w=w,d
                 if axis=='y':
                     x+=u;z+=v
-                    dx,dy,dz=w,.14,d
+                    dx,dy,dz=w,depth,d
                 elif axis=='z':
                     x-=u;y+=v
-                    dx,dy,dz=w,d,.14
+                    dx,dy,dz=w,d,depth
                 else:
                     y+=v;z+=u
-                    dx,dy,dz=.14,d,w
+                    dx,dy,dz=depth,d,w
                 turn=(axis,45 if side%4==1 else -45,[x,y,z]) if side%2 else None
                 self.box('copper',x-dx,y-dy,z-dz,x+dx,y+dy,z+dz,turn=turn)
         for mat,x,y,z in [('ruby',8,30.3,8),('orange',3.7,28.5,8),('yellow',12.3,28.5,8),
@@ -312,7 +355,7 @@ def artisan():
     m.pillar('iron',4.47,19.76,2,.37,2.43)
     m.pillar('iron',4.47,22.19,2,.19,.4)
     m.pillar('glass',8,17.39,2,1.03,4.52)
-    m.pillar('teal',8,17.4,2,.78,3.43)
+    m.pillar('teal',8,17.48,2,.78,3.35)
     m.pillar('steel',8,21.91,2,1.1,.62)
     m.pillar('copper',11.5,17.39,2,1.69,.61)
     for y,w,h,dx,mat in [(18,1.06,.65,0,'violet'),(18.65,1.52,1.36,.16,'violet'),
@@ -347,12 +390,12 @@ def frame(m, bottom, height, depth, arch):
 def cradle():
     m=Model('wandcrafting_cradle','planks')
     b=m.box
-    b('post',.42,0,.42,15.58,1.77,15.58)
+    m.slab('post',0,1.77,.42,2.34)
     b('planks',.75,1.77,.75,15.25,13.8,14.93)
     b('shadow',2.1,1.77,14.93,13.9,13.8,15.04)
     b('planks',3.22,2.56,15.04,12.83,12.84,15.16)
     frame(m,2.42,12.84,15.16,True)
-    b('walnut',.41,13.8,.41,15.59,16,15.59)
+    m.slab('walnut',13.8,16,.41,2.34)
     for x in (1.25,14.75):
         for z in (1.25,14.75):
             m.pillar('post',x,2.4,z,1.64,11.2)
@@ -386,8 +429,8 @@ def cradle():
 def orrery():
     m=Model('orrery','post')
     b=m.box
-    b('post',.32,0,.32,15.68,1.88,15.68,top='walnut')
-    b('recess',.74,1.88,.74,15.26,14.28,11.64)
+    m.slab('post',0,1.88,.32,2.24,top='walnut')
+    b('recess',2.23,1.88,.74,13.77,14.28,11.64)
     for x in (.44,13.77):
         b('post',x,1.88,.57,x+1.79,14.28,15.38)
     for x in (.22,15.52):
@@ -401,14 +444,14 @@ def orrery():
         b('carving',3.75,y,.45,12.25,y+.64,.74)
     for x in (1.2,14.8):
         for z in (1.2,14.8):
-            m.pillar('post',x,1.87,z,1.73,12.4)
-            for y in (0,14.25):
-                corner(m,x,z,y,2.08,1.75,'copper','patina')
-    b('walnut',.3,14.28,.3,15.7,16,11.64)
-    for x in (.27,13.64):
-        b('walnut',x,14.28,11.64,x+2.09,16,15.64)
+            m.pillar('post',x,1.88,z,1.73,12.37,hide=('up','down'))
+            corner(m,x,z,0,2.08,1.88,'copper','patina')
+            corner(m,x,z,14.25,2.08,1.75,'copper','patina')
+    m.slab('walnut',14.28,16,.3,2.24,front=11.64)
+    for x in (.27,13.76):
+        b('walnut',x,14.28,11.64,x+1.97,16,13.76)
     b('post',2.23,1.88,11.64,13.77,10.77,15.17)
-    b('recess',2.23,10.77,11.64,13.77,15.96,12.01)
+    b('recess',2.24,10.77,11.64,13.76,15.96,12.01)
     frame(m,2.56,9.93,15.17,False)
     b('copper',7.8,4.32,15.17,8.2,8.1,15.41)
     b('copper',6.94,6.05,15.41,9.06,6.48,15.56)
@@ -431,17 +474,18 @@ def orrery():
 def alchemy():
     m=Model('alchemy_table','stone')
     b=m.box
-    b('stone',.42,0,.42,15.58,5,15.58)
+    m.slab('stone',0,1.73,.42,2.8)
+    b('stone',.42,1.73,.42,15.58,5,15.58)
     b('recess',.66,5,.73,15.34,13.56,11.75)
-    b('shadow',2.35,5,11.75,13.65,13.56,11.93)
+    b('shadow',2.48,5,11.75,13.52,13.56,11.93)
     for x in (1.48,14.52):
         for z in (1.48,14.52):
-            m.pillar('stone',x,1.73,z,2.17,11.87)
-            corner(m,x,z,13.6,2.64,2.4,'stone','copper')
+            m.pillar('stone',x,1.73,z,2.17,11.83,hide=('up','down'))
+            corner(m,x,z,13.56,2.64,2.44,'stone','copper')
             m.pillar('stone',x,0,z,2.64,1.73)
         b('stone',x-1,5,11.75,x+1,13.56,13.5)
-    b('worktop',.4,13.56,.4,15.6,16,15.6)
-    b('walnut',2.53,5,11.7,13.47,5.91,15.68,top='worktop')
+    m.slab('worktop',13.56,16,.4,2.8)
+    b('walnut',2.53,5,11.93,13.47,5.91,15.68,top='worktop')
     b('patina',3.22,2,15.58,12.78,2.59,15.9)
     for x in (3.3,12.7):
         b('copper',x-.51,1.7,15.53,x+.51,2.91,15.98)
@@ -481,7 +525,7 @@ def alchemy():
     for dx,dz in [(-1.82,1.49),(1.82,1.49),(-1.82,-1.49),(1.82,-1.49)]:
         m.pillar('copper',x+dx,16,z+dz,.72,2.23,turn=('z',22.5 if dx>0 else -22.5,[x+dx,17.08,z+dz]))
     m.pillar('steel',x,16,z,1.91,.27)
-    m.pillar('cauldron',x,18,z,4.13,.63)
+    m.pillar('cauldron',x,18.04,z,4.13,.55)
     for y,r,h,t in [(18,2.17,.62,.56),(18.62,2.53,.63,.76),(19.25,2.77,1.42,.64),
                     (20.67,2.56,.9,.46),(21.57,2.8,.55,.61)]:
         m.octagon('cauldron',x,y,z,r,h,t)

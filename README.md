@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.7.1 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.5 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.7.2 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.5 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -87,7 +87,7 @@ Single-color Spectra beams are one texture pixel narrower than the white source 
 
 ## Orrery and Guilds
 
-Use matching 0.7.1 builds on client and server. Back up the world before upgrading. The server stores personal discoveries, analysis jobs, Guilds and notes in the overworld's `data/luminancy_knowledge.dat`. Keep this file with the world. On first login, old Oculus records retain their discoveries. Only an explicit completed analysis unlocks the recorded amounts. Older scans lack timestamps, so their initial backlog uses registry key order. New scans use discovery order.
+Use matching 0.7.2 builds on client and server. Back up the world before upgrading. The server stores personal discoveries, analysis jobs, Guilds and notes in the overworld's `data/luminancy_knowledge.dat`. Keep this file with the world. On first login, old Oculus records retain their discoveries. Only an explicit completed analysis unlocks the recorded amounts. Older scans lack timestamps, so their initial backlog uses registry key order. New scans use discovery order.
 
 Craft an Orrery in a standard crafting table.
 

@@ -130,7 +130,7 @@ final class StationRenderer implements BlockEntityRenderer<Station> {
         box(PLAIN,0xffbfff,FULL,0,17.1,0,.64,1.64,.64);
       }
       // A common horizontal surface with exact angular shares, even for repeated tank colors.
-      double start=time*.024;
+      double rotation=time*.024,start=0;
       for(var color:LibrumCatalog.COLORS){
         int amount=s.tanks.total(color);
         if(amount==0)continue;
@@ -141,21 +141,27 @@ final class StationRenderer implements BlockEntityRenderer<Station> {
           double a=start+sweep*i/count,b=start+sweep*(i+1)/count;
           for(int ring=0;ring<3;ring++){
             double inner=.74*ring,outer=inner+.74;
-            quad(pool(a,inner,y),pool(b,inner,y),pool(b,outer,y),pool(a,outer,y),SWIRL,rgb,FULL);
+            poolVertex(a,inner,y,rotation,rgb);
+            poolVertex(b,inner,y,rotation,rgb);
+            poolVertex(b,outer,y,rotation,rgb);
+            poolVertex(a,outer,y,rotation,rgb);
           }
         }
         if(s.running()){
           double u=time*.054+color.ordinal()*.37;
           u-=Math.floor(u);
-          double a=start+sweep*.46,r=1.22+.3*Math.sin(time*.11);
+          double a=rotation+start+sweep*.46,r=1.22+.3*Math.sin(time*.11);
           double size=.38*(1-u)+.08;
           box(PLAIN,brighten(rgb),FULL,Math.cos(a)*r,y+u*3.6,Math.sin(a)*r,size,size,size);
         }
         start+=sweep;
       }
     }
-    private static Vec3 pool(double a,double r,double y){
-      return new Vec3(Math.cos(a+r*.32)*r,y,Math.sin(a+r*.32)*r);
+    private void poolVertex(double angle,double radius,double y,double rotation,int rgb){
+      // One UV field for the whole mixture, including the shared center and sector seams.
+      double a=angle+radius*.32;
+      float u=(float)(.5+Math.cos(a)*radius/4.44),v=(float)(.5+Math.sin(a)*radius/4.44);
+      vertex(new Vec3(Math.cos(a+rotation)*radius,y,Math.sin(a+rotation)*radius),u,v,SWIRL,rgb,FULL);
     }
   }
 
