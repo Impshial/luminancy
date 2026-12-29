@@ -37,6 +37,13 @@ class IndustrySprites {
     rect(7,y-1,1,3,0xff9e29ed);rect(6,y,3,1,0xff9e29ed);rect(7,y,1,1,0xffe2aaff);
   }
   public static void main(String[] args)throws Exception{
+    // One texel per model pixel. The center is a cutout for the animated fill.
+    for(int y=0;y<16;y++)for(int x=0;x<16;x++){
+      if(x==0||x==15||y==0||y==15)
+        image.setRGB(x,y, (x==0||x==15)&&(y==0||y==15)?0xfff8ce75:0xffdda440);
+    }
+    save("block/spectra_tank_frame");
+    if(args.length==1 && args[0].equals("--tank-frame"))return;
     casing();save("block/athanor_back");
     casing();rect(4,4,8,8,0xff332f39);rect(5,5,6,6,0xff413e4b);sigil(7);save("block/athanor_side");
     casing();rect(4,4,8,8,0xff59515d);rect(5,5,6,6,0xff2a2633);rect(6,6,4,4,0xff100e16);

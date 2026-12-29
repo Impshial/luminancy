@@ -269,7 +269,7 @@
   "imbuement.luminancy.barkcraft": "Barkcraft",
   "imbuement.luminancy.barkcraft.description": "Strip one log to strip connected logs of the same kind.",
   "imbuement.luminancy.pathfinding": "Pathfinding",
-  "imbuement.luminancy.pathfinding.description": "Makes a path up to 7 blocks long for one durability.",
+  "imbuement.luminancy.pathfinding.description": "Makes a path up to 7 blocks long for one durability. Clears plants on grass blocks.",
   "imbuement.luminancy.sifting": "Sifting",
   "imbuement.luminancy.sifting.description": "May replace a dug block’s drops with a find. Silk Touch skips Sifting.",
   "imbuement.luminancy.cultivation": "Cultivation",

@@ -13,6 +13,7 @@ public final class ConduitChecks {
   }
 
   public static void run() {
+    tankFrames();
     BufferedImage atlas;
     try (var stream = ConduitChecks.class.getResourceAsStream("/assets/luminancy/textures/block/spectra_conduit.png")) {
       atlas = ImageIO.read(stream);
@@ -106,6 +107,30 @@ public final class ConduitChecks {
       boolean fitting = (pulls & 1 << d.ordinal()) != 0;
       boolean itemEnd = mesh == PipeMesh.ITEM && d.getAxis() == Direction.Axis.Z;
       check(contacts == (fitting || itemEnd ? 20 : 0), "hidden pipe end or missing rim");
+    }
+  }
+
+  private static void tankFrames() {
+    try (var in = ConduitChecks.class.getResourceAsStream("/assets/luminancy/textures/block/spectra_tank_frame.png")) {
+      var tile = ImageIO.read(in);
+      check(tile.getWidth()==16 && tile.getHeight()==16,"tank texture size");
+      for (int y=0;y<16;y++) for (int x=0;x<16;x++)
+        check((tile.getRGB(x,y)>>>24)==(x==0||x==15||y==0||y==15?255:0),"single pixel tank rim");
+    } catch (IOException e) { throw new AssertionError(e); }
+    check(TankFrame.faces(0).size()==6 && TankFrame.faces(63).isEmpty(),"single and internal tank cubes");
+    for (int links=0;links<64;links++) {
+      boolean[] occupied=new boolean[3*17*16*16];
+      for (var q:TankFrame.faces(links)) {
+        raster(q,occupied,null,null);
+        var n=q.normal();
+        var d=Direction.getNearest(n.x,n.y,n.z);
+        check(!ConduitMesh.has(links,d),"frame on internal wall");
+        int axis=d.getAxis().ordinal();
+        for (var v:java.util.List.of(q.a(),q.b(),q.c(),q.d())) {
+          check(v.u()*16==v.point().get(Direction.Axis.values()[(axis+1)%3])
+              && v.v()*16==v.point().get(Direction.Axis.values()[(axis+2)%3]),"stretched tank frame");
+        }
+      }
     }
   }
 

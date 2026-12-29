@@ -7,11 +7,15 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.*;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.*;
 import net.minecraftforge.common.*;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock;
+import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.*;
 import net.minecraftforge.fml.common.Mod;
 import static dev.luminancy.Imbuement.*;
@@ -32,6 +36,50 @@ public final class ToolUse {
     // The regular item entry point fires Forge placement events and restores canceled edits.
     return stack.useOn(use).consumesAction() && world.getBlockState(pos)!=state;
   }
+  private static boolean vegetation(BlockState s){
+    return s.getBlock() instanceof BushBlock && !(s.getBlock() instanceof CropBlock)
+        && !(s.getBlock() instanceof StemBlock) && !(s.getBlock() instanceof AttachedStemBlock)
+        && !s.hasBlockEntity() && s.getFluidState().isEmpty();
+  }
+  private static boolean pathClear(Level world,BlockPos ground){
+    var cover=world.getBlockState(ground.above());
+    return cover.isAir() || (world.getBlockState(ground).is(Blocks.GRASS_BLOCK) && vegetation(cover));
+  }
+  private static boolean mayClear(ServerPlayer p,BlockPos pos,BlockState plant){
+    var world=p.serverLevel();
+    return allowed(p,pos) && plant.getDestroySpeed(world,pos)>=0
+        && !MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(world,pos,plant,p))
+        && world.getBlockState(pos)==plant;
+  }
+  private static boolean flatten(ServerPlayer p,BlockPos ground,Direction face,ItemStack shovel){
+    var world=p.serverLevel();
+    if(!allowed(p,ground) || !pathClear(world,ground))return false;
+    var pos=ground.above();
+    var plant=world.getBlockState(pos);
+    if(plant.isAir())return modify(p,ground,face,shovel,ToolActions.SHOVEL_FLATTEN);
+    if(plant.getBlock() instanceof DoublePlantBlock){
+      var top=world.getBlockState(pos.above());
+      if(!top.is(plant.getBlock()) || top.getValue(DoublePlantBlock.HALF)!=DoubleBlockHalf.UPPER
+          || !vegetation(top) || !mayClear(p,pos.above(),top))return false;
+    }
+    if(!mayClear(p,pos,plant))return false;
+    // The shovel requires air. Delay neighbor updates and loot until Forge accepts the
+    // ground edit, so a canceled flatten cannot drop the plant or its upper half.
+    var air=Blocks.AIR.defaultBlockState();
+    if(!world.setBlock(pos,air,Block.UPDATE_KNOWN_SHAPE))return false;
+    boolean changed=false;
+    try{
+      changed=modify(p,ground,face,shovel,ToolActions.SHOVEL_FLATTEN);
+    }finally{
+      if(!changed && world.isEmptyBlock(pos))world.setBlock(pos,plant,Block.UPDATE_KNOWN_SHAPE);
+    }
+    if(!changed)return false;
+    world.levelEvent(2001,pos,Block.getId(plant));
+    Block.dropResources(plant,world,pos,null,p,ItemStack.EMPTY);
+    world.markAndNotifyBlock(pos,world.getChunkAt(pos),plant,air,Block.UPDATE_ALL,Block.UPDATE_LIMIT);
+    world.gameEvent(GameEvent.BLOCK_DESTROY,pos,GameEvent.Context.of(p,plant));
+    return true;
+  }
   @SubscribeEvent(priority=EventPriority.LOWEST)
   public static void use(RightClickBlock event){
     if(event.getHand()!=MAIN_HAND || event.getUseItem()==Event.Result.DENY || event.getUseBlock()==Event.Result.DENY)return;
@@ -47,12 +95,23 @@ public final class ToolUse {
         && seed.getBlock() instanceof CropBlock;
     boolean grow=POLLINATION.enabled(stack) && state.getBlock() instanceof CropBlock && other.is(Items.BONE_MEAL);
     boolean strip=BARKCRAFT.enabled(stack) && state.is(BlockTags.LOGS);
-    boolean path=PATHFINDING.enabled(stack) && face!=Direction.DOWN && world.isEmptyBlock(pos.above());
+    boolean path=PATHFINDING.enabled(stack) && face!=Direction.DOWN;
+    if(path && vegetation(state)){
+      // The targeting ray often hits the plant before the grass block.
+      var ground=state.getBlock() instanceof DoublePlantBlock
+          && state.getValue(DoublePlantBlock.HALF)==DoubleBlockHalf.UPPER?pos.below(2):pos.below();
+      if(!world.getBlockState(ground).is(Blocks.GRASS_BLOCK))return;
+      pos=ground;
+      face=Direction.UP;
+      state=world.getBlockState(pos);
+    }
+    path=path && pathClear(world,pos);
     boolean till=CULTIVATION.enabled(stack) && !plant && !grow && face!=Direction.DOWN;
     if(!plant && !grow){
       if(!strip && !path && !till)return;
       var action=strip?ToolActions.AXE_STRIP:path?ToolActions.SHOVEL_FLATTEN:ToolActions.HOE_TILL;
-      if(state.getToolModifiedState(new UseOnContext(p,MAIN_HAND,event.getHitVec()),action,true)==null)return;
+      var hit=pos.equals(event.getPos())?event.getHitVec():new BlockHitResult(pos.getCenter(),face,pos,false);
+      if(state.getToolModifiedState(new UseOnContext(p,MAIN_HAND,hit),action,true)==null)return;
     }
     event.setCanceled(true);
     event.setCancellationResult(InteractionResult.sidedSuccess(world.isClientSide));
@@ -81,8 +140,7 @@ public final class ToolUse {
       copy.getOrCreateTag().putBoolean("Unbreakable",true);
       for(int i=0;i<(single?1:ImbuementBalance.PATH);i++){
         var at=pos.relative(direction,i);
-        if(!loaded(world,at) || !world.isEmptyBlock(at.above()) ||
-            !modify(server,at,face,copy,ToolActions.SHOVEL_FLATTEN)){
+        if(!flatten(server,at,face,copy)){
           if(i==0)return;
           break;
         }

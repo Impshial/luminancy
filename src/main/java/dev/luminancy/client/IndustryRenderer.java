@@ -23,6 +23,7 @@ final class IndustryRenderer {
   private static final ResourceLocation GLASS=Luminancy.id("block/clear_panel");
   private static final RenderType CONDUIT=RenderType.entityCutoutNoCull(Luminancy.id("textures/block/spectra_conduit.png"));
   private static final RenderType SPECTRA=RenderType.entityTranslucent(SpectraReservoirRenderer.TEXTURE);
+  private static final RenderType FRAME=RenderType.entityCutout(Luminancy.id("textures/block/spectra_tank_frame.png"));
   private static final RenderType SOLID=RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS);
   private static final RenderType CLEAR=RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS);
 
@@ -112,11 +113,11 @@ final class IndustryRenderer {
     var render=new IndustryRenderer(pose,source,light);
     long ticks=c.getLevel().getGameTime();
     double time=ticks+(double)partial;
-    render.frame(c,c instanceof SpectraTank);
+    if(!(c instanceof SpectraTank) || c.ordinary())render.frame(c,c instanceof SpectraTank);
     if(!wet(c,time))return;
     if(c.displayedType() instanceof Optics.Color color){
       render.spectral(color.rgb,ticks);
-      render.out=source.getBuffer(RenderType.entityTranslucentCull(SpectraReservoirRenderer.TEXTURE));
+      render.out=source.getBuffer(RenderType.entityCutout(SpectraReservoirRenderer.TEXTURE));
     }else{
       render.fluidMaterial((FluidStack)c.displayedType());
       render.out=source.getBuffer(RenderType.entityTranslucentCull(InventoryMenu.BLOCK_ATLAS));
@@ -146,23 +147,18 @@ final class IndustryRenderer {
     if(value.units()>0){
       var w=Minecraft.getInstance().level;
       draw.spectral(value.color().rgb,w==null?0:w.getGameTime());
+      draw.out=source.getBuffer(RenderType.entityCutoutNoCull(SpectraReservoirRenderer.TEXTURE));
       draw.itemFill(value.units(),SpectraTank.CAPACITY);
     }
     draw.frame(null,true);
   }
   private void frame(TankCell c,boolean gold){
-    out=buffers.getBuffer(RenderType.entityCutoutNoCull(Luminancy.id("textures/block/optics/white.png")));
+    int links=0;
+    if(c!=null)for(var side:Direction.values())if(neighbor(c,side)!=null)links|=1<<side.ordinal();
+    out=buffers.getBuffer(FRAME);
     u0=v0=0;u1=v1=1;
-    rgb=gold?0xffbd42:0x090909;alpha=255;light=worldLight;
-    for(int i=0;i<3;i++)for(int a=0;a<=1;a++)for(int b=0;b<=1;b++){
-      var d=direction((i+1)%3,a);var e=direction((i+2)%3,b);
-      var n=neighbor(c,d);var m=neighbor(c,e);
-      // Keep perimeter and re-entrant corners. No bars along a flat shared wall.
-      if((n!=null||m!=null)&&(n==null||m==null||neighbor(n,e)!=null||neighbor(m,d)!=null))continue;
-      double r=1;
-      var start=at(i,0,a*(16-r),b*(16-r));var size=at(i,16,r,r);
-      box(start.x,start.y,start.z,size.x,size.y,size.z);
-    }
+    rgb=gold?0xffffff:0x0b0e24;alpha=255;light=worldLight;
+    for(var face:TankFrame.faces(links))draw(face);
   }
   private static Direction direction(int axis,int side){
     return Direction.fromAxisAndDirection(Direction.Axis.values()[axis],side==0?Direction.AxisDirection.NEGATIVE:Direction.AxisDirection.POSITIVE);
@@ -189,8 +185,14 @@ final class IndustryRenderer {
     // underside of the floor from punching triangles through the visible volume.
     for(int i=0;i<4;i++){
       Vec3 a=top[i],b=top[(i+1)%4];
-      if(!wet(neighbor(cell,dirs[i]),time))
-        quad(new Vec3(b.x,floor,b.z),new Vec3(a.x,floor,a.z),a,b);
+      if(!wet(neighbor(cell,dirs[i]),time)){
+        // Reveal a bottom-aligned part of the same tile instead of squeezing it into a thin fill.
+        float dv=(v1-v0)/16;
+        vertex(new Vec3(b.x,floor,b.z),u0,v1-dv*(float)floor);
+        vertex(new Vec3(a.x,floor,a.z),u1,v1-dv*(float)floor);
+        vertex(a,u1,v1-dv*(float)a.y);
+        vertex(b,u0,v1-dv*(float)b.y);
+      }
       if(!above){surface(b);surface(a);surface(center);surface(center);}
     }
     if(!below)for(Vec3 v:top)surface(new Vec3(v.x,floor,v.z));

@@ -1,6 +1,7 @@
 package dev.luminancy;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -23,7 +24,14 @@ public final class SpectraTankBlock extends BaseEntityBlock {
   }
   boolean creative(){return supply.color()!=null;}
   @Override public SpectraTank newBlockEntity(BlockPos p,BlockState state){return new SpectraTank(p,state);}
-  @Override public RenderShape getRenderShape(BlockState s){return RenderShape.ENTITYBLOCK_ANIMATED;}
+  // Creative tanks never merge. Their frame is just a baked cutout cube.
+  @Override public RenderShape getRenderShape(BlockState s){
+    return creative()?RenderShape.MODEL:RenderShape.ENTITYBLOCK_ANIMATED;
+  }
+  @Override public boolean skipRendering(BlockState s,BlockState adjacent,Direction side){
+    return creative() && adjacent.getBlock() instanceof SpectraTankBlock tank && tank.creative()
+        || super.skipRendering(s,adjacent,side);
+  }
   @Override public InteractionResult use(BlockState s,Level level,BlockPos pos,Player player,InteractionHand hand,BlockHitResult hit){
     var held=player.getItemInHand(hand);
     if(creative() && (held.is(SpectraEquipment.VIAL.get())||held.is(SpectraEquipment.CONTAINER.get())))
