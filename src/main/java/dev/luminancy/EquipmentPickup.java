@@ -73,7 +73,6 @@ final class EquipmentPickup {
       if (!level.addFreshEntity(drop)) return fail(player, "destination");
     }
 
-    if (entity instanceof LuminallTankBlockEntity luminallTank) luminallTank.beingPacked = true;
     if (entity instanceof OpticDevice optic) optic.beingPacked = true;
     var cornerDrops = new java.util.ArrayList<ItemEntity>();
     if (entity instanceof Infuser infuser) {
@@ -95,7 +94,6 @@ final class EquipmentPickup {
       removed = level.getBlockState(pos) == state && level.getBlockEntity(pos) == entity
           && level.removeBlock(pos, false);
     } finally {
-      if (entity instanceof LuminallTankBlockEntity luminallTank) luminallTank.beingPacked = false;
       if (entity instanceof OpticDevice optic) optic.beingPacked = false;
       if (entity instanceof Infuser infuser) infuser.beingPacked = false;
       if (!removed) {

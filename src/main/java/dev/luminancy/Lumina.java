@@ -43,7 +43,7 @@ public final class Lumina {
     return Math.max(0, Math.min(maxThirds(stack), stack.getTag().getInt(CHARGE)));
   }
 
-  // Legacy partial bottles can be worth a non-integral number of thirds.
+  // Older wands can carry fractional thirds.
   public static double fraction(ItemStack stack) {
     if (!wand(stack) || !stack.hasTag() || charge(stack) == maxThirds(stack)) return 0;
     double f = stack.getTag().getDouble(FRACTION);
@@ -88,6 +88,11 @@ public final class Lumina {
 
   private static void store(ServerPlayer player, ItemStack stack, int thirds, double fraction,
       boolean gain) {
+    writeCharge(stack, thirds, fraction);
+    sync(player, stack, gain);
+  }
+
+  private static void writeCharge(ItemStack stack, int thirds, double fraction) {
     if (thirds < 0 || thirds > maxThirds(stack) || !(fraction >= 0 && fraction < 1)
         || (thirds == maxThirds(stack) && fraction != 0)) throw new IllegalArgumentException("Wand charge");
     var tag = stack.getOrCreateTag();
@@ -96,6 +101,9 @@ public final class Lumina {
     if (fraction == 0) tag.remove(FRACTION);
     else tag.putDouble(FRACTION, fraction);
     if (tag.isEmpty()) stack.setTag(null);
+  }
+
+  private static void sync(ServerPlayer player, ItemStack stack, boolean gain) {
     player.getInventory().setChanged();
     // Vanilla menu sync sends the actual changed slot, even with another tool equipped.
     player.containerMenu.broadcastChanges();
@@ -156,14 +164,21 @@ public final class Lumina {
     return moved;
   }
 
-  static boolean bottle(ServerPlayer player, double rewardThirds, boolean execute) {
-    ItemStack stack = recipient(player, rewardThirds);
-    if (stack.isEmpty()) return false;
-    if (execute) {
-      int whole = (int) rewardThirds;
-      double tail = fraction(stack) + (rewardThirds - whole);
-      store(player, stack, charge(stack) + whole + (int) tail, tail - (int) tail, true);
-    }
+  static int wholeMillibuckets(int capacity,int thirds,double fraction) {
+    return Math.max(0,wholeThirdsFree(3*capacity,thirds,fraction)/3);
+  }
+
+  /** Credit only complete mB actually withdrawn from this source. Null owner means on the stand. */
+  static boolean draw(ItemStack wand, LuminallTankBlockEntity source, ServerPlayer owner) {
+    if (!wand(wand) || source.getLevel()==null || source.getLevel().isClientSide || source.isRemoved()
+        || owner!=null && (selected(owner)!=wand || source.creative && !owner.isCreative())) return false;
+    int wanted = wholeMillibuckets(capacity(wand),charge(wand),fraction(wand));
+    if (wanted<=0) return false;
+    var taken = source.tank.drain(new net.minecraftforge.fluids.FluidStack(Luminall.SOURCE.get(),wanted),
+        net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+    if (taken.isEmpty()) return false;
+    writeCharge(wand, charge(wand)+3*taken.getAmount(), fraction(wand));
+    if (owner!=null) sync(owner,wand,true);
     return true;
   }
 }

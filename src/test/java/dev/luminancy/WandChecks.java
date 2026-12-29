@@ -79,6 +79,16 @@ public final class WandChecks {
     check(Lumina.wholeThirdsFree(1500,1499, 0) == 1, "One third free at 499 and two thirds");
     check(!Lumina.fits(1500,750, 1e-15, 750), "Tiny remainder must still reserve space");
     check(!Lumina.fits(1500,0, 0, Double.NaN) && !Lumina.fits(1500,0, 0, -1), "Invalid serving");
+    check(Lumina.wholeMillibuckets(100,225,0)==25, "Novice 75/100");
+    check(Lumina.wholeMillibuckets(100,225,Double.MIN_VALUE)==24, "Honor even a tiny fraction");
+    check(Lumina.wholeMillibuckets(100,298,0)==0, "Leave sub-mB space unfilled");
+    for(var rank:Rank.values())for(int thirds=0;thirds<=3*rank.capacity;thirds++){
+      int moved=Lumina.wholeMillibuckets(rank.capacity,thirds,0);
+      check(thirds+3*moved<=3*rank.capacity && thirds+3*(moved+1)>3*rank.capacity,"Whole mB transfer");
+    }
+    check(WandChecks.class.getResource("/assets/luminancy/models/item/luminall_bottle.json")==null &&
+        WandChecks.class.getResource("/data/luminancy/spectra/items/luminancy/luminall_bottle.json")==null,
+        "Sealed worker fuel belongs to the add-on");
     try (var image = WandChecks.class.getResourceAsStream("/assets/luminancy/textures/gui/wand_gauge.png");
          var recipe = WandChecks.class.getResourceAsStream("/data/luminancy/recipes/lumina_collector.json")) {
       var atlas = ImageIO.read(image);

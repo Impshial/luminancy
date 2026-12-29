@@ -31,6 +31,7 @@ final class StationScreen extends AbstractContainerScreen<StationMenu> {
   private void act(){
     if(busy()){send(8);return;}
     if(menu.kind==ALCHEMY_TABLE){send(7);return;}
+    if(mode==0&&!menu.canLearn(selected))return;
     if(mode==2)send(9);
     else if(selected!=null)LuminaNetwork.workstation(menu,mode==1?StationMenu.Action.PREPARE:StationMenu.Action.LEARN,
         selected.spell().ordinal(),mode==1?selectedSlot:-1);
@@ -277,7 +278,7 @@ final class StationScreen extends AbstractContainerScreen<StationMenu> {
         action.setX(leftPos+(clear.visible?179:209));
       }
       action.setMessage(text(busy()?"cancel":menu.kind==ALCHEMY_TABLE?"transmute":mode==0?"learn":mode==2?"upgrade":"prepare"));
-      action.active=busy()||menu.kind==ALCHEMY_TABLE||selected!=null;
+      action.active=busy()||menu.kind==ALCHEMY_TABLE||selected!=null&&(mode!=0||menu.canLearn(selected));
     }
     renderBackground(g);super.render(g,x,y,pt);renderTooltip(g,x,y);
     if(tooltip!=null)g.renderTooltip(font,tooltip,x,y);

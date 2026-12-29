@@ -98,9 +98,16 @@ public final class RitualEntity extends BlockEntity {
       }
     }
     if (stack.isEmpty() && !held.isEmpty()) {
-      stack = held.copyWithCount(1);
-      if(pylon())mountSound(level,worldPosition);
-      if (!p.getAbilities().instabuild) held.shrink(1);
+      // Keep one authoritative copy of a previously imbued tool, even in Creative.
+      if (!pylon() && Imbuement.installedMask(held)!=0) {
+        stack=held.split(1);
+        p.getInventory().setChanged();
+        p.containerMenu.broadcastChanges();
+      } else {
+        stack = held.copyWithCount(1);
+        if(pylon())mountSound(level,worldPosition);
+        if (!p.getAbilities().instabuild) held.shrink(1);
+      }
     } else if (!stack.isEmpty() && held.isEmpty()) {
       return retrieve(p,hand);
     } else return InteractionResult.CONSUME;

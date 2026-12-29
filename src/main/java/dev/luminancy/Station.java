@@ -138,7 +138,6 @@ public final class Station extends BlockEntity implements MenuProvider {
     return new Price(reduced(recipe.fluid(),bonus(p,Garment.ROBES)),reduced(recipe.ticks(),bonus(p,Garment.HAT)),need,bonus(p,Garment.BOOTS));
   }
   private String check(Player p,MagicRecipe r,Price q){
-    if(!inventory.getItem(r.limit()).isEmpty())return "output";
     if(kind==ALCHEMY_TABLE){
       var rank=Rank.outfit(p);
       if(rank==null||!rank.meets(r.rank()))return "rank";
@@ -149,9 +148,13 @@ public final class Station extends BlockEntity implements MenuProvider {
       if(r.spell()==null?rank!=r.rank():!rank.meets(r.rank()))return "rank";
       if(r.spell()!=null&&(r.spell().known(wand)||Knowledge.get(p.getServer()).knows(p.getUUID(),r)))return "known";
     }
+    return supplies(r,amount(),q.fluid,q.spectra);
+  }
+  String supplies(MagicRecipe r,int stored,int cost,java.util.Map<Optics.Color,Integer> required){
+    if(!inventory.getItem(r.limit()).isEmpty())return "output";
     if(!r.matchesInputs(inventory))return "items";
-    if(amount()<q.fluid)return "fuel";
-    if(!tanks.canPay(q.spectra))return "spectra";
+    if(stored<cost)return "fuel";
+    if(!tanks.canPay(required))return "spectra";
     return "running";
   }
   boolean start(ServerPlayer actor,MagicRecipe r){

@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.luminancy.*;
 import java.util.*;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.ItemOverrides;
+import net.minecraftforge.client.model.data.ModelData;
 import net.minecraft.client.resources.model.*;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -19,8 +21,8 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
 public final class ImbuedToolModel extends BakedModelWrapper<BakedModel> {
-  private final Map<Imbuement,BakedModel> masks;
-  private ImbuedToolModel(BakedModel base,Map<Imbuement,BakedModel> masks){
+  private final Map<Imbuement,Mask> masks;
+  private ImbuedToolModel(BakedModel base,Map<Imbuement,Mask> masks){
     super(base);this.masks=masks;
   }
   private static ResourceLocation mask(Imbuement.Family family,Imbuement power){
@@ -59,7 +61,7 @@ public final class ImbuedToolModel extends BakedModelWrapper<BakedModel> {
       var masks=layers.get(Imbuement.family(new ItemStack(item)));
       if(masks==null)continue;
       // Resource packs can keep the vanilla name while changing the silhouette.
-      var compatible=new EnumMap<Imbuement,BakedModel>(Imbuement.class);
+      var compatible=new EnumMap<Imbuement,Mask>(Imbuement.class);
       masks.forEach((power,model)->{
         var overlay=model.getParticleIcon().contents();
         if(overlay.width()!=16 || overlay.height()!=16)return;
@@ -79,16 +81,39 @@ public final class ImbuedToolModel extends BakedModelWrapper<BakedModel> {
       if(!compatible.isEmpty())entry.setValue(new ImbuedToolModel(base,compatible));
     }
   }
-  @Override public BakedModel applyTransform(ItemDisplayContext context,PoseStack pose,boolean left){
-    var model=super.applyTransform(context,pose,left);
-    return model==originalModel?this:model;
-  }
-  @Override public List<BakedModel> getRenderPasses(ItemStack stack,boolean fabulous){
-    var base=super.getRenderPasses(stack,fabulous);
-    if(!stack.hasTag())return base;
-    var result=new ArrayList<>(base);
-    masks.forEach((power,model)->{if(power.enabled(stack))result.add(model);});
-    return result;
+  // Resolve each stack independently. Include the masks in the base pass as
+  // Creative inventory copies and item renderers may only use that pass.
+  private final Map<Integer,BakedModel> variants=new HashMap<>();
+  private final ItemOverrides overrides=new ItemOverrides(){
+    @Override public BakedModel resolve(BakedModel model,ItemStack stack,
+        net.minecraft.client.multiplayer.ClientLevel level,net.minecraft.world.entity.LivingEntity entity,int seed){
+      BakedModel base=originalModel.getOverrides().resolve(originalModel,stack,level,entity,seed);
+      if(base!=originalModel || !stack.hasTag())return base;
+      int enabled=0;
+      for(var power:masks.keySet())if(power.enabled(stack))enabled|=power.bit();
+      return enabled==0?base:variants.computeIfAbsent(enabled,ImbuedToolModel.this::compose);
+    }
+  };
+  @Override public ItemOverrides getOverrides(){return overrides;}
+
+  private BakedModel compose(int enabled){
+    var quads=new ArrayList<>(originalModel.getQuads(null,null,RandomSource.create(0)));
+    masks.forEach((power,mask)->{if((power.bit()&enabled)!=0)quads.addAll(mask.faces);});
+    var all=List.copyOf(quads);
+    return new BakedModelWrapper<BakedModel>(originalModel){
+      @Override public BakedModel applyTransform(ItemDisplayContext context,PoseStack pose,boolean left){
+        var model=super.applyTransform(context,pose,left);
+        return model==originalModel?this:model;
+      }
+      @Override public List<BakedModel> getRenderPasses(ItemStack stack,boolean fabulous){return List.of(this);}
+      @Override public List<BakedQuad> getQuads(BlockState state,Direction side,RandomSource random){
+        return side==null?all:super.getQuads(state,side,random);
+      }
+      @Override public List<BakedQuad> getQuads(BlockState state,Direction side,RandomSource random,
+          ModelData data,net.minecraft.client.renderer.RenderType type){
+        return side==null?all:super.getQuads(state,side,random,data,type);
+      }
+    };
   }
 
   /** Paint just the two faces, with a small depth bias. No extruded side walls. */
@@ -101,7 +126,7 @@ public final class ImbuedToolModel extends BakedModelWrapper<BakedModel> {
         if(side.getAxis()!=Direction.Axis.Z)continue;
         int[] vertices=quad.getVertices().clone();
         for(int i=2;i<vertices.length;i+=vertices.length/4)
-          vertices[i]=Float.floatToIntBits(Float.intBitsToFloat(vertices[i])+side.getStepZ()*.001f);
+          vertices[i]=Float.floatToIntBits(Float.intBitsToFloat(vertices[i])+side.getStepZ()*.003f);
         faces.add(new BakedQuad(vertices,-1,side,quad.getSprite(),quad.isShade(),quad.hasAmbientOcclusion()));
       }
     }

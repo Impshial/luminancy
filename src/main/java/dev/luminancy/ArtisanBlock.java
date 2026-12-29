@@ -18,7 +18,7 @@ public final class ArtisanBlock extends WorkshopBlock {
   @Override public InteractionResult use(BlockState s,Level w,BlockPos pos,Player p,InteractionHand hand,BlockHitResult hit){
     if(s.getValue(TOP))pos=pos.below();
     var held=p.getItemInHand(hand);
-    if(LuminaHooks.get().packingTool(held))return InteractionResult.PASS;
+    if(p.isShiftKeyDown() && LuminaHooks.get().packingTool(held))return InteractionResult.PASS;
     if(w.isClientSide)return InteractionResult.SUCCESS;
     if(!(p instanceof ServerPlayer player)||!RitualAreas.mayUse(player,pos)
         ||!(w.getBlockEntity(pos) instanceof ArtisanBench bench))return InteractionResult.FAIL;

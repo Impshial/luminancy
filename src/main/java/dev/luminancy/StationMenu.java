@@ -116,6 +116,14 @@ public final class StationMenu extends AbstractContainerMenu {
     if(action==9)return station.start(sp,options(2).stream().findFirst().orElse(null));
     return false;
   }
+  public boolean canLearn(MagicRecipe recipe){
+    if(kind!=WAND_CRAFTER || player.isSpectator() || recipe==null || wand().getCount()!=1
+        || !options(0).contains(recipe))return false;
+    boolean client=player.level().isClientSide;
+    if(client?!state.getString("Work").isEmpty():station.busy())return false;
+    int fuel=client?state.getInt("Fuel"):station.amount();
+    return station.supplies(recipe,fuel,recipe.fluid(),recipe.spectra()).equals("running");
+  }
   public enum Action { LEARN, PREPARE, CLEAR_SLOT }
   boolean request(ServerPlayer p,Action action,int spell,int slot,ItemStack expected){
     if(p!=player||p.containerMenu!=this||p.isSpectator()||!stillValid(p)||kind!=WAND_CRAFTER||

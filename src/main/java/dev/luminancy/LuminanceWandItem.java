@@ -46,8 +46,6 @@ public final class LuminanceWandItem extends Item {
     var player = context.getPlayer();
     if (player == null || !player.getItemInHand(context.getHand()).is(this))
       return InteractionResult.PASS;
-    if(context.getHand()==InteractionHand.MAIN_HAND&&!player.isShiftKeyDown()&&Spell.active(stack)!=null)
-      return player instanceof ServerPlayer sp?Spell.active(stack).cast(sp):InteractionResult.SUCCESS;
     var level = context.getLevel();
     var pos = context.getClickedPos();
     if (!player.isShiftKeyDown()) {
@@ -71,23 +69,41 @@ public final class LuminanceWandItem extends Item {
 
   @Override
   public InteractionResult useOn(UseOnContext context) {
-    if(context.getHand()==InteractionHand.MAIN_HAND&&context.getPlayer()!=null&&!context.getPlayer().isShiftKeyDown()
-        &&Spell.active(context.getItemInHand())!=null)return InteractionResult.PASS;
-    return modes == null ? InteractionResult.PASS : modes.useOn(context);
+    // Forge invokes useOn only after the block has declined the click. Consume the
+    // client prediction here even for a server-only menu to suppress the air retry.
+    var player=context.getPlayer();
+    if (modes!=null) {
+      var result=modes.useOn(context);
+      if (result!=InteractionResult.PASS) return result;
+    }
+    if (context.getHand()!=InteractionHand.MAIN_HAND || player==null || player.isShiftKeyDown())
+      return InteractionResult.PASS;
+    var spell=Spell.active(player.getMainHandItem());
+    if (spell==null) return InteractionResult.PASS;
+    if (player instanceof ServerPlayer server && player.containerMenu==player.inventoryMenu)
+      spell.cast(server);
+    return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
   }
 
   @Override
   public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity entity, InteractionHand hand) {
+    if (modes!=null) {
+      var result=modes.interactLivingEntity(stack,player,entity,hand);
+      if (result!=InteractionResult.PASS) return result;
+    }
     if(hand==InteractionHand.MAIN_HAND&&!player.isShiftKeyDown()&&Spell.active(stack)!=null)
       return player instanceof ServerPlayer sp?Spell.active(stack).cast(sp):InteractionResult.SUCCESS;
-    return modes == null ? InteractionResult.PASS : modes.interactLivingEntity(stack, player, entity, hand);
+    return InteractionResult.PASS;
   }
 
   @Override
   public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
     if(hand==InteractionHand.MAIN_HAND&&!player.isShiftKeyDown()){
       var stack=player.getMainHandItem();var spell=Spell.active(stack);
-      if(spell!=null)return new InteractionResultHolder<>(player instanceof ServerPlayer sp?spell.cast(sp):InteractionResult.SUCCESS,stack);
+      if(spell!=null){
+        if(player.containerMenu!=player.inventoryMenu)return InteractionResultHolder.fail(stack);
+        return new InteractionResultHolder<>(player instanceof ServerPlayer sp?spell.cast(sp):InteractionResult.SUCCESS,stack);
+      }
     }
     return modes == null ? super.use(level, player, hand) : modes.use(level, player, hand);
   }

@@ -28,7 +28,7 @@ public final class SpectraTankBlock extends BaseEntityBlock {
     var held=player.getItemInHand(hand);
     if(creative() && (held.is(SpectraEquipment.VIAL.get())||held.is(SpectraEquipment.CONTAINER.get())))
       return SpectraReservoirBlock.fillFromSource(level,pos,player,hand,supply.color());
-    if(!held.isEmpty())return InteractionResult.PASS;
+    if(!held.isEmpty() && !held.is(Luminancy.LUMINANCE_WAND.get()))return InteractionResult.PASS;
     if(!level.isClientSide && level.getBlockEntity(pos) instanceof SpectraTank t)player.displayClientMessage(t.inspection(),true);
     return InteractionResult.sidedSuccess(level.isClientSide);
   }

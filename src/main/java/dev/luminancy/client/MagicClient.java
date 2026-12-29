@@ -24,6 +24,7 @@ public final class MagicClient {
       e.enqueueWork(()->MenuScreens.register(Magic.MENU.get(),StationScreen::new));
     }
     @SubscribeEvent public static void stationRenderers(EntityRenderersEvent.RegisterRenderers e){
+      e.registerBlockEntityRenderer(MageLight.TYPE.get(),ctx->new MageLightRenderer());
       e.registerBlockEntityRenderer(Magic.ENTITY.get(),ctx->new StationRenderer());
     }
   }

@@ -57,6 +57,8 @@ dependencies {
 tasks.named('processResources', ProcessResources) {
     from(zipTree('src/main/catalog/luminancy-spectra.zip')) {
         include 'data/luminancy/spectra/items/**/*.json', 'data/luminancy/spectra/blocks/**/*.json'
+        // The worker fuel entry is distributed with the item in Automatons.
+        exclude 'data/luminancy/spectra/items/luminancy/luminall_bottle.json'
     }
     def metadata = [
         mod_id: mod_id, mod_name: mod_name, mod_version: mod_version,

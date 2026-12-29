@@ -11,7 +11,7 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 
-/** Tank fluid behind glass; Collector fluid in an open stone basin around a bottle stand. */
+/** Tank fluid behind glass; Collector fluid in an open stone basin around a stand. */
 public final class LuminallTankRenderer implements BlockEntityRenderer<LuminallTankBlockEntity> {
   public LuminallTankRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -31,7 +31,7 @@ public final class LuminallTankRenderer implements BlockEntityRenderer<LuminallT
       var fluid = machine.tank.getFluid();
       var properties = IClientFluidTypeExtensions.of(fluid.getFluid());
       float fraction = Math.min(1, (float) fluid.getAmount() / machine.capacity());
-      // Four nonoverlapping sections leave the raised stone bottle stand dry.
+      // Four nonoverlapping sections leave the raised stone stand dry.
       float[][] sections = {
         {2.05f, 2.05f, 13.95f, 6f},
         {2.05f, 10f, 13.95f, 13.95f},
@@ -52,13 +52,13 @@ public final class LuminallTankRenderer implements BlockEntityRenderer<LuminallT
             properties.getTintColor(fluid),
             light);
     }
-    if (!machine.bottle.isEmpty()) {
+    if (!machine.stand.isEmpty()) {
       double time = machine.getLevel() == null ? 0 : machine.getLevel().getGameTime() + partial;
       pose.pushPose();
       pose.translate(.5, 1.35 + Math.sin(time / 24) * .025, .5);
       pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees((float)(time * 2 % 360)));
       pose.scale(.65f, .65f, .65f);
-      Minecraft.getInstance().getItemRenderer().renderStatic(machine.bottle,
+      Minecraft.getInstance().getItemRenderer().renderStatic(machine.stand,
           net.minecraft.world.item.ItemDisplayContext.FIXED, light, overlay, pose, buffers,
           machine.getLevel(), 0);
       pose.popPose();

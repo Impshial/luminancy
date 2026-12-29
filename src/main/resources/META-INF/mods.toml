@@ -25,6 +25,6 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 modId="automatons"
 mandatory=false
-versionRange="[0.23.1,)"
+versionRange="[0.23.6,)"
 ordering="NONE"
 side="BOTH"

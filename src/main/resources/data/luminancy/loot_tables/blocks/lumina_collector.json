@@ -36,6 +36,11 @@
                   "source": "MachineFuelFraction",
                   "target": "BlockEntityTag.MachineFuelFraction",
                   "op": "replace"
+                },
+                {
+                  "source": "StandOwner",
+                  "target": "BlockEntityTag.StandOwner",
+                  "op": "replace"
                 }
               ]
             }

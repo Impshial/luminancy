@@ -14,9 +14,7 @@ public final class LuminaConfig {
       COLLECTOR_CAPACITY,
       TANK_CAPACITY,
       COLLECTOR_INTERVAL,
-      COLLECTOR_MAX,
-      BOTTLE_VOLUME,
-      BOTTLE_LUMINA;
+      COLLECTOR_MAX;
   public static final java.util.Map<String, ForgeConfigSpec.IntValue> COLLECTOR_YIELDS =
       new java.util.LinkedHashMap<>();
   public static final java.util.Map<String, ForgeConfigSpec.IntValue[]> YIELDS =
@@ -55,11 +53,6 @@ public final class LuminaConfig {
     COLLECTOR_MAX =
         b.comment("Maximum plant reserve units per collector per interval. Two units produce one mB.")
             .defineInRange("maximumMbPerCollection", 5, 1, 1000);
-    BOTTLE_VOLUME =
-        b.comment(
-                "Volume for newly filled bottles. Existing bottles retain their volume and reward.")
-            .defineInRange("bottleVolumeMb", 250, 250, 250);
-    BOTTLE_LUMINA = b.defineInRange("luminaPerBottle", 250, 250, 250);
     b.push("producerMbPerCollection");
     for (String category : YIELDS.keySet())
       COLLECTOR_YIELDS.put(

@@ -18,6 +18,10 @@ public class LuminaHooks {
 
   public static LuminaHooks get() { return current; }
 
+  /** Optional sealed container supplied by an add-on. */
+  public boolean acceptsStandItem(ItemStack item) { return false; }
+  public ItemStack fillServing(net.minecraftforge.fluids.capability.IFluidHandler source) { return ItemStack.EMPTY; }
+
   public UUID owner(ServerLevel level, UUID donor) { return donor; }
   public boolean canProcess(ServerLevel level, BlockPos pos, UUID player) { return true; }
   public boolean canPack(ServerLevel level, BlockPos pos, UUID player) { return canProcess(level, pos, player); }

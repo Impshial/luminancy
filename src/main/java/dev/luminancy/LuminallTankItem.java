@@ -128,15 +128,8 @@ public final class LuminallTankItem extends BlockItem {
       FluidStack stored = FluidStack.loadFluidStackFromNBT(data.getCompound("Tank"));
       if (!stored.isEmpty())
         text.add(Component.literal(stored.getAmount() + " mB ").append(stored.getDisplayName()));
-      ItemStack bottle = ItemStack.of(data.getCompound("Bottle"));
-      if (!bottle.isEmpty())
-        text.add(
-            Component.translatable(
-                "tooltip.luminancy.stored_bottle",
-                Component.translatable(
-                    LuminallBottle.amount(bottle) > 0
-                        ? "tooltip.luminancy.bottle_full"
-                        : "tooltip.luminancy.bottle_empty")));
+      ItemStack placed = ItemStack.of(data.getCompound("Bottle"));
+      if (!placed.isEmpty()) text.add(placed.getHoverName().copy());
     }
   }
 }

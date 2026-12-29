@@ -20,7 +20,6 @@ final class IndustryRenderer {
   private final PoseStack.Pose pose;
   private final MultiBufferSource buffers;
   private final int worldLight;
-  private static final ResourceLocation METAL=Luminancy.id("block/tempered_metal");
   private static final ResourceLocation GLASS=Luminancy.id("block/clear_panel");
   private static final RenderType CONDUIT=RenderType.entityCutoutNoCull(Luminancy.id("textures/block/spectra_conduit.png"));
   private static final RenderType SPECTRA=RenderType.entityTranslucent(SpectraReservoirRenderer.TEXTURE);
@@ -41,7 +40,7 @@ final class IndustryRenderer {
             .setCullState(NO_CULL).setLightmapState(LIGHTMAP).setOverlayState(OVERLAY)
             .createCompositeState(false));
   }
-  private final TextureAtlasSprite metal=sprite(METAL),glass=sprite(GLASS);
+  private final TextureAtlasSprite glass=sprite(GLASS);
   private TextureAtlasSprite tile;
   private VertexConsumer out;
   private int rgb,alpha,light;
@@ -77,38 +76,52 @@ final class IndustryRenderer {
     plane(1,y,z,x,d,w);plane(1,y+h,z,x,d,w);
     plane(2,z,x,y,w,h);plane(2,z+d,x,y,w,h);
   }
-  private static final int DARK_GRAY=0x444444;
   private static TankCell neighbor(TankCell c,Direction d){
-    if(c==null||!c.connected(d))return null;
+    if(c==null||c.isRemoved()||!c.connected(d))return null;
     var w=c.getLevel();var pos=c.getBlockPos().relative(d);
-    return w.hasChunkAt(pos)&&w.getBlockEntity(pos) instanceof TankCell other&&other.connected(d.getOpposite())?other:null;
+    return w.hasChunkAt(pos)&&w.getBlockEntity(pos) instanceof TankCell other&&!other.isRemoved()
+        &&other.getClass()==c.getClass()&&other.connected(d.getOpposite())?other:null;
   }
-  private static boolean wet(TankCell c){return c!=null&&c.amount()>0;}
-  private static boolean full(TankCell c){return wet(c)&&c.amount()>=c.capacity();}
-  private static double height(TankCell c){return 16d*Math.min(1,c.amount()/(double)c.capacity());}
-  private static double ripple(double x,double z,double t){return .052*Math.sin(.1*t+1.7*x+2.1*z);}
+  private static boolean wet(TankCell c,double time){
+    return c!=null && c.displayedType()!=null && c.surface(time)>0.000001;
+  }
+  private static boolean column(TankCell c,double time){
+    if(!wet(c,time))return false;
+    var upper=neighbor(c,Direction.UP);
+    return wet(upper,time) && (c.surface(time)>=.99999 || c.fallingFrom(upper,time));
+  }
+  private static double wave(double level,double position,double time){
+    if(level>=1)return 15.965;
+    return 16*Math.max(.004,Math.min(.997,level+.025*Math.sin(.1*time+.5*position)));
+  }
+  // Every tank meeting at a corner uses the same wet cells and world-space phase.
   private static double corner(TankCell c,Direction dx,Direction dz,double time){
     var x=neighbor(c,dx);var z=neighbor(c,dz);
     var diagonal=neighbor(x,dz);if(diagonal==null)diagonal=neighbor(z,dx);
-    double sum=height(c);int count=1;
-    if(wet(x)){sum+=height(x);count++;}
-    if(wet(z)){sum+=height(z);count++;}
-    if(wet(diagonal)){sum+=height(diagonal);count++;}
-    if(full(c)&&wet(neighbor(c,Direction.UP)))return 16;
-    double h=sum/count;
+    double sum=c.surface(time);int count=1;
+    if(wet(x,time)){sum+=x.surface(time);count++;}
+    if(wet(z,time)){sum+=z.surface(time);count++;}
+    if(wet(diagonal,time)){sum+=diagonal.surface(time);count++;}
+    if(column(c,time)||column(x,time)||column(z,time)||column(diagonal,time))return 16;
     var pos=c.getBlockPos();
-    if(h<16)h+=ripple(pos.getX()+(dx==Direction.EAST?1:0),pos.getZ()+(dz==Direction.SOUTH?1:0),time);
-    return Math.max(.09,Math.min(15.96,h));
+    return wave(sum/count,pos.getX()+pos.getY()+pos.getZ()+.5+
+        (dx==Direction.EAST?1:0)+(dz==Direction.SOUTH?1:0),time);
   }
   static void tank(TankCell c,float partial,PoseStack pose,MultiBufferSource source,int light,int overlay){
+    if(c.isRemoved() || c.getLevel()==null || c.getLevel().getBlockEntity(c.getBlockPos())!=c)return;
     var render=new IndustryRenderer(pose,source,light);
-    if(!wet(c)){render.frame(c);return;}
     long ticks=c.getLevel().getGameTime();
-    if(c instanceof SpectraTank t)render.spectral(t.kind().rgb,ticks);
-    else render.fluidMaterial(((LuminallTankBlockEntity)c).tank.getFluid());
-    // Draw contents behind the glass, even when they use a separate texture atlas.
-    render.liquid(c,ticks%100000+partial);
-    render.frame(c);
+    double time=ticks+(double)partial;
+    render.frame(c,c instanceof SpectraTank);
+    if(!wet(c,time))return;
+    if(c.displayedType() instanceof Optics.Color color){
+      render.spectral(color.rgb,ticks);
+      render.out=source.getBuffer(RenderType.entityTranslucentCull(SpectraReservoirRenderer.TEXTURE));
+    }else{
+      render.fluidMaterial((FluidStack)c.displayedType());
+      render.out=source.getBuffer(RenderType.entityTranslucentCull(InventoryMenu.BLOCK_ATLAS));
+    }
+    render.liquid(c,time);
   }
   private void fluidMaterial(FluidStack fluid){
     var prop=IClientFluidTypeExtensions.of(fluid.getFluid());
@@ -126,7 +139,7 @@ final class IndustryRenderer {
       draw.fluidMaterial(fluid);
       draw.itemFill(fluid.getAmount(),tank.getTankCapacity(0));
     }
-    draw.frame(null);
+    draw.frame(null,false);
   }
   static void tankItem(SpectraContents value,PoseStack pose,MultiBufferSource source,int light){
     var draw=new IndustryRenderer(pose,source,light);
@@ -135,46 +148,52 @@ final class IndustryRenderer {
       draw.spectral(value.color().rgb,w==null?0:w.getGameTime());
       draw.itemFill(value.units(),SpectraTank.CAPACITY);
     }
-    draw.frame(null);
+    draw.frame(null,true);
   }
-  private void frame(TankCell c){
-    material(metal,DARK_GRAY,255,worldLight);
+  private void frame(TankCell c,boolean gold){
+    out=buffers.getBuffer(RenderType.entityCutoutNoCull(Luminancy.id("textures/block/optics/white.png")));
+    u0=v0=0;u1=v1=1;
+    rgb=gold?0xffbd42:0x090909;alpha=255;light=worldLight;
     for(int i=0;i<3;i++)for(int a=0;a<=1;a++)for(int b=0;b<=1;b++){
       var d=direction((i+1)%3,a);var e=direction((i+2)%3,b);
       var n=neighbor(c,d);var m=neighbor(c,e);
       // Keep perimeter and re-entrant corners. No bars along a flat shared wall.
       if((n!=null||m!=null)&&(n==null||m==null||neighbor(n,e)!=null||neighbor(m,d)!=null))continue;
-      double r=.68;
-      var start=at(i,.015,a*(16-r),b*(16-r));var size=at(i,15.97,r,r);
+      double r=1;
+      var start=at(i,0,a*(16-r),b*(16-r));var size=at(i,16,r,r);
       box(start.x,start.y,start.z,size.x,size.y,size.z);
     }
-    material(glass,0xffffff,230,worldLight);
-    for(var d:Direction.values())if(neighbor(c,d)==null)
-      plane(d.getAxis().ordinal(),d.getAxisDirection()==Direction.AxisDirection.POSITIVE?15.985:.015,0,0,16,16);
   }
   private static Direction direction(int axis,int side){
     return Direction.fromAxisAndDirection(Direction.Axis.values()[axis],side==0?Direction.AxisDirection.NEGATIVE:Direction.AxisDirection.POSITIVE);
   }
   private void liquid(TankCell cell,double time){
-    boolean below=full(neighbor(cell,Direction.DOWN)),above=full(cell)&&wet(neighbor(cell,Direction.UP));
-    double floor=below?0:.045;
+    boolean below=column(neighbor(cell,Direction.DOWN),time),above=column(cell,time);
+    double floor=below?0:.035;
+    // Lower the bottom of a falling column instead of growing a second pool
+    // from the bottom up with a band of air separating the two volumes.
+    if(above && !below && cell.fallingFrom(neighbor(cell,Direction.UP),time))
+      floor=16-15.965*cell.surface(time);
     Vec3[] top=new Vec3[4];
     Direction[] dirs={Direction.NORTH,Direction.EAST,Direction.SOUTH,Direction.WEST};
     for(int i=0;i<4;i++){
       Direction dx=direction(0,i==1||i==2?1:0),dz=direction(2,i>=2?1:0);
       double x=dx==Direction.EAST?16:0,z=dz==Direction.SOUTH?16:0;
-      if(neighbor(cell,dx)==null)x=x==0?.045:15.955;
-      if(neighbor(cell,dz)==null)z=z==0?.045:15.955;
+      if(neighbor(cell,dx)==null)x=x==0?.035:15.965;
+      if(neighbor(cell,dz)==null)z=z==0?.035:15.965;
       top[i]=new Vec3(x,above?16:corner(cell,dx,dz,time),z);
     }
-    double mid=height(cell);
-    var center=new Vec3(8,Math.min(15.96,Math.max(.09,mid)),8);
+    var p=cell.getBlockPos();
+    var center=new Vec3(8,wave(cell.surface(time),p.getX()+p.getY()+p.getZ()+1.5,time),8);
+    // Outward winding and backface culling prevent a translucent far wall or the
+    // underside of the floor from punching triangles through the visible volume.
     for(int i=0;i<4;i++){
       Vec3 a=top[i],b=top[(i+1)%4];
-      if(!wet(neighbor(cell,dirs[i])))quad(new Vec3(a.x,floor,a.z),new Vec3(b.x,floor,b.z),b,a);
-      if(!above){surface(a);surface(b);surface(center);surface(center);}
+      if(!wet(neighbor(cell,dirs[i]),time))
+        quad(new Vec3(b.x,floor,b.z),new Vec3(a.x,floor,a.z),a,b);
+      if(!above){surface(b);surface(a);surface(center);surface(center);}
     }
-    if(!below)plane(1,floor,0,0,16,16);
+    if(!below)for(Vec3 v:top)surface(new Vec3(v.x,floor,v.z));
   }
   private void surface(Vec3 p){vertex(p,u0+(u1-u0)*(float)p.x/16,v0+(v1-v0)*(float)p.z/16);}
 

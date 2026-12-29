@@ -16,9 +16,9 @@ import net.minecraftforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
 public final class LuminallTankBlockEntity extends TankCell {
-  boolean beingPacked;
   public final boolean collector, creative;
-  public ItemStack bottle = ItemStack.EMPTY;
+  java.util.UUID standOwner;
+  public ItemStack stand = ItemStack.EMPTY;
   public int machineFuelThirds;
   public double machineFuelFraction;
   // Plants contribute three sixths per reserve unit, orbs two per third of a Lumina.
@@ -228,19 +228,28 @@ public final class LuminallTankBlockEntity extends TankCell {
   public static void tick(Level level, BlockPos pos, BlockState state, LuminallTankBlockEntity machine) {
     if (level.isClientSide) return;
     machine.lastTick = level.getGameTime();
-    if (machine.collector && !machine.bottle.isEmpty()) machine.fillBottle();
+    if (machine.collector && !machine.stand.isEmpty()) machine.processStand();
     else if (machine.collector) machine.fillTankAbove();
     if (machine.dirtyVisuals && level.getGameTime() % 5 == 0) machine.synchronize();
   }
 
-  public void fillBottle() {
-    int serving = LuminaConfig.BOTTLE_VOLUME.get();
-    if (!bottle.is(Items.GLASS_BOTTLE)
-        || tank.getFluidAmount() < serving
-        || !tank.getFluid().getFluid().isSame(Luminall.SOURCE.get())) return;
-    tank.drain(serving, IFluidHandler.FluidAction.EXECUTE);
-    bottle = LuminallBottle.create(serving);
-    changed();
+  public void processStand() {
+    if (!collector || level==null || level.isClientSide || isRemoved() || tank.isEmpty()) return;
+    if (stand.is(Luminancy.LUMINANCE_WAND.get())) {
+      if (standOwner!=null && level instanceof net.minecraft.server.level.ServerLevel server
+          && LuminaHooks.get().canProcess(server,worldPosition,standOwner)
+          && LuminaHooks.get().canDraw(server,worldPosition,standOwner)
+          && Lumina.draw(stand,this,null)) {
+        changed();
+        synchronize();
+      }
+    } else if (stand.is(Items.GLASS_BOTTLE)) {
+      ItemStack filled = LuminaHooks.get().fillServing(tank);
+      if (!filled.isEmpty()) {
+        stand = filled;
+        changed();
+      }
+    }
   }
 
   /** A placed tank receives five mB per tick without mixing or creating fluid. */
@@ -264,7 +273,9 @@ public final class LuminallTankBlockEntity extends TankCell {
   protected void saveAdditional(CompoundTag n) {
     super.saveAdditional(n);
     n.put("Tank", tank.writeToNBT(new CompoundTag()));
-    n.put("Bottle", bottle.save(new CompoundTag()));
+    // Preserve the original stand slot key in placed and packed Collectors.
+    if (standOwner!=null) n.putUUID("StandOwner",standOwner);
+    n.put("Bottle", stand.save(new CompoundTag()));
     if (collectedSixths > 0) n.putInt("CollectedSixths", collectedSixths);
     n.putInt("MachineFuelThirds", machineFuelThirds);
     n.putDouble("MachineFuelFraction", machineFuelFraction);
@@ -277,7 +288,8 @@ public final class LuminallTankBlockEntity extends TankCell {
     tank.readFromNBT(
         n.getCompound("Tank")); // Do not clamp away paid contents after config changes.
     refreshed();
-    bottle = ItemStack.of(n.getCompound("Bottle"));
+    standOwner = n.hasUUID("StandOwner") ? n.getUUID("StandOwner") : null;
+    stand = ItemStack.of(n.getCompound("Bottle"));
     collectedSixths = !collector ? 0 : n.contains("CollectedSixths")
         ? Math.max(0, Math.min(5, n.getInt("CollectedSixths")))
         : n.getBoolean("HalfCollectedMb") ? 3 : 0;

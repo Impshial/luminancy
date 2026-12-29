@@ -84,7 +84,43 @@ public abstract class TankCell extends BlockEntity {
       if(g!=null) g.step(e.level.getGameTime());
     }
   }
-  void refreshed() { if (grid!=null) grid.touch(this); }
+  // Client presentation belongs to this particular block entity. It is never saved,
+  // counted in a transaction, or reused by a replacement at the same block position.
+  private double from, target;
+  private long transition;
+  private Object shown;
+
+  public double surface(double time) {
+    if (!ordinary() || level==null || !level.isClientSide)
+      return Math.min(1,amount()/(double)capacity());
+    double t = Math.max(0,Math.min(1,(time-transition)/12));
+    return from+(target-from)*t*t*(3-2*t);
+  }
+  // A new space directly beneath a full cell receives the descending column.
+  // Both animation endpoints come from the same connection update.
+  public boolean fallingFrom(TankCell upper,double time) {
+    return from==0 && target==1 && time<transition+12 && upper!=null
+        && upper.from>upper.target && Math.abs(transition-upper.transition)<=1
+        && same(shown,upper.shown);
+  }
+  public Object displayedType(){return ordinary()?shown:kind();}
+
+  void refreshed() {
+    if (grid!=null) grid.touch(this);
+    if (!ordinary()) return;
+    double next=Math.min(1,amount()/(double)capacity());
+    Object type=kind();
+    if (level==null || !level.isClientSide) {
+      shown=type;
+      from=target=next;
+    } else if (next!=target || type!=null && !same(type,shown)) {
+      long now=level.getGameTime();
+      from=type!=null && !same(type,shown)?0:surface(now);
+      if (type!=null) shown=type;
+      target=next;
+      transition=now;
+    }
+  }
   private TankCell adjacent(Direction d) {
     if (grid==null) return null;
     TankCell other=grid.cells.get(worldPosition.relative(d));
@@ -117,6 +153,36 @@ public abstract class TankCell extends BlockEntity {
     }
     return initial-left;
   }
+  /** Build one complete fill plan over the current group before changing any cell.
+   * Pipes still insert into their local column and drain from the top down. */
+  boolean insertBucket(FluidStack fluid) {
+    if (!ordinary() || isRemoved() || grid==null || fluid.getAmount()!=1000 || !accepts(fluid)) return false;
+    Group g=current();
+    if (g.limit-g.total<1000) return false;
+    var queue=new ArrayDeque<TankCell>();
+    var seen=new HashSet<TankCell>();
+    var plan=new LinkedHashMap<TankCell,Integer>();
+    queue.add(this);
+    seen.add(this);
+    int left=1000;
+    while (!queue.isEmpty() && left>0) {
+      TankCell cell=queue.remove();
+      int n=Math.min(left,cell.capacity()-cell.amount());
+      if (n>0) {
+        plan.put(cell,cell.amount()+n);
+        left-=n;
+      }
+      for (Direction side:SIDES) {
+        var other=cell.linked(side);
+        if (other!=null && seen.add(other)) queue.add(other);
+      }
+    }
+    if (left!=0) return false;
+    var type=new FluidStack(fluid,1);
+    plan.forEach((cell,value)->cell.change(type,value));
+    return true;
+  }
+
   int withdraw(Object type,int wanted,boolean commit) {
     if(wanted<=0||isRemoved()||type==null||!same(kind(),type))return 0;
     current();

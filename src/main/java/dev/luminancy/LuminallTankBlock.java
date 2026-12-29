@@ -35,7 +35,7 @@ public final class LuminallTankBlock extends BaseEntityBlock {
   @Override
   public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
     VoxelShape body = bodyShape();
-    if (collector && l.getBlockEntity(p) instanceof LuminallTankBlockEntity r && !r.bottle.isEmpty())
+    if (collector && l.getBlockEntity(p) instanceof LuminallTankBlockEntity r && !r.stand.isEmpty())
       return Shapes.or(body, box(4, 17, 4, 12, 26, 12));
     return body;
   }
@@ -80,11 +80,11 @@ public final class LuminallTankBlock extends BaseEntityBlock {
       BlockHitResult hit) {
     if (!(level.getBlockEntity(pos) instanceof LuminallTankBlockEntity machine)) return InteractionResult.PASS;
     ItemStack held = player.getItemInHand(hand);
-    // Picking up an existing bottle takes priority over placing or using the held item.
-    if (collector && !machine.bottle.isEmpty() && !player.isShiftKeyDown()) {
+    // Picking up an existing item takes priority over placing or using the held item.
+    if (collector && !machine.stand.isEmpty() && !player.isShiftKeyDown()) {
       if (level.isClientSide) return InteractionResult.SUCCESS;
       return player instanceof net.minecraft.server.level.ServerPlayer server
-          && pickupBottle(server, pos, hand) ? InteractionResult.CONSUME : InteractionResult.FAIL;
+          && pickupStand(server, pos, hand) ? InteractionResult.CONSUME : InteractionResult.FAIL;
     }
     if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty()
         && player.getOffhandItem().isEmpty()) {
@@ -92,28 +92,46 @@ public final class LuminallTankBlock extends BaseEntityBlock {
       return player instanceof net.minecraft.server.level.ServerPlayer server && pack(server, pos)
           ? InteractionResult.CONSUME : InteractionResult.FAIL;
     }
-    if (LuminaHooks.get().packingTool(held) || collector && player.isShiftKeyDown())
+    boolean wand = held.is(Luminancy.LUMINANCE_WAND.get());
+    if ((player.isShiftKeyDown() && (collector || wand)) || (!wand && LuminaHooks.get().packingTool(held)))
       return InteractionResult.PASS;
     if (player.isSpectator() || !player.mayBuild() || !level.mayInteract(player, pos))
       return InteractionResult.FAIL;
     if (level instanceof net.minecraft.server.level.ServerLevel server
         && !LuminaHooks.get().canProcess(server, pos, player.getUUID()))
       return InteractionResult.FAIL;
+    if (wand) {
+      if (hand!=InteractionHand.MAIN_HAND || !Lumina.eligible(player)) return InteractionResult.FAIL;
+      if (level.isClientSide) return InteractionResult.SUCCESS;
+      if (!(player instanceof net.minecraft.server.level.ServerPlayer server)
+          || !LuminaHooks.get().canDraw(server.serverLevel(),pos,player.getUUID()))
+        return InteractionResult.FAIL;
+      if (collector) {
+        if (!machine.stand.isEmpty() || !level.isEmptyBlock(pos.above()) || held.getCount()!=1)
+          return InteractionResult.CONSUME;
+        machine.stand = held;
+        machine.standOwner = player.getUUID();
+        player.setItemInHand(hand,ItemStack.EMPTY);
+        machine.changed();
+        machine.synchronize();
+      } else if (Lumina.draw(held,machine,server)) machine.synchronize();
+      return InteractionResult.CONSUME;
+    }
     if (machine.ordinary() && held.isEmpty()) {
       if (!level.isClientSide) player.displayClientMessage(machine.inspection(), true);
       return InteractionResult.sidedSuccess(level.isClientSide);
     }
     if (!collector && held.is(Items.GLASS_BOTTLE)) {
       if (level.isClientSide) return InteractionResult.SUCCESS;
-      int volume = LuminaConfig.BOTTLE_VOLUME.get();
-      var fluid = machine.tank.getFluid();
-      boolean luminall = fluid.getFluid().isSame(Luminall.SOURCE.get());
-      boolean water = fluid.getFluid().isSame(Fluids.WATER);
-      if ((!luminall && !water) || machine.tank.drain(volume, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE).getAmount()<volume) return InteractionResult.CONSUME;
-      ItemStack filled = luminall ? LuminallBottle.create(volume)
-          : net.minecraft.world.item.alchemy.PotionUtils.setPotion(
-              new ItemStack(Items.POTION), net.minecraft.world.item.alchemy.Potions.WATER);
-      machine.tank.drain(volume, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+      ItemStack filled;
+      if (machine.tank.getFluid().getFluid().isSame(Fluids.WATER)) {
+        var action = net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE;
+        if (machine.tank.drain(250,action).getAmount()!=250) return InteractionResult.CONSUME;
+        machine.tank.drain(250,net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        filled = net.minecraft.world.item.alchemy.PotionUtils.setPotion(
+            new ItemStack(Items.POTION), net.minecraft.world.item.alchemy.Potions.WATER);
+      } else filled = LuminaHooks.get().fillServing(machine.tank);
+      if (filled.isEmpty()) return InteractionResult.CONSUME;
       held.shrink(1);
       if (held.isEmpty()) player.setItemInHand(hand, filled);
       else {
@@ -130,30 +148,37 @@ public final class LuminallTankBlock extends BaseEntityBlock {
     if (collector
         && (held.is(Luminall.TANK_ITEM.get()) || held.is(Luminall.CREATIVE_TANK_ITEM.get()))
         && hit.getDirection() == net.minecraft.core.Direction.UP) {
-      if (!machine.bottle.isEmpty()) {
+      if (!machine.stand.isEmpty()) {
         if (!level.isClientSide)
           player.displayClientMessage(
               net.minecraft.network.chat.Component.literal(
-                  "Retrieve the bottle before placing a Tank here"),
+                  "Retrieve the item before placing a Tank here"),
               true);
         return InteractionResult.FAIL;
       }
       return InteractionResult.PASS;
     }
     if (collector
-        && (held.isEmpty() || held.is(Items.GLASS_BOTTLE) || held.is(Luminall.BOTTLE.get()))) {
-      // Do not repeat empty-hand retrieval through vanilla's automatic offhand retry.
-      if (hand == InteractionHand.OFF_HAND && held.isEmpty()) return InteractionResult.CONSUME;
+        && (held.isEmpty() || LuminaHooks.get().acceptsStandItem(held))) {
+      if (held.isEmpty()) return InteractionResult.CONSUME;
       if (level.isClientSide) return InteractionResult.SUCCESS;
-      if (held.isEmpty() && !machine.bottle.isEmpty()) {
-        player.setItemInHand(hand, machine.bottle);
-        machine.bottle = ItemStack.EMPTY;
-      } else if (!held.isEmpty() && machine.bottle.isEmpty()) {
-        machine.bottle = held.copyWithCount(1);
-        held.shrink(1);
-      }
+      machine.stand = held.split(1);
       machine.changed();
       machine.synchronize();
+      return InteractionResult.CONSUME;
+    }
+    // Buckets require a complete transaction. Consume a rejected click too, so vanilla
+    // cannot retry the same filled bucket against the neighboring world block.
+    if (machine.ordinary() && held.getItem() instanceof BucketItem bucket
+        && !(bucket instanceof MobBucketItem) && bucket.getFluid()!=Fluids.EMPTY) {
+      if (level.isClientSide) return InteractionResult.SUCCESS;
+      var fluid = FluidUtil.getFluidContained(held).orElse(net.minecraftforge.fluids.FluidStack.EMPTY);
+      if (fluid.getAmount()==1000 && machine.insertBucket(fluid)) {
+        if (!player.isCreative()) player.setItemInHand(hand, new ItemStack(Items.BUCKET));
+        var sound = bucket.getFluid().isSame(Fluids.LAVA)
+            ? net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_LAVA : net.minecraft.sounds.SoundEvents.BUCKET_EMPTY;
+        level.playSound(null,pos,sound,net.minecraft.sounds.SoundSource.BLOCKS,1,1);
+      }
       return InteractionResult.CONSUME;
     }
     if (level.isClientSide)
@@ -164,19 +189,19 @@ public final class LuminallTankBlock extends BaseEntityBlock {
       machine.synchronize();
       return InteractionResult.CONSUME;
     }
-    return InteractionResult.PASS;
+    return held.getItem() instanceof BucketItem ? InteractionResult.CONSUME : InteractionResult.PASS;
   }
 
   @Override
   public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-    // Creative removal normally omits loot; still recover stored fluid/bottle exactly once.
+    // Creative removal normally omits loot; still recover stored fluid and stand item exactly once.
     if (collector
         && !level.isClientSide
         && player.isCreative()
         && level.getBlockEntity(pos) instanceof LuminallTankBlockEntity machine
         && (machine.tank.getFluidAmount() > 0
             || machine.pendingSixths() > 0
-            || !machine.bottle.isEmpty()
+            || !machine.stand.isEmpty()
             || machine.machineFuelThirds > 0
             || machine.machineFuelFraction > 0)) {
       ItemStack packed = new ItemStack(asItem());
@@ -192,14 +217,15 @@ public final class LuminallTankBlock extends BaseEntityBlock {
         && EquipmentPickup.pickUp(player, pos, false).consumesAction();
   }
 
-  public static boolean pickupBottle(net.minecraft.server.level.ServerPlayer player, BlockPos pos, InteractionHand hand) {
+  public static boolean pickupStand(net.minecraft.server.level.ServerPlayer player, BlockPos pos, InteractionHand hand) {
     var level = player.serverLevel();
     if (player.isShiftKeyDown() || !player.mayBuild() || player.isSpectator() || !level.mayInteract(player, pos)
         || !(level.getBlockEntity(pos) instanceof LuminallTankBlockEntity collector) || !collector.collector
-        || collector.bottle.isEmpty()
+        || collector.stand.isEmpty()
         || !LuminaHooks.get().canProcess(level, pos, player.getUUID())) return false;
-    ItemStack dropped = collector.bottle;
-    collector.bottle = ItemStack.EMPTY;
+    ItemStack dropped = collector.stand;
+    collector.stand = ItemStack.EMPTY;
+    collector.standOwner = null;
     collector.changed(); collector.synchronize();
     if (player.getItemInHand(hand).isEmpty()) player.setItemInHand(hand, dropped);
     else {
@@ -213,7 +239,7 @@ public final class LuminallTankBlock extends BaseEntityBlock {
   }
 
   /** The floating item extends above its block, so also pick it when the ray traverses air. */
-  public static BlockPos bottleTarget(Player player) {
+  public static BlockPos standTarget(Player player) {
     var from = player.getEyePosition();
     double reach = player.getAttributeValue(net.minecraftforge.common.ForgeMod.BLOCK_REACH.get());
     var to = from.add(player.getLookAngle().scale(reach));
@@ -228,7 +254,7 @@ public final class LuminallTankBlock extends BaseEntityBlock {
         BlockPos.containing(search.maxX, search.maxY, search.maxZ))) {
       if (!player.level().hasChunkAt(pos)
           || !(player.level().getBlockEntity(pos) instanceof LuminallTankBlockEntity r)
-          || !r.collector || r.bottle.isEmpty()) continue;
+          || !r.collector || r.stand.isEmpty()) continue;
       var hit = new net.minecraft.world.phys.AABB(pos.getX()+.25,pos.getY()+1.0625,pos.getZ()+.25,
           pos.getX()+.75,pos.getY()+1.625,pos.getZ()+.75).clip(from,to);
       if (hit.isPresent() && from.distanceToSqr(hit.get()) <= nearest) {
@@ -236,18 +262,5 @@ public final class LuminallTankBlock extends BaseEntityBlock {
       }
     }
     return found;
-  }
-
-  @Override
-  public void onRemove(
-      BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-    if (!collector
-        && !state.is(next.getBlock())
-        && level instanceof net.minecraft.server.level.ServerLevel server
-        && level.getBlockEntity(pos) instanceof LuminallTankBlockEntity tank
-        && !tank.creative && !tank.beingPacked) {
-      FluidSpill.queue(server, pos, tank.tank.getFluid().copy());
-    }
-    super.onRemove(state, level, pos, next, moving);
   }
 }

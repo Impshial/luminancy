@@ -10,9 +10,9 @@ import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Forward a click on the floating bottle through the ordinary, server-checked block interaction. */
+/** Forward a click on the floating item through the ordinary, server-checked block interaction. */
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID, value=Dist.CLIENT)
-public final class CollectorBottleInteraction {
+public final class CollectorStandInteraction {
   private static java.util.function.BooleanSupplier suspended = () -> false;
 
   public static void suspendWhile(java.util.function.BooleanSupplier condition) {
@@ -27,7 +27,7 @@ public final class CollectorBottleInteraction {
         || mc.player.getMainHandItem().is(Luminancy.LIBRUM.get())
         || mc.gameMode==null || mc.screen!=null || mc.player.isShiftKeyDown()
         || mc.player.isSpectator() || suspended.getAsBoolean()) return;
-    var pos=LuminallTankBlock.bottleTarget(mc.player);
+    var pos=LuminallTankBlock.standTarget(mc.player);
     if (pos==null) return;
     // The item floats in the air cell above the Collector; vanilla block raycasting may miss it.
     // Use the Collector's block position so vanilla validates reach and protection on the server.

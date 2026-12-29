@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.8.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.5 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.8.1 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -87,7 +87,7 @@ Single-color Spectra beams are one texture pixel narrower than the white source 
 
 ## Orrery and Guilds
 
-Use matching 0.8.0 builds on client and server. Back up the world before upgrading. The server stores personal discoveries, analysis jobs, Guilds and notes in the overworld's `data/luminancy_knowledge.dat`. Keep this file with the world. On first login, old Oculus records retain their discoveries. Only an explicit completed analysis unlocks the recorded amounts. Older scans lack timestamps, so their initial backlog uses registry key order. New scans use discovery order.
+Use matching 0.8.1 builds on client and server. Back up the world before upgrading. The server stores personal discoveries, analysis jobs, Guilds and notes in the overworld's `data/luminancy_knowledge.dat`. Keep this file with the world. On first login, old Oculus records retain their discoveries. Only an explicit completed analysis unlocks the recorded amounts. Older scans lack timestamps, so their initial backlog uses registry key order. New scans use discovery order.
 
 Craft the Orrery at the Artisan's Bench using 100 mB Luminall and 25 SU Essentia. Use an empty tank.
 
@@ -206,29 +206,29 @@ Point a hopper into the side of a Platform or connect a Forge item pipe to its s
 
 Craft a Luminance Wand Head using an Infused Lumite Shard, a Lumina Core, two gold ingots and three gold nuggets. In the crafting table, put the head at the upper right, a stick in the center, leather at the middle right and a gold ingot at the lower left.
 
-Sneak and right-click a Platform, Reservoir, Infusing Pedestal, Tank, Collector, Drain or Lantern to pack it. A click confirms pickup. The item goes into your inventory or drops at the block if your inventory is full. Fluid, bottles and infusion progress travel with the equipment. The Creative Luminall Tank requires Creative mode. Wrench actions are free even when the wand is empty.
+Sneak and right-click a Platform, Reservoir, Infusing Pedestal, Tank, Collector, Drain or Lantern to pack it. A click confirms pickup. The item goes into your inventory or drops at the block if your inventory is full. Fluid, Collector stand items and infusion progress travel with the equipment. The Creative Luminall Tank requires Creative mode. Wrench actions are free even when the wand is empty.
 
 Wand capacity rises from 100 Lumina at Novice to 250 at Apprentice, 500 at Adept, 1,000 at Expert and 2,000 at Master. Upgrades preserve the charge without filling the new space. Charge travels with the item, including through chests and player handoffs. Death follows the normal inventory rules. Old character balances are ignored. Existing wands without charge data start empty.
 
 Harvest natural logs, mature crops or other eligible plants. Orbs seek the nearest eligible player within eight blocks, filling the selected wand first and then other hotbar wands in slot order. You can keep using your axe. Offhand and backpack wands cannot collect. If no player can accept the orb, a nearby Lumina Collector can convert it to Luminall. Authorized automated mature crop breaks within Collector range also release orbs. Unclaimed orbs expire after ten seconds at normal tick speed.
 
-Only the selected wand can supply an Infusing Pedestal within the donor range (four blocks by default). A pedestal can also draw from authorized loaded Tanks or Collectors within eight blocks. Drinking a Luminall bottle charges the first hotbar wand that can fit the entire serving, preferring the selected wand. If none fits, the bottle stays full.
+Only the selected wand can supply an Infusing Pedestal within the donor range (four blocks by default). A pedestal can also draw from authorized loaded Tanks or Collectors within eight blocks. Right-click an ordinary Tank containing Luminall with the selected wand to charge it immediately. Right-click a Lumina Collector with a wand to place it on the stand. It charges as Luminall becomes available. Right-click again to retrieve it at any time. Each whole mB supplies one Lumina. No other wand receives the charge.
 
 The gauge appears only while a wand is selected. In the client config, under `[wandHud]`, set `position` to `BOTTOM_LEFT` (default) or `BOTTOM_RIGHT`. Set `orientation` independently to `HORIZONTAL` (default) or `VERTICAL`.
 
-Wrench is the standalone wand's only mode. Sneak-scroll moves through the hotbar. With Automatons 0.23.5 installed, sneak-scroll selects Assign, Protect, Revoke or Wrench.
+Wrench is the standalone wand's only mode. Sneak-scroll moves through the hotbar. With Automatons 0.23.6 installed, sneak-scroll selects Assign, Protect, Revoke or Wrench.
 
 ## Collecting and storing Luminall
 
 One mB of Luminall equals one Lumina. Place a Lumina Drain over a Tank and stand on it with a wand selected to deposit up to 10 whole Lumina per second. Fractional charge stays in the wand. An ordinary Tank holds 8,000 mB. Sneak and right-click it with both hands empty to pack it for transport. The inventory icon shows the stored fluid and fill level. Breaking a Tank discards its contents. Luminall leaves no puddle.
 
-Craft a Lumina Collector with four stone, two uncharged shards and an empty Reservoir. Sneak with both hands empty while looking at it to see its range. Collectors share nearby sources. Finite plants and crops eventually die. A Collector holds 4,000 mB. Place a Tank on top or use a glass bottle on the Collector to fill a 250 mB serving.
+Craft a Lumina Collector with four stone, two uncharged shards and an empty Reservoir. Sneak with both hands empty while looking at it to see its range. Collectors share nearby sources. Finite plants and crops eventually die. A Collector holds 4,000 mB. Place a Tank on top or use an empty bucket on the Collector once it holds at least 1,000 mB.
 
 ## First steel and the Athanor
 
 With JEI installed, click the Athanor progress arrow to view loaded recipes, quantities and processing times. JEI is optional. The Athanor, Resonator, Splitter and Vestments Bench share walnut and copper controls.
 
-Use empty Reservoirs in the Lumina Collector, Resonator, Spectra Collector and both Reservoir positions of the Athanor. Even 1 SU prevents crafting. A Luminall Tank is unnecessary for the first batch. Fill glass bottles at the Lumina Collector and use them on the Resonator and Athanor. Extract Ignis with a Resonator and Spectra Collector. Use a Transference Vial to move Ignis from storage into the Athanor. Use an empty vial to retrieve unused Spectra.
+Use empty Reservoirs in the Lumina Collector, Resonator, Spectra Collector and both Reservoir positions of the Athanor. Even 1 SU prevents crafting. A Luminall Tank is unnecessary for the first batch. Right-click the Lumina Collector with an empty iron bucket at 1,000 mB. Use the filled bucket on the Resonator. Refill the returned bucket with another 1,000 mB and use it on the Athanor. Extract Ignis with a Resonator and Spectra Collector. Use a Transference Vial to move Ignis from storage into the Athanor. Use an empty vial to retrieve unused Spectra.
 
 The Athanor holds 4,000 mB of Luminall and 1,000 SU of a single type. Put one iron ingot and four coal in any of its six input slots. After 300 ticks it consumes the ingredients, 250 mB and 25 SU of Ignis, and outputs one Carbonized Iron. Smelt or blast it for a Steel Ingot. Four batches use one bucket of Luminall, 100 SU, four iron and sixteen coal. The machine repeats while supplied and stops when the output is blocked. Hoppers and handlers can supply ingredients and extract finished products. Every face accepts Luminall and none dispenses it.
 
@@ -236,9 +236,9 @@ Craft each coal or charcoal into eight matching pieces. Recombine eight of one k
 
 ## Connected tanks and transport
 
-Tanks use dark gray frames. Luminall Pipes and Spectra Conduits have near-black rails and windows that show moving contents. Luminall Pipes have rounded corners and lavender stripes. Spectra Conduit stripes are white when unassigned and show the assigned Spectra color even when idle.
+Ordinary Tanks have black frames. Spectra Tanks have gold frames. Both have clear walls. Luminall Pipes and Spectra Conduits have near-black rails and windows that show moving contents. Luminall Pipes have rounded corners and lavender stripes. Spectra Conduit stripes are white when unassigned and show the assigned Spectra color even when idle.
 
-Each Spectra Tank holds 16,000 SU. Each ordinary Tank holds 8,000 mB by default. Touching compatible tanks connect across faces. Contents fall first, then spread sideways. A port fills its own tank before the tanks above it. A wet port draws from the highest continuous filled tank above it first. An empty upper port cannot drain a lower tank. Packing recovers only that block’s contents. Mining a Spectra Tank with a pickaxe keeps its contents. Pack an ordinary Tank to keep its local fluid.
+Each Spectra Tank holds 16,000 SU. Each ordinary Tank holds 8,000 mB by default. Touching compatible tanks connect across faces. Contents fall first, then spread sideways. A bucket fills any 1,000 mB available across the connected group. A pipe port fills its own tank before the tanks above it. A wet port draws from the highest continuous filled tank above it first. An empty upper port cannot drain a lower tank. Packing recovers only that block’s contents. Mining a Spectra Tank with a pickaxe keeps its contents. Pack an ordinary Tank to keep its local fluid.
 
 Use the Luminance Wand in Wrench mode. Right-click a Spectra Conduit body to cycle the connected run through the seven types and back to unassigned. Adjacent runs connect only when their assignments match. Right-click a contact on either system to switch that face between Flow (receive) and Pull (supply). Set the source to Pull and leave receivers on Flow. Sneak and right-click to recover one neutral segment. Endpoint settings on other segments stay in place.
 
@@ -251,7 +251,7 @@ Accepting destinations split the available amount, with any extra unit rotating 
 
 ## Upgrading from 0.3
 
-Back up the world first. If using Automatons, upgrade both mods together on the server and all clients. Automatons 0.23.5 requires Luminancy 0.5.1 or later for Minecraft 1.20.1. Luminancy still runs on its own. Existing ordinary tanks keep their local saved fluid and begin settling after load. Coal and charcoal pieces move from the automatons namespace to luminancy. Update external recipe and filter IDs to `luminancy:coal_piece` and `luminancy:charcoal_piece`.
+Back up the world first. If using Automatons, upgrade both mods together on the server and all clients. Automatons 0.23.6 requires Luminancy 0.8.1 or later for Minecraft 1.20.1. Luminancy still runs on its own. Automatons now owns the existing `luminancy:luminall_bottle` item. With both mods installed, inventories, stored servings and orders retain their IDs. Players cannot drink it. Before upgrading standalone, empty any existing Luminall bottles or keep a backup. Saving without Automatons can discard missing bottle stacks. Existing ordinary tanks keep their local saved fluid and begin settling after load. Coal and charcoal pieces move from the automatons namespace to luminancy. Update external recipe and filter IDs to `luminancy:coal_piece` and `luminancy:charcoal_piece`.
 
 ## Build and run
 
@@ -264,7 +264,7 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 
 The production JAR is `build/libs/luminancy-0.6.0.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.6.0`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.6.0`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.8.1`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.8.1`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

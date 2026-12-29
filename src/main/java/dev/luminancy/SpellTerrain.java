@@ -19,18 +19,18 @@ import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.registries.RegistryObject;
 
 /** Only spell-owned blocks restore themselves. Scheduled ticks survive unloads and restarts. */
-final class SpellTerrain extends Block {
-  static final RegistryObject<Block> LIGHT=register("mage_light",Blocks.AIR,0);
+class SpellTerrain extends Block {
+  static final RegistryObject<Block> LIGHT=Luminancy.BLOCKS.register("mage_light",MageLight.Source::new);
   static final RegistryObject<Block> BRIDGE=register("conjured_bridge",Blocks.AIR,1200);
   static final RegistryObject<Block> ICE=register("frost_path",Blocks.WATER,80);
   static final RegistryObject<Block> CRUST=register("lava_path",Blocks.LAVA,80);
-  static void register(){}
+  static void register(){MageLight.register();}
   private static RegistryObject<Block> register(String id,Block restore,int lifetime){
     return Luminancy.BLOCKS.register(id,()->new SpellTerrain(restore,lifetime));
   }
   private final Block restore;
   private final int lifetime;
-  private SpellTerrain(Block restore,int lifetime){
+  SpellTerrain(Block restore,int lifetime){
     super(settings(lifetime));this.restore=restore;this.lifetime=lifetime;
   }
   private static Properties settings(int lifetime){
@@ -65,7 +65,7 @@ final class SpellTerrain extends Block {
   }
   static boolean canBreak(ServerPlayer p,BlockPos pos){
     var l=p.serverLevel();var state=l.getBlockState(pos);
-    return allowed(p,pos)&&!state.hasBlockEntity()&&state.getDestroySpeed(l,pos)>=0&&
+    return allowed(p,pos)&&(!state.hasBlockEntity()||state.is(LIGHT.get()))&&state.getDestroySpeed(l,pos)>=0&&
         ForgeHooks.onBlockBreakEvent(l,p.gameMode.getGameModeForPlayer(),p,pos)>=0;
   }
   static void frost(ServerPlayer p){
@@ -101,7 +101,7 @@ final class SpellTerrain extends Block {
     }
     int reach=switch(spell){case KINDLE->8;case MAGE_LIGHT->12;case SHATTER->16;case FLOURISH,GENESIS->24;default->5;};
     var hit=(BlockHitResult)p.pick(reach,1,false);
-    if(hit.getType()!=HitResult.Type.BLOCK)return false;
+    if(hit.getType()!=HitResult.Type.BLOCK)return spell==Spell.MAGE_LIGHT && MageLight.launch(p);
     var pos=hit.getBlockPos();var state=l.getBlockState(pos);var face=hit.getDirection();var dest=pos.relative(face);
     if(!allowed(p,pos))return false;
     switch(spell){

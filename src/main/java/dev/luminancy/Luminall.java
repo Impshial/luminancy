@@ -56,8 +56,6 @@ public final class Luminall {
           () ->
               new BucketItem(
                   SOURCE, new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
-  public static final RegistryObject<Item> BOTTLE =
-      Luminancy.ITEMS.register("luminall_bottle", LuminallBottle::new);
   public static final RegistryObject<LuminallTankBlock> TANK =
       Luminancy.BLOCKS.register("tank", () -> new LuminallTankBlock(false));
   public static final RegistryObject<LuminallTankBlock> CREATIVE_TANK =
@@ -100,6 +98,5 @@ public final class Luminall {
     TYPES.register(bus);
     FLUIDS.register(bus);
     net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(LuminaCollection.class);
-    net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(FluidSpill.class);
   }
 }
