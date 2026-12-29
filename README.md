@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.9.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.9.1 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -102,7 +102,7 @@ Single-color Spectra beams are one texture pixel narrower than the white source 
 
 ## Orrery and Guilds
 
-Use matching 0.9.0 builds on client and server. Back up the world before upgrading. The server stores personal discoveries, analysis jobs, Guilds and notes in the overworld's `data/luminancy_knowledge.dat`. Keep this file with the world. On first login, old Oculus records retain their discoveries. Only an explicit completed analysis unlocks the recorded amounts. Older scans lack timestamps, so their initial backlog uses registry key order. New scans use discovery order.
+Use matching 0.9.1 builds on client and server. Back up the world before upgrading. The server stores personal discoveries, analysis jobs, Guilds and notes in the overworld's `data/luminancy_knowledge.dat`. Keep this file with the world. On first login, old Oculus records retain their discoveries. Only an explicit completed analysis unlocks the recorded amounts. Older scans lack timestamps, so their initial backlog uses registry key order. New scans use discovery order.
 
 Craft the Orrery at the Artisan's Bench using 100 mB Luminall and 25 SU Essentia. Use an empty tank.
 
@@ -205,7 +205,7 @@ The Altar shows all five choices. The Altar and the Wand used to start the ritua
 
 Hold **V** with an imbued tool or sword in your main hand. Hover for a description and left-click a sector to switch that ability on or off. **Enable All** and **Disable All** affect only the held item. Release the key or press Escape to close. You can change or clear the binding under Options → Controls → Key Binds → Luminancy.
 
-The item keeps its settings when dropped, traded or stored. Disabled abilities stay installed and still count toward ritual costs. New Imbuements start enabled. Each enabled ability adds its own colored layer to the tool.
+The item keeps its settings when dropped, traded or stored. Disabled abilities stay installed and still count toward ritual costs. New Imbuements start enabled. Each enabled ability adds a small solid-color inlay inside the tool outline.
 
 Sneak to mine, dig, fell, strip, make a path, till, harvest, plant or apply bone meal to a single target. Sneaking leaves saved settings and colors unchanged. Vein Mining joins face-connected ore to the Excavation plane. Silk Touch skips Sifting and Auto Smelt. A Sifting find replaces the ordinary drops. Hold the pickaxe to compress collected materials when both crafting directions match. Cut a trunk at the base to fell a tree and carry matching saplings to replant. Use the Hoe with seeds in your offhand for Resowing or bone meal in your offhand for Pollination.
 
@@ -302,7 +302,7 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 
 The production JAR is `build/libs/luminancy-0.6.0.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.9.0`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.9.0`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.9.1`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.9.1`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

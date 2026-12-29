@@ -89,14 +89,49 @@ class RitualSprites {
       return colors[code];
     });
   }
-  public static void main(String[] args)throws Exception{
-    sprite("item/imbuement/magnetism",16,(x,y)->switch(y*16+x){
-      case 13*16+2,12*16+3->0x00697e;
-      case 13*16+3->0x92ffff;
-      case 14*16+2,13*16+4->0x0397b2;
-      case 14*16+3->0x004759;
-      default->-1;
+  // One flat inlay per enabled ability. Coordinates are inside the common
+  // silhouette of all six tiers. Keep the rim, cutting edge and grip visible.
+  static void inlay(String path,int color,int... xy)throws Exception{
+    sprite("item/imbuement/"+path,16,(x,y)->{
+      for(int i=0;i<xy.length;i+=2)if(x==xy[i]&&y==xy[i+1])return color;
+      return -1;
     });
+  }
+  static void inlays()throws Exception{
+    final int cyan=0x29c9de,blue=0x426ddd,orange=0xf08a32,violet=0xb478e6,
+        yellow=0xf0c44b,green=0x42bc72,red=0xe04a55;
+    for(String folder:new String[]{"","shovel/","axe/","hoe/"})
+      inlay(folder+"magnetism",cyan,3,13,4,12);
+
+    inlay("excavation",blue,6,3,7,3,8,3);
+    inlay("auto_smelt",orange,13,8,13,9,13,10);
+    inlay("vein_mining",violet,11,4,12,4,12,5);
+    inlay("compression",yellow,7,9,8,8);
+
+    inlay("shovel/excavation",blue,9,5,10,5,10,4);
+    inlay("shovel/auto_smelt",orange,12,3,13,3,13,4);
+    inlay("shovel/sifting",violet,11,6,12,6);
+    inlay("shovel/pathfinding",green,6,10,7,9);
+
+    inlay("axe/tree_felling",blue,7,4,7,5,8,5);
+    inlay("axe/auto_smelt",orange,9,2,10,2,10,3);
+    inlay("axe/barkcraft",violet,11,5,11,6,12,6);
+    inlay("axe/replanting",green,6,10,7,9);
+
+    inlay("hoe/harvest",red,7,2,8,2);
+    inlay("hoe/pollination",yellow,10,3,10,4);
+    inlay("hoe/cultivation",blue,12,4,12,5);
+    inlay("hoe/resowing",green,6,10,7,9);
+
+    inlay("sword/afterimage",blue,4,8,4,9,7,11,8,12);
+    inlay("sword/siphon",green,2,13,3,12);
+    inlay("sword/frostbind",orange,9,6,10,5);
+    inlay("sword/chain_lightning",yellow,6,9,7,8);
+    inlay("sword/execution",red,12,3,13,2);
+  }
+  public static void main(String[] args)throws Exception{
+    inlays();
+    if(args.length==1 && args[0].equals("--inlays"))return;
     sprite("block/ritual_platform",16,RitualSprites::brick);
     sprite("block/ritual_cornerstone",16,(x,y)->cornerstone(x,y,false));
     sprite("block/ritual_cornerstone_lit",16,(x,y)->cornerstone(x,y,true));

@@ -4,6 +4,7 @@ import java.util.*;
 import com.google.gson.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import javax.imageio.ImageIO;
 
 final class ImbuementChecks {
   private static Map<String,List<Sifting.Find>> table;
@@ -25,6 +26,24 @@ final class ImbuementChecks {
         throw new AssertionError(id+" at "+roll);
     }
     if(!Arrays.equals(counts,actual))throw new AssertionError(id);
+  }
+  private static void checkInlay(String path,BitSet occupied){
+    try(var stream=ImbuementChecks.class.getResourceAsStream("/assets/luminancy/textures/item/imbuement/"+path+".png")){
+      if(stream==null)throw new AssertionError(path);
+      var mask=ImageIO.read(stream);
+      if(mask.getWidth()!=16 || mask.getHeight()!=16)throw new AssertionError(path);
+      int solid=0,count=0;
+      for(int i=0;i<256;i++){
+        int rgba=mask.getRGB(i%16,i/16);
+        if((rgba>>>24)==0)continue;
+        if((rgba>>>24)!=255 || (count>0 && rgba!=solid) || occupied.get(i))
+          throw new AssertionError("Shaded or overlapping inlay "+path+" at "+i);
+        solid=rgba;
+        occupied.set(i);
+        count++;
+      }
+      if(count<2 || count>4)throw new AssertionError("Inlay size "+path);
+    }catch(IOException ex){throw new AssertionError(ex);}
   }
   static void run(){
     table=Sifting.parse(read("/data/luminancy/imbuements/sifting.json"));
@@ -56,13 +75,15 @@ final class ImbuementChecks {
         if(!Imbuement.wheelOrder(family,installed).equals(order.stream().filter(installed::contains).toList()))
           throw new AssertionError("wheel order "+family+" "+subset);
       }
+      var occupied=new BitSet(256);
       for(var power:family.choices){
         powers.add(power);
         String path=(family==Imbuement.Family.PICKAXE?"":family.path()+"/")+power.path;
         var model=read("/assets/luminancy/models/item/imbuement/"+path+".json");
         if(!model.getAsJsonObject("textures").get("layer0").getAsString().equals("luminancy:item/imbuement/"+path)
-            || ImbuementChecks.class.getResource("/assets/luminancy/textures/item/imbuement/"+path+".png")==null)
+            || model.has("elements") || !model.get("parent").getAsString().equals("minecraft:item/generated"))
           throw new AssertionError(path);
+        checkInlay(path,occupied);
         for(var cost:power.costs)if(cost.units(0)!=cost.base() || cost.units(1)*2!=3*cost.base()
             || cost.units(2)!=cost.base()*2 || cost.units(4)!=cost.base()*2)throw new AssertionError(power);
       }
