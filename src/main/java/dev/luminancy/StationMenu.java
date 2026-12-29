@@ -85,12 +85,14 @@ public final class StationMenu extends AbstractContainerMenu {
     else{state=tag;station.tanks.read(tag);if(!state.contains("Last"))queue=List.of();}
   }
   public ItemStack wand(){return station.inventory.getItem(0);}
+  public Spell prepared(int slot){return Spell.slot(Spell.accessible(player,wand()),slot);}
   public List<MagicRecipe> options(int mode){
     if(!wand().is(Luminancy.LUMINANCE_WAND.get()))return List.of();
+    var view=Spell.accessible(player,wand());
     var rank=Rank.of(wand());
     int shared=player instanceof ServerPlayer sp?Knowledge.get(sp.server).learned(sp.getUUID()):state.getInt("Learned");
     return MagicRecipe.all(player.level(),mode==2?MagicRecipe.Kind.UPGRADE:MagicRecipe.Kind.LEARN).stream()
-        .filter(r->mode==2?r.rank()==rank:rank.meets(r.rank())&&(r.spell().known(wand())||(shared&r.spell().bit())!=0)==(mode==1)).toList();
+        .filter(r->mode==2?r.rank()==rank:rank.meets(r.rank())&&(r.spell().known(view)||(shared&r.spell().bit())!=0)==(mode==1)).toList();
   }
   @Override public boolean clickMenuButton(Player p,int action){
     if(!(p instanceof ServerPlayer sp)||p!=player||p.containerMenu!=this||p.isSpectator()||!stillValid(p)||kind==ORRERY)return false;
@@ -135,7 +137,7 @@ public final class StationMenu extends AbstractContainerMenu {
     }
     if(slot<0||slot>=Rank.of(wand()).slots)return false;
     if(action==Action.CLEAR_SLOT){
-      if(spell!=-1||Spell.slot(wand(),slot)==null)return false;
+      if(spell!=-1||prepared(slot)==null)return false;
       Spell.prepare(wand(),slot,null);
     }else{
       var r=options(1).stream().filter(x->x.spell().ordinal()==spell).findFirst().orElse(null);

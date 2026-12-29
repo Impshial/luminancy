@@ -8,6 +8,7 @@ import net.minecraft.network.FriendlyByteBuf;
 
 /** Ordered chunks of one opening, with verified amounts only. */
 public record LibrumSnapshot(UUID opening, int offset, boolean last, boolean canTake, List<LibrumCatalog.Discovery> rows) {
+  public static final UUID REFRESH=new UUID(0,0);
   private static final int MAX_ROWS = 128;
   private static final int MAX_CHARS = 32767;
 

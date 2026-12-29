@@ -92,6 +92,11 @@ public final class Lumina {
     sync(player, stack, gain);
   }
 
+  static void setWholeCharge(ItemStack wand,int amount) {
+    if (!wand(wand) || amount<0 || amount>capacity(wand)) throw new IllegalArgumentException("Invalid wand charge");
+    writeCharge(wand,amount*3,0);
+  }
+
   private static void writeCharge(ItemStack stack, int thirds, double fraction) {
     if (thirds < 0 || thirds > maxThirds(stack) || !(fraction >= 0 && fraction < 1)
         || (thirds == maxThirds(stack) && fraction != 0)) throw new IllegalArgumentException("Wand charge");

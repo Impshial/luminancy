@@ -41,6 +41,8 @@ public final class MagicClient {
   public static void receive(String kind,CompoundTag data){
     var mc=Minecraft.getInstance();
     if(kind.equals("notes")){
+      Spell.clientAccess(data.contains("WandAccess")?data.getInt("WandAccess"):-1);
+      data.remove("WandAccess");
       notes=data;
       if(mc.screen instanceof LibrumScreen screen)screen.refreshNotes();
     }else if(kind.equals("discovery")){

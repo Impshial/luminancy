@@ -78,7 +78,7 @@ public final class LuminanceWandItem extends Item {
     }
     if (context.getHand()!=InteractionHand.MAIN_HAND || player==null || player.isShiftKeyDown())
       return InteractionResult.PASS;
-    var spell=Spell.active(player.getMainHandItem());
+    var spell=Spell.active(Spell.accessible(player,player.getMainHandItem()));
     if (spell==null) return InteractionResult.PASS;
     if (player instanceof ServerPlayer server && player.containerMenu==player.inventoryMenu)
       spell.cast(server);
@@ -91,15 +91,16 @@ public final class LuminanceWandItem extends Item {
       var result=modes.interactLivingEntity(stack,player,entity,hand);
       if (result!=InteractionResult.PASS) return result;
     }
-    if(hand==InteractionHand.MAIN_HAND&&!player.isShiftKeyDown()&&Spell.active(stack)!=null)
-      return player instanceof ServerPlayer sp?Spell.active(stack).cast(sp):InteractionResult.SUCCESS;
+    var active=Spell.active(Spell.accessible(player,stack));
+    if(hand==InteractionHand.MAIN_HAND&&!player.isShiftKeyDown()&&active!=null)
+      return player instanceof ServerPlayer sp?active.cast(sp):InteractionResult.SUCCESS;
     return InteractionResult.PASS;
   }
 
   @Override
   public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
     if(hand==InteractionHand.MAIN_HAND&&!player.isShiftKeyDown()){
-      var stack=player.getMainHandItem();var spell=Spell.active(stack);
+      var stack=player.getMainHandItem();var spell=Spell.active(Spell.accessible(player,stack));
       if(spell!=null){
         if(player.containerMenu!=player.inventoryMenu)return InteractionResultHolder.fail(stack);
         return new InteractionResultHolder<>(player instanceof ServerPlayer sp?spell.cast(sp):InteractionResult.SUCCESS,stack);
@@ -114,7 +115,8 @@ public final class LuminanceWandItem extends Item {
   @Override
   public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
     lines.add(Component.literal(Lumina.formatThirds(Lumina.charge(stack)+Lumina.fraction(stack))+" / "+Lumina.capacity(stack)+" Lumina"));
-    if(Spell.active(stack)!=null)lines.add(Spell.active(stack).title());
+    var active=Spell.active(Spell.accessible(null,stack));
+    if(active!=null)lines.add(active.title());
     if (modes != null) modes.appendHoverText(stack, level, lines, flag);
     if (modes == null || modes.isWrench(stack)) lines.add(Component.translatable("tooltip.luminancy.wand.pickup"));
   }

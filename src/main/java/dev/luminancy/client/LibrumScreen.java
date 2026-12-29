@@ -100,6 +100,12 @@ final class LibrumScreen extends Screen {
   }
 
   void refreshNotes(){if(detail)updateDetails();}
+  void replaceCatalog(List<LibrumCatalog.Discovery> rows){
+    catalog.clear();
+    for(var row:rows)catalog.add(Material.resolve(row));
+    selectedKey=null;
+    updateCatalog();
+  }
   void discovered(LibrumCatalog.Discovery row){
     int page=spread;
     catalog.removeIf(m->m.discovery.key().equals(row.key()));
@@ -110,11 +116,25 @@ final class LibrumScreen extends Screen {
     spread = 0;
   }
 
+  static Component appliesTo(Imbuement ability){
+    var tools=Component.empty();
+    boolean first=true;
+    for(var family:Imbuement.Family.values()){
+      if(!family.choices.contains(ability))continue;
+      if(!first)tools.append(", ");
+      tools.append(label("tool."+family.path()));
+      first=false;
+    }
+    return label("applies_to",tools);
+  }
+
   private void updateDetails(){
     var choices=new java.util.ArrayList<Page>();
     if(section==1)for(var ability:Imbuement.LEARNED){
       var lines=new java.util.ArrayList<Component>();
-      lines.add(Rank.required(ability).label());lines.add(ability.description(ItemStack.EMPTY));
+      lines.add(Rank.required(ability).label());
+      lines.add(appliesTo(ability));
+      lines.add(ability.description(ItemStack.EMPTY));
       lines.add(ability.ingredient().getDescription().copy().append(" > ").append(ability.catalyst().getDescription()));
       lines.add(label("costs"));
       for(var cost:ability.costs)lines.add(cost.color().spectrumName().copy().append("  "+cost.units(0)+" / "+cost.units(1)+" / "+cost.units(2)+" SU"));

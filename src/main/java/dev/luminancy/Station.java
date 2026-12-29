@@ -33,6 +33,7 @@ public final class Station extends BlockEntity implements MenuProvider {
   };
   private LazyOptional<IFluidHandler> port=LazyOptional.of(()->fuel);
   private UUID owner;
+  private long researchRevision;
   private String sample="",work="",status="idle";
   private int ticks,duration,cost,paid;
   private int lastMixture;
@@ -71,6 +72,13 @@ public final class Station extends BlockEntity implements MenuProvider {
   @Override public AABB getRenderBoundingBox(){return new AABB(worldPosition).expandTowards(0,1,0).inflate(1,0,1);}
   @Override public Component getDisplayName(){return getBlockState().getBlock().getName();}
   @Override public StationMenu createMenu(int id,Inventory inv,Player player){return new StationMenu(id,inv,this);}
+  String workStatus(ServerPlayer viewer){
+    if(kind==ORRERY && owner!=null && !Knowledge.get(viewer.server).members(owner).contains(viewer.getUUID()))
+      return "Private research";
+    String progress=Component.translatable("luminancy.magic."+status).getString()+" "+ticks+" / "+duration+" ticks";
+    if(kind==ORRERY)return progress+", "+paid+" / "+cost+" mB paid";
+    return progress+(work.isEmpty()?"":" ("+work+")");
+  }
   public boolean hasBook(){return hasBook;}
   public String sample(){return sample;}
   public int amount(){return fuel.getFluidAmount();}
@@ -146,7 +154,10 @@ public final class Station extends BlockEntity implements MenuProvider {
       if(!wand.is(Luminancy.LUMINANCE_WAND.get())||wand.getCount()!=1)return "wand";
       var rank=Rank.of(wand);
       if(r.spell()==null?rank!=r.rank():!rank.meets(r.rank()))return "rank";
-      if(r.spell()!=null&&(r.spell().known(wand)||Knowledge.get(p.getServer()).knows(p.getUUID(),r)))return "known";
+      if(r.spell()!=null){
+        var k=Knowledge.get(p.getServer());
+        if(k.knows(p.getUUID(),r,wand))return "known";
+      }
     }
     return supplies(r,amount(),q.fluid,q.spectra);
   }
@@ -161,6 +172,7 @@ public final class Station extends BlockEntity implements MenuProvider {
     if(busy()||r==null||kind==ORRERY||(kind==ALCHEMY_TABLE)!=(r.kind()==MagicRecipe.Kind.ALCHEMY))return false;
     var q=price(actor,r);status=check(actor,r,q);
     if(!status.equals("running"))return false;
+    researchRevision=Knowledge.get(actor.server).revision(actor.getUUID());
     owner=actor.getUUID();work=r.id().toString();ticks=0;duration=q.time;cost=q.fluid;setChanged();return true;
   }
   void cancel(){work="";owner=null;ticks=duration=cost=0;status="idle";setChanged();}
@@ -170,6 +182,10 @@ public final class Station extends BlockEntity implements MenuProvider {
     if(actor==null||!actor.isAlive()||actor.isSpectator()){status="offline";return;}
     var found=level.getRecipeManager().byKey(new ResourceLocation(work)).orElse(null);
     if(!(found instanceof MagicRecipe r)||(kind==ALCHEMY_TABLE)!=(r.kind()==MagicRecipe.Kind.ALCHEMY)){cancel();return;}
+    // An unloaded crafter must not restore cleared knowledge when its chunk returns.
+    var knowledge=Knowledge.get(actor.server);
+    if(r.kind()!=MagicRecipe.Kind.UPGRADE && (researchRevision!=knowledge.revision(owner)
+        || r.kind()==MagicRecipe.Kind.LEARN && knowledge.knows(owner,r))){cancel();return;}
     var q=price(actor,r);status=check(actor,r,q);
     if(!status.equals("running"))return;
     duration=q.time;cost=q.fluid;setChanged();
@@ -262,6 +278,7 @@ public final class Station extends BlockEntity implements MenuProvider {
     for(int i=0;i<inventory.getContainerSize();i++)n.put("Slot"+i,inventory.getItem(i).save(new CompoundTag()));
     n.put("Tank",fuel.writeToNBT(new CompoundTag()));tanks.write(n);
     if(owner!=null)n.putUUID("Owner",owner);
+    n.putLong("ResearchRevision",researchRevision);
     n.putString("Work",work);n.putInt("Progress",ticks);n.putInt("Duration",duration);
   }
   @Override public void load(CompoundTag n){
@@ -276,6 +293,7 @@ public final class Station extends BlockEntity implements MenuProvider {
     for(int i=0;i<inventory.getContainerSize();i++)inventory.setItem(i,ItemStack.of(n.getCompound("Slot"+i)));
     fuel.readFromNBT(n.getCompound("Tank"));tanks.read(n);
     owner=n.hasUUID("Owner")?n.getUUID("Owner"):null;
+    researchRevision=n.getLong("ResearchRevision");
     work=n.getString("Work");ticks=n.getInt("Progress");duration=n.getInt("Duration");
   }
 }

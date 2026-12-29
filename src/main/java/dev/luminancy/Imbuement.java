@@ -151,6 +151,16 @@ public enum Imbuement {
     if(!(data(stack) instanceof ListTag list) || list.isEmpty())return null;
     return find(list.getString(list.size()-1));
   }
+  void remove(ItemStack stack){
+    if(!installed(stack))return;
+    var tag=stack.getTag();
+    for(String key:List.of(KEY,DISABLED)){
+      if(tag.get(key) instanceof ListTag list){
+        list.removeIf(StringTag.valueOf(id)::equals);
+        if(list.isEmpty())stack.removeTagKey(key);
+      }
+    }
+  }
   void append(ItemStack stack){
     if(!valid(stack) || !applies(stack) || installed(stack))throw new IllegalArgumentException(id);
     var tag=stack.getOrCreateTag();

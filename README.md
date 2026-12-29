@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.8.1 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.8.2 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -87,7 +87,7 @@ Single-color Spectra beams are one texture pixel narrower than the white source 
 
 ## Orrery and Guilds
 
-Use matching 0.8.1 builds on client and server. Back up the world before upgrading. The server stores personal discoveries, analysis jobs, Guilds and notes in the overworld's `data/luminancy_knowledge.dat`. Keep this file with the world. On first login, old Oculus records retain their discoveries. Only an explicit completed analysis unlocks the recorded amounts. Older scans lack timestamps, so their initial backlog uses registry key order. New scans use discovery order.
+Use matching 0.8.2 builds on client and server. Back up the world before upgrading. The server stores personal discoveries, analysis jobs, Guilds and notes in the overworld's `data/luminancy_knowledge.dat`. Keep this file with the world. On first login, old Oculus records retain their discoveries. Only an explicit completed analysis unlocks the recorded amounts. Older scans lack timestamps, so their initial backlog uses registry key order. New scans use discovery order.
 
 Craft the Orrery at the Artisan's Bench using 100 mB Luminall and 25 SU Essentia. Use an empty tank.
 
@@ -253,6 +253,29 @@ Accepting destinations split the available amount, with any extra unit rotating 
 
 Back up the world first. If using Automatons, upgrade both mods together on the server and all clients. Automatons 0.23.6 requires Luminancy 0.8.1 or later for Minecraft 1.20.1. Luminancy still runs on its own. Automatons now owns the existing `luminancy:luminall_bottle` item. With both mods installed, inventories, stored servings and orders retain their IDs. Players cannot drink it. Before upgrading standalone, empty any existing Luminall bottles or keep a backup. Saving without Automatons can discard missing bottle stacks. Existing ordinary tanks keep their local saved fluid and begin settling after load. Coal and charcoal pieces move from the automatons namespace to luminancy. Update external recipe and filter IDs to `luminancy:coal_piece` and `luminancy:charcoal_piece`.
 
+## Operator testing commands
+
+Use `/luminancy` as a player with operator level 2 or higher. A single-player world owner needs cheats enabled. Survival and Creative both work. Item commands use the selected hotbar slot. Tank commands use the block under the crosshair. Tab shows choices from loaded recipes and registries.
+
+| Command after `/luminancy` | Result |
+| --- | --- |
+| `imbue <id>` | Add an enabled Imbuement compatible with the tool. The Librum lists compatible tools on each Imbuement page. |
+| `unimbue <id or all>` | Remove installed Imbuements, including disabled ones. |
+| `rank <rank>` | Set a Wand, Vestment or Altar rank. Lowering a Wand's rank caps its charge and restricts prepared spells. |
+| `charge <amount, full or empty>` | Set whole Lumina on the Wand. |
+| `learn <spell or all>` | Learn eligible spells without preparing them. Guild members share the results. |
+| `prepare <spell> <slot>` | Assign a learned spell to a slot starting at 1. |
+| `cooldown clear` | Clear the player's active spell timers. |
+| `spectra <type> <amount>` | Set total SU in a connected Spectra Tank group. |
+| `fluid <type> <amount>` | Set total mB in a connected ordinary Tank group. Empty the group before changing type. |
+| `analyze <id or all>` | Complete analysis in the Librum for the player and their Guild. |
+| `inspect` | Read the targeted machine's state or the selected item's details. |
+| `reset knowledge` | Clear personal research and pending work. Guild members retain shared discoveries and spells. |
+
+For example, use `/luminancy fluid lava 30500` on four connected ordinary Tanks. Use `/luminancy inspect` to compare the targeted Tank with the group and each member. Use `/luminancy fluid lava 0` to empty the group.
+
+The dedicated-server integration checks in `src/test/java/dev/luminancy/CommandChecks.java` change player inventories, knowledge and blocks. Run them only in a disposable Forge world. On the server thread, call `new CommandChecks(operator, other, pos).runAll()` with two fresh players, one operator and one non-operator in Creative, and a clear test area. Place the operator at the center of the block three blocks south of `pos`, facing north. Provide a solid floor one block below `pos` extending at least four blocks in each direction. The checks leave a four-Tank group with 31,500 mB of lava and an isolated Spectra Tank with 1,742 SU three blocks west for reload checks.
+
 ## Build and run
 
 Install a JDK 17 and run these commands from the repository root. The first build downloads Forge and the official Minecraft mappings.
@@ -264,7 +287,7 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 
 The production JAR is `build/libs/luminancy-0.6.0.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.8.1`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.8.1`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.8.2`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.8.2`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

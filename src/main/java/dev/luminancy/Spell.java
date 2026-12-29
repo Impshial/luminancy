@@ -58,6 +58,36 @@ public enum Spell {
   public Component title(){return Component.translatable("spell.luminancy."+name().toLowerCase(Locale.ROOT));}
   public Component description(){return Component.translatable("spell.luminancy."+name().toLowerCase(Locale.ROOT)+".description");}
   public int bit(){return 1<<ordinal();}
+  static final String COOLDOWNS="luminancy:cooldowns";
+  // Wands can carry spell assignments across players. A research reset invalidates
+  // the holder's access, not the physical wand. Filter a view, never its saved NBT.
+  private static int clientAccess=-1;
+  public static void clientAccess(int mask){clientAccess=mask;}
+  public static ItemStack accessible(net.minecraft.world.entity.player.Player player,ItemStack stack){
+    if(!stack.is(Luminancy.LUMINANCE_WAND.get()) || !stack.hasTag())return stack;
+    int mask=player instanceof ServerPlayer p ? Knowledge.get(p.server).wandAccess(p.getUUID()) : clientAccess;
+    int known=data(stack).getInt("Known");
+    if((known & mask)==known)return stack;
+    var view=stack.copy();
+    view.getOrCreateTagElement(KEY).putInt("Known",known & mask);
+    return view;
+  }
+
+  // Keep assignments beyond the visible slots. Clear a locked spell that would
+  // otherwise appear in a visible slot and never leave an invalid active bit.
+  static int reconcileRank(ItemStack wand,Level level){
+    var tag=data(wand);
+    int removed=0;
+    for(int i=0;i<Rank.of(wand).slots;i++){
+      var spell=slot(wand,i);
+      if(spell==null)continue;
+      var recipe=spell.recipe(level);
+      if(recipe==null || !Rank.of(wand).meets(recipe.rank())){tag.remove("Slot"+i);removed++;}
+    }
+    if(active(wand)==null)tag.remove("Active");
+    return removed;
+  }
+
   private static final String KEY="luminancy:spells";
   private static CompoundTag data(ItemStack s){var n=s.getTagElement(KEY);return n==null?new CompoundTag():n;}
   public boolean known(ItemStack wand){return (data(wand).getInt("Known")&bit())!=0;}
@@ -73,7 +103,7 @@ public enum Spell {
     var tag=wand.getOrCreateTagElement(KEY);
     if(choice!=null){
       tag.putInt("Known",tag.getInt("Known")|choice.bit());
-      for(int i=0;i<Rank.of(wand).slots;i++)if(slot(wand,i)==choice)tag.remove("Slot"+i);
+      for(int i=0;i<Rank.MASTER.slots;i++)if(tag.getInt("Slot"+i)==choice.ordinal()+1)tag.remove("Slot"+i);
     }
     if(choice==null)tag.remove("Slot"+slot);else tag.putInt("Slot"+slot,choice.ordinal()+1);
     if(active(wand)==null)tag.remove("Active");
@@ -98,10 +128,10 @@ public enum Spell {
   }
   InteractionResult cast(ServerPlayer p){
     var l=p.serverLevel();var wand=Lumina.selected(p);var recipe=recipe(l);
-    if(wand.isEmpty()||active(wand)!=this||recipe==null||!Rank.of(wand).meets(recipe.rank()))return InteractionResult.FAIL;
+    if(wand.isEmpty()||active(accessible(p,wand))!=this||recipe==null||!Rank.of(wand).meets(recipe.rank()))return InteractionResult.FAIL;
     if(this==FLOAT&&SpellEffects.holding(p))return SpellEffects.placeHeld(p)?InteractionResult.SUCCESS:InteractionResult.FAIL;
     long now=l.getGameTime();
-    var cooldowns=Knowledge.section(p.getPersistentData(),"luminancy:cooldowns");
+    var cooldowns=Knowledge.section(p.getPersistentData(),COOLDOWNS);
     if(cooldowns.getLong(name())>now){
       p.displayClientMessage(Component.translatable("luminancy.magic.cooldown",MagicRecipe.seconds((int)(cooldowns.getLong(name())-now))),true);
       return InteractionResult.FAIL;

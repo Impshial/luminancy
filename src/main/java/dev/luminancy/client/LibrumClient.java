@@ -32,7 +32,8 @@ public final class LibrumClient {
 
   public static void receive(LibrumSnapshot packet) {
     var mc = Minecraft.getInstance();
-    if (mc.player == null || mc.level == null || mc.screen != null) return;
+    boolean refresh=packet.opening().equals(LibrumSnapshot.REFRESH);
+    if (mc.player == null || mc.level == null || (refresh ? !(mc.screen instanceof LibrumScreen) : mc.screen!=null)) return;
     if (packet.offset() == 0) {
       pending.clear();
       opening = packet.opening();
@@ -40,6 +41,11 @@ public final class LibrumClient {
     if (!packet.opening().equals(opening) || packet.offset() != pending.size()) return;
     pending.addAll(packet.rows());
     if (packet.last()) {
+      if(refresh){
+        ((LibrumScreen)mc.screen).replaceCatalog(pending);
+        clear();
+        return;
+      }
       var screen = new LibrumScreen(List.copyOf(pending), packet.canTake() ? packet.opening() : null);
       clear();
       mc.setScreen(screen);
@@ -52,7 +58,7 @@ public final class LibrumClient {
   }
 
   @SubscribeEvent public static void screen(ScreenEvent.Opening event) { clear(); }
-  @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { clear(); MagicClient.notes=new net.minecraft.nbt.CompoundTag(); }
+  @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { clear(); dev.luminancy.Spell.clientAccess(-1); MagicClient.notes=new net.minecraft.nbt.CompoundTag(); }
   @SubscribeEvent public static void unload(LevelEvent.Unload event) {
     if (event.getLevel().isClientSide()) clear();
   }

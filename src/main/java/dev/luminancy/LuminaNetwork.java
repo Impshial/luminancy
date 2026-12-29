@@ -87,6 +87,11 @@ public final class LuminaNetwork {
     LibrumSnapshot.send(id, canTake, Librum.catalog(player), packet -> CHANNEL.send(target, packet));
   }
 
+  static void refreshCatalog(ServerPlayer player){
+    var target=PacketDistributor.PLAYER.with(()->player);
+    LibrumSnapshot.send(LibrumSnapshot.REFRESH,false,Librum.catalog(player),packet->CHANNEL.send(target,packet));
+  }
+
   private record GuildRequest(String action,String value){}
   private record MagicUpdate(String kind,net.minecraft.nbt.CompoundTag data){}
   public static void guild(String action,String value){CHANNEL.sendToServer(new GuildRequest(action,value));}

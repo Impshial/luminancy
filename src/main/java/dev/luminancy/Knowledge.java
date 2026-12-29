@@ -75,14 +75,12 @@ public final class Knowledge extends SavedData {
   private void changed(UUID id,String key){
     pending.remove(id);setDirty();
     var p=server.getPlayerList().getPlayer(id);
-    if(p!=null){
+    if(p!=null && !loading){
       OculusScan.changed(p);
-      if(!loading){
-        var entry=LibrumCatalog.row(records(id),key);
-        var tag=new CompoundTag();tag.putString("Key",key);tag.putInt("Mask",entry.mask());
-        entry.verified().forEach((color,n)->tag.putInt(color.id(),n));
-        LuminaNetwork.update(p,"discovery",tag);
-      }
+      var entry=LibrumCatalog.row(records(id),key);
+      var tag=new CompoundTag();tag.putString("Key",key);tag.putInt("Mask",entry.mask());
+      entry.verified().forEach((color,n)->tag.putInt(color.id(),n));
+      LuminaNetwork.update(p,"discovery",tag);
     }
   }
   private void add(UUID id,String key,CompoundTag entry){
@@ -116,7 +114,7 @@ public final class Knowledge extends SavedData {
   }
   // One tick per material per guild, independent of loaded machine count. No leases on unloaded chunks.
   CompoundTag job(UUID id,String key){
-    if(records(id).getCompound(key).getBoolean("Analyzed"))return null;
+    if(!records(id).contains(key) || records(id).getCompound(key).getBoolean("Analyzed"))return null;
     String g=group(id);
     String claim=(g.isEmpty()?id.toString():g)+"/"+key;
     long tick=server.overworld().getGameTime();
@@ -150,7 +148,10 @@ public final class Knowledge extends SavedData {
   }
   private CompoundTag notes(UUID id){return section(person(id),"Notes");}
   boolean knows(UUID id,MagicRecipe recipe){
-    return notes(id).getCompound("LEARN").contains(recipe.id().toString());
+    return data.getCompound("Players").getCompound(id.toString()).getCompound("Notes").getCompound("LEARN").contains(recipe.id().toString());
+  }
+  boolean knows(UUID id,MagicRecipe recipe,net.minecraft.world.item.ItemStack wand){
+    return knows(id,recipe) || revision(id)==0 && recipe.spell().known(wand);
   }
   int learned(UUID id){
     int mask=0;
@@ -189,12 +190,87 @@ public final class Knowledge extends SavedData {
     var player=server.getPlayerList().getPlayer(id);if(player!=null)notes(player);
   }
   void learn(UUID id,String kind,String key,CompoundTag recipe){
+    learn(id,kind,Map.of(key,recipe));
+  }
+  void learn(UUID id,String kind,Map<String,CompoundTag> entries){
     for(var member:members(id)){
-      section(notes(member),kind).put(key,recipe.copy());
+      var rows=section(notes(member),kind);
+      entries.forEach((key,recipe)->rows.put(key,recipe.copy()));
       notesChanged(member);
     }
   }
-  void notes(ServerPlayer p){LuminaNetwork.update(p,"notes",notes(p.getUUID()));}
+  // Guild knowledge is a permanent union copied to every member (including offline
+  // members). While in a Guild, all such records remain available, even to its last member.
+  long revision(UUID id){return data.getCompound("Players").getCompound(id.toString()).getLong("ResearchRevision");}
+  int wandAccess(UUID id){return revision(id)==0?-1:learned(id);}
+  void notes(ServerPlayer p){
+    var packet=notes(p.getUUID()).copy();
+    packet.putInt("WandAccess",wandAccess(p.getUUID()));
+    LuminaNetwork.update(p,"notes",packet);
+  }
+
+  record Reset(int scans,int spells,int alchemy,int jobs,String guild){}
+  Reset reset(ServerPlayer player){
+    var id=player.getUUID();
+    var who=person(id);
+    var shared=!group(id).isEmpty();
+    var result=new Reset(records(id).size(),notes(id).getCompound("LEARN").size(),
+        notes(id).getCompound("ALCHEMY").size(),who.getCompound("Work").size(),shared?groups().getString(group(id)):"");
+    who.putLong("ResearchRevision",revision(id)+1);
+    who.putBoolean("Imported",true);
+    Librum.clearLegacy(player);
+    if(!shared){
+      who.remove("Scans");
+      who.remove("Notes");
+    }
+    who.remove("Last");
+    who.remove("Work");
+    pending.remove(id);
+    claimed.keySet().removeIf(key->key.startsWith(id+"/"));
+    setDirty();
+    refresh(player);
+    return result;
+  }
+
+  // Batch completed discoveries through the same record, sharing and payment cleanup
+  // paths as the Orrery. Send one chunked catalog refresh per online member.
+  int analyze(ServerPlayer p,Map<net.minecraft.resources.ResourceLocation,String> entries){
+    var id=p.getUUID();
+    var members=members(id);
+    var scans=records(p);
+    int count=0;
+    loading=true;
+    try{
+      for(var row:entries.entrySet()){
+        var key=row.getValue();
+        if(scans.getCompound(key).getBoolean("Analyzed"))continue;
+        var profile=SpectraProfiles.profile(row.getKey(),key);
+        if(profile.isEmpty())continue;
+        var temp=new CompoundTag();
+        Librum.discover(temp,key,profile);
+        var entry=temp.getCompound(key);
+        entry.putBoolean("Analyzed",true);
+        entry.putLong("Order",++serial);
+        for(var member:members){
+          add(member,key,entry);
+          person(member).putString("Last",key);
+        }
+        count++;
+      }
+    }finally{loading=false;}
+    if(count>0)for(var member:members){
+      var viewer=server.getPlayerList().getPlayer(member);
+      if(viewer!=null)refresh(viewer);
+    }
+    return count;
+  }
+
+  private void refresh(ServerPlayer p){
+    notes(p);
+    OculusScan.changed(p);
+    LuminaNetwork.refreshCatalog(p);
+    if(p.containerMenu instanceof StationMenu menu)menu.broadcastChanges();
+  }
   private void notifyInvite(ServerPlayer p){
     p.sendSystemMessage(Component.translatable("luminancy.guild.invited",groups().getString(person(p.getUUID()).getString("Invitation")),
         Component.keybind("key.luminancy.guild")));

@@ -16,7 +16,7 @@ public final class WheelSession {
     boolean current(ServerPlayer p){
       return p.isAlive() && !p.isSpectator() && p.containerMenu==p.inventoryMenu
           && p.getInventory().selected==slot && held==p.getMainHandItem()
-          && held.getCount()==1 && (installed!=0||WheelEntry.wand(held)) && WheelEntry.installed(held)==installed;
+          && held.getCount()==1 && (installed!=0||WheelEntry.wand(held)) && WheelEntry.installed(Spell.accessible(p,held))==installed;
     }
   }
   private static final Map<ServerPlayer,Target> active=new WeakHashMap<>();
@@ -34,7 +34,8 @@ public final class WheelSession {
     var target=active.get(p);
     if(target==null || target.session!=id)return;
     if(disabled==-1){active.remove(p);return;}
-    if(!target.current(p) || !WheelEntry.change(target.held,disabled)){
+    if(!target.current(p) || (disabled & ~target.installed)!=0 || !WheelEntry.change(target.held,
+        disabled | (WheelEntry.installed(target.held) & ~target.installed))){
       active.remove(p);
       LuminaNetwork.dismissWheel(p,id);
       return;

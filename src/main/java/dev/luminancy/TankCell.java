@@ -141,6 +141,48 @@ public abstract class TankCell extends BlockEntity {
   public long limit() { return current().limit; }
   boolean accepts(Object type) { Object stored=sharedType();return type!=null && (stored==null||same(stored,type)); }
 
+  /** Snapshot exactly the same loaded component used for capacity and transfers. */
+  List<TankCell> members(){
+    current();
+    var result=new ArrayList<TankCell>();
+    var seen=new HashSet<TankCell>();
+    result.add(this);
+    seen.add(this);
+    for(int i=0;i<result.size();i++){
+      for(Direction side:SIDES){
+        var other=result.get(i).linked(side);
+        if(other!=null && seen.add(other))result.add(other);
+      }
+    }
+    result.sort(Comparator.comparing(TankCell::getBlockPos));
+    return result;
+  }
+
+  // The caller checks access to every member. Validate the entire snapshot before
+  // committing, then use the normal change, balance and sync paths.
+  boolean setTotal(List<TankCell> cells,Object type,long units){
+    if(!ordinary() || grid==null || units<0 || !accepts(type) || units>limit()
+        || !cells.equals(members()))return false;
+    long left=units;
+    int[] amounts=new int[cells.size()];
+    for(int i=0;i<cells.size();i++){
+      var c=cells.get(i);
+      if(c.isRemoved() || c.group!=group || !c.ordinary())return false;
+      amounts[i]=(int)Math.min(left,c.capacity());
+      left-=amounts[i];
+    }
+    if(left!=0)return false;
+    if(units!=group.total){
+      for(int i=0;i<cells.size();i++){
+        var c=cells.get(i);
+        c.change(type,amounts[i]);
+        c.nextSync=0;
+      }
+      grid.rebuild();
+    }
+    return true;
+  }
+
   int insert(Object type,int offered,boolean commit) {
     if(this instanceof SpectraTank && (!(type instanceof Optics.Color c)||c==Optics.Color.WHITE))return 0;
     if(offered<=0 || isRemoved() || !accepts(type)) return 0;

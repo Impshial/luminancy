@@ -69,7 +69,7 @@ public final class SpellEffects {
       age++;
       switch(spell){
         case FLOAT -> {
-          if(Spell.active(p.getMainHandItem())!=spell||display.isRemoved())return false;
+          if(Spell.active(Spell.accessible(p,p.getMainHandItem()))!=spell||display.isRemoved())return false;
           var target=p.pick(4,1,false).getLocation().subtract(p.getLookAngle().scale(.45));
           display.setPos(target.x-.32,target.y-.32,target.z-.32);
           return true;

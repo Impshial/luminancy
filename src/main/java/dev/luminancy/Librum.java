@@ -29,6 +29,7 @@ final class Librum {
     return persistent.getCompound(KEY);
   }
 
+  static void clearLegacy(Player p){persisted(p,false).remove(KEY);}
   static CompoundTag legacy(Player p){return entries(p,false);}
   static CompoundTag records(Player p){
     return p instanceof net.minecraft.server.level.ServerPlayer sp ? Knowledge.get(sp.server).records(sp) : legacy(p);

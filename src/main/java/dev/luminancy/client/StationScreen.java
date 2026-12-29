@@ -155,7 +155,7 @@ final class StationScreen extends AbstractContainerScreen<StationMenu> {
     if(mode==1&&!menu.wand().isEmpty()&&!busy()){
       for(int i=0;i<Rank.of(menu.wand()).slots;i++){
         int x=35+i*18;
-        inset(g,x,111,17,16);var s=Spell.slot(menu.wand(),i);
+        inset(g,x,111,17,16);var s=menu.prepared(i);
         if(i==selectedSlot)g.fill(x+1,112,x+15,126,0xff965526);
         line(g,""+(i+1),x+5,115,10,s==null?0xaaa099:rgb(s.color));
         if(mx>=x&&mx<x+17&&my>=111&&my<127)tooltip=s==null?text("empty"):s.title();
@@ -175,7 +175,7 @@ final class StationScreen extends AbstractContainerScreen<StationMenu> {
     if(choices.isEmpty())fit(g,text(menu.wand().isEmpty()?"wand":mode==2?"max":"none"),184,32,120,GOLD);
     if(selected==null)return;
     if(mode==1){
-      var current=Spell.slot(menu.wand(),selectedSlot);
+      var current=menu.prepared(selectedSlot);
       fit(g,current==null?text("empty"):current.title(),186,84,115,GOLD);
       g.drawString(font,selected.spell().title(),186,101,TEXT);
       costs(g,112);return;
@@ -274,7 +274,7 @@ final class StationScreen extends AbstractContainerScreen<StationMenu> {
     if(action!=null){
       if(clear!=null){
         clear.visible=mode==1&&!busy();
-        clear.active=clear.visible&&!menu.wand().isEmpty()&&Spell.slot(menu.wand(),selectedSlot)!=null;
+        clear.active=clear.visible&&!menu.wand().isEmpty()&&menu.prepared(selectedSlot)!=null;
         action.setX(leftPos+(clear.visible?179:209));
       }
       action.setMessage(text(busy()?"cancel":menu.kind==ALCHEMY_TABLE?"transmute":mode==0?"learn":mode==2?"upgrade":"prepare"));

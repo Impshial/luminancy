@@ -33,6 +33,28 @@ public final class SpectraProfiles extends SimpleJsonResourceReloadListener {
     });
     items=Map.copyOf(item);blocks=Map.copyOf(block);
   }
+  // Match OculusScan: a block with an item has one canonical item entry.
+  // Only blocks with no corresponding item have their own block entry.
+  static Map<ResourceLocation,String> analyzable(){
+    var entries=new TreeMap<ResourceLocation,String>();
+    for(var id:items.keySet())if(ForgeRegistries.ITEMS.containsKey(id) && ForgeRegistries.ITEMS.getValue(id)!=Items.AIR)
+      entries.put(id,"item/"+id);
+    for(var id:blocks.keySet()){
+      if(!ForgeRegistries.BLOCKS.containsKey(id))continue;
+      var block=ForgeRegistries.BLOCKS.getValue(id);
+      var item=block.asItem();
+      if(item==Items.AIR)entries.putIfAbsent(id,"block/"+id);
+      else if(!lookup(new ItemStack(item)).isEmpty()){
+        var key=ForgeRegistries.ITEMS.getKey(item);
+        entries.put(key,"item/"+key);
+      }
+    }
+    return entries;
+  }
+  static Map<Optics.Color,Integer> profile(ResourceLocation id,String key){
+    return key.startsWith("item/")?lookup(new ItemStack(ForgeRegistries.ITEMS.getValue(id)))
+        :lookup(ForgeRegistries.BLOCKS.getValue(id));
+  }
   static Map<Optics.Color,Integer> lookup(net.minecraft.world.level.block.Block block){
     var item=block.asItem();
     if(item!=Items.AIR){
