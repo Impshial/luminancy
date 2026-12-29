@@ -36,14 +36,25 @@ class IndustrySprites {
     rect(7,y-1,2,4,0xff271631);rect(6,y,4,2,0xff361844);
     rect(7,y-1,1,3,0xff9e29ed);rect(6,y,3,1,0xff9e29ed);rect(7,y,1,1,0xffe2aaff);
   }
-  public static void main(String[] args)throws Exception{
-    // One texel per model pixel. The center is a cutout for the animated fill.
-    for(int y=0;y<16;y++)for(int x=0;x<16;x++){
-      if(x==0||x==15||y==0||y==15)
-        image.setRGB(x,y, (x==0||x==15)&&(y==0||y==15)?0xfff8ce75:0xffdda440);
+  static void tankFrames()throws Exception{
+    var dir=new File("src/main/resources/assets/luminancy/textures/block");
+    var metal=ImageIO.read(new File(dir,"dark_frame.png"));
+    for(int scale:new int[]{1,2}){
+      // Keep the regular tank's metal grain at 16px. Only the gold rim is finer.
+      int size=16*scale;
+      var frame=new BufferedImage(size,size,BufferedImage.TYPE_INT_ARGB);
+      for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+        if(x!=0 && x!=size-1 && y!=0 && y!=size-1)continue;
+        int shade=metal.getRGB(x/scale,y/scale)&255;
+        int color=scale==1 ? (shade*10/65)*0x010101
+            : (shade*240/65<<16) | (shade*178/65<<8) | (shade*70/65);
+        frame.setRGB(x,y,0xff000000|color);
+      }
+      ImageIO.write(frame,"png",new File(dir,scale==1?"tank_frame.png":"spectra_tank_frame.png"));
     }
-    save("block/spectra_tank_frame");
-    if(args.length==1 && args[0].equals("--tank-frame"))return;
+  }
+  public static void main(String[] args)throws Exception{
+    if(args.length==1 && args[0].equals("--tank-frame")){tankFrames();return;}
     casing();save("block/athanor_back");
     casing();rect(4,4,8,8,0xff332f39);rect(5,5,6,6,0xff413e4b);sigil(7);save("block/athanor_side");
     casing();rect(4,4,8,8,0xff59515d);rect(5,5,6,6,0xff2a2633);rect(6,6,4,4,0xff100e16);
@@ -73,6 +84,7 @@ class IndustrySprites {
       image.setRGB(x,y,0xff000000|c*0x010101);
     }
     save("block/dark_frame");
+    tankFrames();
     rect(0,0,16,16,0x26b2dbe9);rect(2,2,1,2,0x84efffff);rect(3,1,1,1,0x6befffff);
     rect(13,12,1,2,0x52efffff);save("block/clear_panel");
   }

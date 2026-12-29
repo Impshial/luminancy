@@ -6,13 +6,18 @@ import net.minecraft.core.Direction;
 import static dev.luminancy.client.ConduitMesh.*;
 
 /** The same cutout cube as the creative tank, with shared edges omitted for merged tanks. */
-final class TankFrame {
-  private static final List<List<Quad>> SHAPES=java.util.stream.IntStream.range(0,64)
-      .mapToObj(TankFrame::build).toList();
+enum TankFrame {
+  BLACK(16), GOLD(32);
 
-  static List<Quad> faces(int connected){return SHAPES.get(connected);}
+  private final List<List<Quad>> shapes;
+  TankFrame(int textureSize){
+    float rim=16f/textureSize;
+    shapes=java.util.stream.IntStream.range(0,64).mapToObj(links->build(links,rim)).toList();
+  }
 
-  private static List<Quad> build(int links){
+  List<Quad> faces(int connected){return shapes.get(connected);}
+
+  private static List<Quad> build(int links,float rim){
     var quads=new ArrayList<Quad>();
     for(var face:Direction.values()){
       if(has(links,face))continue;
@@ -24,14 +29,14 @@ final class TankFrame {
         continue;
       }
       // Horizontal strips own the corners. Vertical strips only span the gap.
-      if(low)panel(quads,face,0,0,16,1);
-      if(high)panel(quads,face,0,15,16,16);
-      if(left)panel(quads,face,0,low?1:0,1,high?15:16);
-      if(right)panel(quads,face,15,low?1:0,16,high?15:16);
+      if(low)panel(quads,face,0,0,16,rim);
+      if(high)panel(quads,face,0,16-rim,16,16);
+      if(left)panel(quads,face,0,low?rim:0,rim,high?16-rim:16);
+      if(right)panel(quads,face,16-rim,low?rim:0,16,high?16-rim:16);
     }
     return List.copyOf(quads);
   }
-  private static void panel(List<Quad> quads,Direction face,int x,int y,int x1,int y1){
+  private static void panel(List<Quad> quads,Direction face,float x,float y,float x1,float y1){
     int depth=face.getAxisDirection()==Direction.AxisDirection.POSITIVE?16:0;
     rect(quads,face,depth,x,y,x1,y1,x/16f,y/16f,x1/16f,y1/16f,false,false);
   }

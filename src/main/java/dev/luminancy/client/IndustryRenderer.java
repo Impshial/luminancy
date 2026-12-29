@@ -23,7 +23,8 @@ final class IndustryRenderer {
   private static final ResourceLocation GLASS=Luminancy.id("block/clear_panel");
   private static final RenderType CONDUIT=RenderType.entityCutoutNoCull(Luminancy.id("textures/block/spectra_conduit.png"));
   private static final RenderType SPECTRA=RenderType.entityTranslucent(SpectraReservoirRenderer.TEXTURE);
-  private static final RenderType FRAME=RenderType.entityCutout(Luminancy.id("textures/block/spectra_tank_frame.png"));
+  private static final RenderType BLACK_FRAME=RenderType.entityCutout(Luminancy.id("textures/block/tank_frame.png"));
+  private static final RenderType GOLD_FRAME=RenderType.entityCutout(Luminancy.id("textures/block/spectra_tank_frame.png"));
   private static final RenderType SOLID=RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS);
   private static final RenderType CLEAR=RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS);
 
@@ -155,10 +156,10 @@ final class IndustryRenderer {
   private void frame(TankCell c,boolean gold){
     int links=0;
     if(c!=null)for(var side:Direction.values())if(neighbor(c,side)!=null)links|=1<<side.ordinal();
-    out=buffers.getBuffer(FRAME);
+    out=buffers.getBuffer(gold?GOLD_FRAME:BLACK_FRAME);
     u0=v0=0;u1=v1=1;
-    rgb=gold?0xffffff:0x0b0e24;alpha=255;light=worldLight;
-    for(var face:TankFrame.faces(links))draw(face);
+    rgb=0xffffff;alpha=255;light=worldLight;
+    for(var face:(gold?TankFrame.GOLD:TankFrame.BLACK).faces(links))draw(face);
   }
   private static Direction direction(int axis,int side){
     return Direction.fromAxisAndDirection(Direction.Axis.values()[axis],side==0?Direction.AxisDirection.NEGATIVE:Direction.AxisDirection.POSITIVE);

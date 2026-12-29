@@ -111,24 +111,45 @@ public final class ConduitChecks {
   }
 
   private static void tankFrames() {
-    try (var in = ConduitChecks.class.getResourceAsStream("/assets/luminancy/textures/block/spectra_tank_frame.png")) {
-      var tile = ImageIO.read(in);
-      check(tile.getWidth()==16 && tile.getHeight()==16,"tank texture size");
-      for (int y=0;y<16;y++) for (int x=0;x<16;x++)
-        check((tile.getRGB(x,y)>>>24)==(x==0||x==15||y==0||y==15?255:0),"single pixel tank rim");
+    tankFrame(TankFrame.BLACK,"tank_frame",16);
+    tankFrame(TankFrame.GOLD,"spectra_tank_frame",32);
+  }
+
+  private static void tankFrame(TankFrame frame,String texture,int size) {
+    BufferedImage tile;
+    try (var in = ConduitChecks.class.getResourceAsStream("/assets/luminancy/textures/block/"+texture+".png")) {
+      tile = ImageIO.read(in);
+      check(tile.getWidth()==size && tile.getHeight()==size,"tank texture size");
+      for (int y=0;y<size;y++) for (int x=0;x<size;x++)
+        check((tile.getRGB(x,y)>>>24)==(x==0||x==size-1||y==0||y==size-1?255:0),"single texel tank rim");
     } catch (IOException e) { throw new AssertionError(e); }
-    check(TankFrame.faces(0).size()==6 && TankFrame.faces(63).isEmpty(),"single and internal tank cubes");
+    check(frame.faces(0).size()==6 && frame.faces(63).isEmpty(),"single and internal tank cubes");
     for (int links=0;links<64;links++) {
-      boolean[] occupied=new boolean[3*17*16*16];
-      for (var q:TankFrame.faces(links)) {
-        raster(q,occupied,null,null);
+      boolean[][] occupied=new boolean[6][size*size];
+      for (var q:frame.faces(links)) {
         var n=q.normal();
         var d=Direction.getNearest(n.x,n.y,n.z);
         check(!ConduitMesh.has(links,d),"frame on internal wall");
+        var a=q.a().point();
+        check(q.b().point().subtract(a).cross(q.d().point().subtract(a)).dot(n)>0,"frame winding");
         int axis=d.getAxis().ordinal();
         for (var v:java.util.List.of(q.a(),q.b(),q.c(),q.d())) {
           check(v.u()*16==v.point().get(Direction.Axis.values()[(axis+1)%3])
               && v.v()*16==v.point().get(Direction.Axis.values()[(axis+2)%3]),"stretched tank frame");
+        }
+        for(int y=(int)(q.a().v()*size);y<q.c().v()*size;y++)
+          for(int x=(int)(q.a().u()*size);x<q.c().u()*size;x++){
+            check(!occupied[d.ordinal()][y*size+x],"overlapping tank panels");
+            occupied[d.ordinal()][y*size+x]=true;
+          }
+      }
+      for(var d:Direction.values()){
+        int u=(d.getAxis().ordinal()+1)%3,v=(u+1)%3;
+        for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+          boolean edge=(x==0||x==size-1)&&!ConduitMesh.has(links,ConduitMesh.side(u,x>0))
+              || (y==0||y==size-1)&&!ConduitMesh.has(links,ConduitMesh.side(v,y>0));
+          boolean visible=occupied[d.ordinal()][y*size+x] && (tile.getRGB(x,y)>>>24)!=0;
+          check(visible==(edge && !ConduitMesh.has(links,d)),"missing or extra tank edge");
         }
       }
     }
