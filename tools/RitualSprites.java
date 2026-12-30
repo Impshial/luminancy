@@ -42,29 +42,47 @@ class RitualSprites {
       return shade(0x40364f,noise(x,y,8));
     return 0x21192f;
   }
-  // Each face spans the full texture width. Rows 0-3 stay with the lifting cap.
-  static final int[] PYLON_COLORS={0x07070b,0x0c0b12,0x12111b,0x1a1825,0x242130,
-      0x20132f,0x341c52,0x522984};
-  static final String[] PYLON={
-    "2222333433222222",
-    "1111222311111111",
-    "0011221111100000",
-    "0000000000000000",
-    "0000000000000000",
-    "1111111222232111",
-    "1111122223421111",
-    "1100125534211100",
-    "1000256732111000",
-    "0002355321100001",
-    "0023162111000112",
-    "0232151100011222",
-    "1221100000156321",
-    "1110000012562110",
-    "0000011121511000",
-    "0000000000000000"};
-  static int gold(int x,int y){
-    int e=edge(x,y,16);
-    return shade(switch(e){case 0->0xba6821;case 1->0xffde81;case 2->0x9e5014;case 3->0xe19728;default->0xe9ac38;},noise(x,y,9)-8);
+  // Pylon side atlas, in half-pixel rows. The status light is rendered separately.
+  static int pillar(int x,int y){
+    int grain=noise(x/2,y/2,6)+noise(x,y,4)-4;
+    int u=Math.min(x,31-x);
+    int base;
+    if(y<5){ // carved outer steps
+      base=y==0?0x503758:y==4?0x140e1f:u==0?0x45304d:0x251a30;
+    }else if(y<9){ // alternating blocks under the shoulder
+      base=(x/4%2==0 ^ x>=16)?0x452954:0x271932;
+      if(y==5)base+=0x170e19;
+      if(y==8)base-=0x0c0910;
+    }else if(y<21){ // three upright ribs per side and the shadowed channels
+      base=switch(x){
+        case 0 -> 0x70417b;
+        case 1 -> 0x522c64;
+        case 2 -> 0x3d234c;
+        case 3 -> 0x2f1d41;
+        default -> y==9||y==20?0x100b18:0x1e112e;
+      };
+    }else if(y<26){ // lifting plate
+      base=y==21?0x493352:y==25?0x130e19:u==0?0x392644:0x211729;
+    }else{
+      base=y==26?0x392747:0x191020;
+    }
+    return shade(base,grain);
+  }
+  static void pylon() throws Exception{
+    sprite("block/pylon_side",32,RitualSprites::pillar);
+    sprite("block/pylon_plate",16,(x,y)->shade(x%7==1?0xf0c36c:x%5==2?0xc88939:0xddaa51,noise(x,y,9)-4));
+    sprite("block/pylon_inner",32,(x,y)->{
+      int depth=edge(x,y,32);
+      int base=switch(depth){
+        case 0 -> 0x543b5c;
+        case 1 -> 0x392646;
+        case 2 -> 0x18101e;
+        case 5 -> 0x98569e;
+        case 6 -> 0x49284f;
+        default -> 0x2b2034;
+      };
+      return shade(base,noise(x/2,y/2,7)+noise(x,y,4)-4);
+    });
   }
   static int wood(int x,int y){
     return shade(0x48261a,noise(x/2,y,12)+noise(x,y,5)+(y%5==0?-12:0));
@@ -131,6 +149,7 @@ class RitualSprites {
     inlay("sword/execution",red,12,3,13,2);
   }
   public static void main(String[] args)throws Exception{
+    if(args.length==1 && args[0].equals("--pylon")){pylon();return;}
     inlays();
     if(args.length==1 && args[0].equals("--inlays"))return;
     sprite("block/ritual_platform",16,RitualSprites::brick);
@@ -148,12 +167,7 @@ class RitualSprites {
     sprite("block/altar_side",16,(x,y)->y<4||y>=12?stone(x,y):carving(x,y-4));
     sprite("block/foundation_side",16,(x,y)->carving(x,y%8));
     sprite("block/foundation_top",16,(x,y)->edge(x,y,16)==0?0x150f20:stone(x,y));
-    sprite("block/pylon_side",16,(x,y)->PYLON_COLORS[PYLON[y].charAt(x)-'0']);
-    sprite("block/pylon_plate",16,RitualSprites::gold);
-    sprite("block/pylon_inner",16,(x,y)->{
-      int a=Math.abs(x-8),b=Math.abs(y-8);
-      return a+b==5||a+b<2?0xce81fc:a+b==6?0x592576:stone(x,y);
-    });
+    pylon();
     sprite("block/artisan_top",16,RitualSprites::desk);
     sprite("block/artisan_drawer",16,(x,y)->{
       if(edge(x,y,16)==0||y==8)return 0x25100d;

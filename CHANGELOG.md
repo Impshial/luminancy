@@ -1,3 +1,8 @@
+# Luminancy 0.12.1
+
+- Equip, replace or remove worn gear in the Alchemy Table. Shift-click Vestments to equip empty slots. The table checks your outfit before spending ingredients.
+- Updated the Ritual Pylon and its inventory icon with a stepped base, fluted shaft, gold trim and an inset lifting plate.
+
 # Luminancy 0.12.0
 
 - Spectra Ducts and Fluid Pipes move up to 100 SU or 100 mB per Pull every five ticks. Any Spectra routes to matching storage. Fluid Pipes support compatible Forge fluids.

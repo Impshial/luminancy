@@ -7,6 +7,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.enchantment.Enchantments;
+import static net.minecraft.world.inventory.ClickType.*;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
@@ -26,6 +28,98 @@ public final class AlchemyChecks {
     t.getCapability(ForgeCapabilities.FLUID_HANDLER).orElseThrow(AssertionError::new).fill(
         new FluidStack(Luminall.SOURCE.get(),2000),IFluidHandler.FluidAction.EXECUTE);
   }
+  /** Run in Survival on a fresh table with no previously discovered recipes. */
+  public static void equipment(Station t,ServerPlayer p,ServerPlayer other){
+    var inv=p.getInventory();
+    inv.clearContent();
+    var menu=new StationMenu(88,inv,t);p.containerMenu=menu;
+    check(t.inventory.getContainerSize()==3&&menu.slots.size()==43,"three machine + four armor + 36 storage");
+    for(int i=0;i<36;i++)check(menu.getSlot(i+7).getContainerSlot()==(i+9)%36,"storage order");
+    for(var part:Garment.values()){
+      int n=part.ordinal(),index=3+n;
+      var slot=menu.getSlot(index);
+      check(slot.container==inv && slot.getNoItemIcon()!=null&&slot.getMaxStackSize()==1,"armor cue "+part);
+      var suit=Rank.MASTER.apply(new ItemStack(part.item()));
+      suit.getOrCreateTagElement("Cloth").putString(part.rows.get(0).id,"purple");
+      inv.setItem(9+n,suit.copy());
+      menu.clicked(7+n,0,QUICK_MOVE,p);
+      check(ItemStack.matches(suit,p.getItemBySlot(part.slot()))&&!menu.getSlot(7+n).hasItem(),"equip "+part);
+      inv.setItem(9+n,new ItemStack(part.item()));
+      menu.clicked(7+n,0,QUICK_MOVE,p);
+      check(menu.getSlot(7+n).hasItem()&&ItemStack.matches(suit,slot.getItem())&&t.inventory.isEmpty(),"occupied "+part);
+      menu.clicked(index,0,QUICK_MOVE,p);
+      check(!slot.hasItem()&&ItemStack.matches(inv.getItem(8),suit),"unequip "+part);
+      menu.clicked(42,0,QUICK_MOVE,p);
+      check(ItemStack.matches(slot.getItem(),suit),"restore "+part);
+    }
+    check(Rank.outfit(p)==Rank.MASTER,"complete set");
+    inv.setItem(0,new ItemStack(Items.STONE));
+    menu.clicked(3,0,SWAP,p);
+    check(Rank.outfit(p)==Rank.MASTER&&inv.getItem(0).is(Items.STONE),"invalid hotbar swap");
+    inv.setItem(0,new ItemStack(Items.IRON_HELMET));
+    menu.clicked(3,0,SWAP,p);
+    check(Rank.outfit(p)==null&&menu.getSlot(3).getItem().is(Items.IRON_HELMET),"ordinary armor");
+    menu.clicked(3,0,SWAP,p);
+    for(int i=0;i<36;i++)inv.setItem(i,new ItemStack(Items.STONE,64));
+    menu.clicked(5,0,QUICK_MOVE,p);check(Rank.outfit(p)==Rank.MASTER,"full inventory");
+    inv.items.clear();
+    var bound=new ItemStack(Items.IRON_BOOTS);bound.enchant(Enchantments.BINDING_CURSE,1);
+    inv.setItem(1,bound);menu.clicked(6,1,SWAP,p);
+    menu.clicked(6,0,PICKUP,p);menu.clicked(6,0,QUICK_MOVE,p);menu.clicked(6,1,SWAP,p);
+    check(menu.getCarried().isEmpty()&&menu.getSlot(6).getItem().is(Items.IRON_BOOTS),"binding");
+    p.setItemSlot(Garment.BOOTS.slot(),ItemStack.EMPTY);
+    menu.clicked(35,0,PICKUP,p);
+    menu.clicked(-999,0,QUICK_CRAFT,p);menu.clicked(3,1,QUICK_CRAFT,p);
+    menu.clicked(6,1,QUICK_CRAFT,p);menu.clicked(-999,2,QUICK_CRAFT,p);
+    check(menu.getCarried().isEmpty()&&Rank.outfit(p)==Rank.MASTER,"drag into matching armor slot");
+    inv.setItem(9,new ItemStack(Items.COAL,12));inv.setItem(10,new ItemStack(Items.COAL,4));
+    t.inventory.setItem(2,new ItemStack(Items.COAL,2));
+    menu.clicked(7,0,PICKUP,p);menu.clicked(7,0,PICKUP_ALL,p);
+    check(menu.getCarried().getCount()==16&&t.inventory.getItem(2).getCount()==2
+        &&Rank.outfit(p)==Rank.MASTER,"double-click skips output and leaves equipment intact");
+    menu.clicked(7,0,PICKUP,p);t.inventory.setItem(2,ItemStack.EMPTY);
+    inv.setItem(9,new ItemStack(Items.COAL,64));inv.setItem(0,TransmutationCrystal.of(Color.RED));
+    menu.clicked(7,0,QUICK_MOVE,p);menu.clicked(34,0,QUICK_MOVE,p);
+    check(AlchemyJob.recipe(t)!=null,"source and crystal routing");
+    prepare(t,Items.COAL,64,Color.RED);
+    var row=AlchemyJob.recipe(t);
+    var k=Knowledge.get(p.server);
+    check(menu.clickMenuButton(p,7)&&!menu.state.contains("Rank"),"undiscovered");
+    if(other!=null){
+      var second=new StationMenu(89,other.getInventory(),t);other.containerMenu=second;
+      equip(other,Rank.NOVICE);
+      second.clicked(4,0,PICKUP,other);
+      check(Rank.outfit(other)==null&&Rank.outfit(p)==Rank.MASTER&&t.busy(),"private viewer");
+      second.clicked(4,0,PICKUP,other);
+      second.removed(other);other.containerMenu=other.inventoryMenu;
+    }
+    menu.clicked(3,0,PICKUP,p);
+    check(!t.busy()&&menu.state.getString("Status").equals("incomplete")&&!menu.clickMenuButton(p,7),"removed hat");
+    menu.clicked(3,0,PICKUP,p);
+    check(menu.state.getString("Status").equals("ready")&&!menu.state.contains("Rank"),"rapid restore");
+    for(int i=0;i<32;i++)t.tick();
+    check(!k.discovered(p.getUUID(),row.key())&&t.amount()==2000&&t.inventory.getItem(0).getCount()==64
+        &&TransmutationCrystal.remaining(t.inventory.getItem(1))==25600&&t.inventory.getItem(2).isEmpty(),"unpaid interruption");
+    inv.setItem(1,new ItemStack(Garment.ROBES.item()));
+    menu.clicked(4,1,SWAP,p);
+    check(Rank.outfit(p)==Rank.NOVICE&&!menu.clickMenuButton(p,7),"lowest rank");
+    menu.clicked(4,1,SWAP,p);
+    var job=new AlchemyJob(menu,p,row);
+    check(job.commit(1)&&!job.commit(1),"single payment");
+    menu.broadcastChanges();
+    check(!menu.state.contains("Cost"),"empty source hides price");
+    menu.clicked(2,0,QUICK_MOVE,p);check(inv.getItem(8).is(Items.DIAMOND),"output to storage");
+    menu.clicked(3,0,QUICK_MOVE,p);
+    t.inventory.setItem(2,new ItemStack(Garment.HAT.item()));
+    menu.clicked(2,0,QUICK_MOVE,p);
+    check(!menu.getSlot(3).hasItem()&&!menu.getSlot(2).hasItem(),"output never equips");
+    menu.clicked(41,0,QUICK_MOVE,p);
+    check(Rank.outfit(p)==Rank.MASTER,"restore dyed hat");
+    menu.removed(p);p.containerMenu=p.inventoryMenu;
+    check(Rank.outfit(p)==Rank.MASTER,"equipment survived close");
+    inv.clearContent();k.reset(p);
+  }
+
   public static void transactions(Station t,ServerPlayer p,ServerPlayer b){
     var menu=new StationMenu(90,p.getInventory(),t);p.containerMenu=menu;
     var k=Knowledge.get(p.server);var id=p.getUUID();

@@ -144,6 +144,10 @@ public final class Station extends BlockEntity implements MenuProvider {
     return true;
   }
   void close(StationMenu menu){if(batch!=null&&batch.menu==menu)cancel();}
+  // A remove-and-replace pair can arrive between ticks. Invalidate on the first change.
+  void validateOutfit(StationMenu menu){
+    if(batch!=null && batch.menu==menu && !batch.valid())cancel();
+  }
   @Override public void onChunkUnloaded(){
     if(batch!=null)cancel();
     super.onChunkUnloaded();

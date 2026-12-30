@@ -1,8 +1,10 @@
 package dev.luminancy;
 
 import java.util.*;
+import com.mojang.datafixers.util.Pair;
 import net.minecraft.nbt.*;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.*;
 import net.minecraft.world.inventory.*;
@@ -23,6 +25,10 @@ public final class StationMenu extends AbstractContainerMenu {
   public final Magic.Kind kind;
   private final Player player;
   private final int size;
+  // Menu indices, end exclusive. Only Alchemy inserts equipment between machine and storage.
+  public static final int GEAR_START=3, GEAR_END=GEAR_START+4, ALCHEMY_GRID_X=95;
+  private final int storageStart,hotbarStart,storageEnd;
+  public Slot firstStorageSlot(){return slots.get(storageStart);}
   public CompoundTag state=new CompoundTag();
   public List<String> queue=List.of();
 
@@ -40,14 +46,33 @@ public final class StationMenu extends AbstractContainerMenu {
       slot(0,85,65);
       slot(1,169,65);
       slot(2,263,65);
+      for(var garment:Garment.values())armorSlot(inv,garment);
     }else{
       slot(0,57,63);
       for(int i=0;i<6;i++)slot(i+1,186+i*18,91);
       slot(7,321,91);
       for(int i=0;i<4;i++)partSlot(i);
     }
-    int x=edit==null?WIDTH/2-80:111,y=edit==null?split()+12:161;
-    for(int i=0;i<36;i++)addSlot(new Slot(inv,(i+9)%36,x+i%9*18,y+i/9*18+(i>=27?4:0)));
+    int x=kind==ALCHEMY_TABLE?ALCHEMY_GRID_X:edit==null?WIDTH/2-80:111;
+    int y=edit!=null?161:split()+(kind==ALCHEMY_TABLE?14:12);
+    storageStart=slots.size();
+    for(int i=0;i<27;i++)addSlot(new Slot(inv,i+9,x+i%9*18,y+i/9*18));
+    hotbarStart=slots.size();
+    for(int i=0;i<9;i++)addSlot(new Slot(inv,i,x+i*18,y+58));
+    storageEnd=hotbarStart+9;
+  }
+  private void armorSlot(Inventory inv,Garment garment){
+    int index=Inventory.INVENTORY_SIZE+garment.slot().getIndex();
+    // Use the player's own Forge armor slot for equipment hooks, binding and empty icons.
+    // Give this menu a distinct Slot so its index and coordinates remain private.
+    var armor=player.inventoryMenu.getSlot(player.inventoryMenu.findSlot(inv,index).orElseThrow());
+    addSlot(new Slot(inv,index,ALCHEMY_GRID_X-32,split()+8+21*garment.ordinal()){
+      @Override public void setByPlayer(ItemStack stack){armor.setByPlayer(stack);}
+      @Override public int getMaxStackSize(){return 1;}
+      @Override public boolean mayPlace(ItemStack stack){return armor.mayPlace(stack);}
+      @Override public boolean mayPickup(Player p){return p==player && armor.mayPickup(p);}
+      @Override public Pair<ResourceLocation,ResourceLocation> getNoItemIcon(){return armor.getNoItemIcon();}
+    });
   }
   private boolean working(){return player.level().isClientSide?!state.getString("Work").isEmpty():station.busy();}
   private void partSlot(int i){
@@ -87,6 +112,10 @@ public final class StationMenu extends AbstractContainerMenu {
     }
     var before=station.inventory.getItem(0).copy();
     super.clicked(index,button,type,p);
+    if(kind==ALCHEMY_TABLE && p instanceof ServerPlayer){
+      station.validateOutfit(this);
+      broadcastChanges();
+    }
     if(p instanceof ServerPlayer sp && !ItemStack.matches(before,wand())){
       if(kind==ORRERY)station.insert(sp);
       if(edit!=null && !before.isEmpty())refund();
@@ -96,8 +125,11 @@ public final class StationMenu extends AbstractContainerMenu {
     if(i<0 || i>=slots.size() || !stillValid(p) || p.isSpectator())return ItemStack.EMPTY;
     var slot=slots.get(i);if(!slot.mayPickup(p)||!slot.hasItem())return ItemStack.EMPTY;
     var stack=slot.getItem();var copy=stack.copy();
-    if(i<size){
-      if(!moveItemStackTo(stack,size,slots.size(),true))return ItemStack.EMPTY;
+    if(i<storageStart){
+      if(!moveItemStackTo(stack,storageStart,storageEnd,true))return ItemStack.EMPTY;
+    }else if(kind==ALCHEMY_TABLE && stack.getItem() instanceof VestmentItem vestment){
+      int target=GEAR_END-1-vestment.getEquipmentSlot().getIndex();
+      if(slots.get(target).hasItem() || !moveItemStackTo(stack,target,target+1,false))return ItemStack.EMPTY;
     }else if(edit!=null){
       if(working())return ItemStack.EMPTY;
       if(stack.getItem() instanceof LuminanceWandItem){
@@ -112,7 +144,7 @@ public final class StationMenu extends AbstractContainerMenu {
       if(working()||!slots.get(to).mayPlace(stack)||!moveItemStackTo(stack,to,to+1,false))return ItemStack.EMPTY;
       if(kind==ORRERY&&p instanceof ServerPlayer sp)station.insert(sp);
     }
-    if(stack.isEmpty())slot.set(ItemStack.EMPTY);else slot.setChanged();
+    if(stack.isEmpty())slot.setByPlayer(ItemStack.EMPTY);else slot.setChanged();
     slot.onTake(p,stack);return copy;
   }
   @Override public void broadcastChanges(){

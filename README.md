@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.12.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.12.1 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -134,7 +134,7 @@ The Alchemy Table and Wand Crafter each accept 2,000 mB of Luminall by pipe or c
 
 **Alchemy Table** — In an Athanor, combine one Diamond, Amethyst Shard or Emerald with Sugar, Gunpowder, 100 mB of Luminall and 10 SU of a single Spectra. In five seconds you get its Transmutation Crystal with 256 durability. Each has its own cut. The Ignis crystal is the flame in the mist.
 
-Wear the four Vestments. Your lowest piece sets the maximum reaction rank. Insert one material stack in Source and one Transmutation Crystal in the mist. Hover over Transmute for requirements. Each click starts one batch. Leave the menu open until the result appears. A success records that direction under Alchemy for you and your Guild. Discover the reverse separately.
+Change equipment in the four slots left of the Alchemy Table inventory. Shift-click a Vestment to equip it in an empty slot. Changing equipment during a reaction cancels it without spending ingredients. Wear all four Vestments. Your lowest piece sets the maximum reaction rank. Insert one material stack in Source and one Transmutation Crystal in the mist. Hover over Transmute for requirements. Each click starts one batch. Leave the menu open until the result appears. A success records that direction under Alchemy for you and your Guild. Discover the reverse separately.
 
 | Minimum rank | Luminall (mB) | Crystal wear |
 |---|---:|---:|

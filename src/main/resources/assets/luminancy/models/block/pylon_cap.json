@@ -1,26 +1,7 @@
-{
-  "parent": "minecraft:block/block",
-  "textures": {
-    "stone": "luminancy:block/pylon_side",
-    "top": "minecraft:block/black_concrete",
-    "inner": "luminancy:block/pylon_inner",
-    "particle": "#stone",
-    "trim": "luminancy:block/pylon_plate"
-  },
-  "elements": [
-    {"from": [0, 12, 0], "to": [16, 12.75, 16], "faces": {
-      "north": {"texture": "#trim", "uv": [0, 1, 16, 2]},
-      "east": {"texture": "#trim", "uv": [0, 1, 16, 2]},
-      "south": {"texture": "#trim", "uv": [0, 1, 16, 2]},
-      "west": {"texture": "#trim", "uv": [0, 1, 16, 2]},
-      "down": {"texture": "#inner", "uv": [0, 0, 16, 16]}
-    }},
-    {"from": [0, 12.75, 0], "to": [16, 16, 16], "faces": {
-      "north": {"texture": "#stone", "uv": [0, 0, 16, 3.25]},
-      "east": {"texture": "#stone", "uv": [0, 0, 16, 3.25]},
-      "south": {"texture": "#stone", "uv": [0, 0, 16, 3.25]},
-      "west": {"texture": "#stone", "uv": [0, 0, 16, 3.25]},
-      "up": {"texture": "#top", "uv": [0, 0, 16, 16]}
-    }}
-  ]
-}
+{"parent": "minecraft:block/block",
+ "textures": {"stone": "luminancy:block/pylon_side", "trim": "luminancy:block/pylon_plate", "inset": "luminancy:block/pylon_inner", "particle": "#stone"},
+ "elements": [
+  {"from": [1.5, 12, 1.5], "to": [14.5, 13, 14.5], "faces": {"north": {"texture": "#stone", "uv": [0, 13, 16, 16]}, "east": {"texture": "#stone", "uv": [0, 13, 16, 16]}, "south": {"texture": "#stone", "uv": [0, 13, 16, 16]}, "west": {"texture": "#stone", "uv": [0, 13, 16, 16]}, "down": {"texture": "#inset", "uv": [0, 0, 16, 16]}}},
+  {"from": [1.0, 13, 1.0], "to": [15.0, 13.5, 15.0], "faces": {"north": {"texture": "#trim", "uv": [0, 1, 16, 2]}, "east": {"texture": "#trim", "uv": [0, 1, 16, 2]}, "south": {"texture": "#trim", "uv": [0, 1, 16, 2]}, "west": {"texture": "#trim", "uv": [0, 1, 16, 2]}, "down": {"texture": "#stone", "uv": [0, 13, 16, 16]}}},
+  {"from": [1.0, 13.5, 1.0], "to": [15.0, 16, 15.0], "faces": {"north": {"texture": "#stone", "uv": [0, 10.5, 16, 13]}, "east": {"texture": "#stone", "uv": [0, 10.5, 16, 13]}, "south": {"texture": "#stone", "uv": [0, 10.5, 16, 13]}, "west": {"texture": "#stone", "uv": [0, 10.5, 16, 13]}, "up": {"texture": "#inset", "uv": [0, 0, 16, 16]}}}
+ ]}

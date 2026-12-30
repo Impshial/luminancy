@@ -232,14 +232,32 @@ public final class OpticalChecks {
         min=Math.min(min,box.getAsJsonArray("from").get(axis).getAsDouble());
         max=Math.max(max,box.getAsJsonArray("to").get(axis).getAsDouble());
       }
-      for(String id:List.of("pylon","pylon_body","pylon_cap")){
+      var closed=resourceJson(models+"pylon.json").getAsJsonArray("elements");
+      int i=0;
+      for(String id:List.of("pylon_body","pylon_cap")){
+        boolean body=id.equals("pylon_body");
+        boolean foot=false,shaft=false,shoulder=false,plate=false,seam=false;
         for(var element:resourceJson(models+id+".json").getAsJsonArray("elements")){
           var box=element.getAsJsonObject();
-          check(box.getAsJsonArray("from").get(axis).getAsDouble()==min-2
-              && box.getAsJsonArray("to").get(axis).getAsDouble()==max+2,
-              id+" needs a two-pixel border around the Reservoir on axis "+axis);
+          var from=box.getAsJsonArray("from");var to=box.getAsJsonArray("to");
+          double a=from.get(axis).getAsDouble(),b=to.get(axis).getAsDouble();
+          double low=from.get(1).getAsDouble(),high=to.get(1).getAsDouble();
+          check(a>=0&&b<=16&&a<b&&low>=0&&high<=16&&low<high&&(body?high<=12:low>=12),"Pylon bounds");
+          boolean full=a==min-2&&b==max+2;
+          if(low==0)foot|=full;
+          if(low<6&&high>6){shaft=true;check(a>=4&&b<=12,"recessed shaft");}
+          if(low<=10.6&&high>=11.16)shoulder|=full;
+          if(high==16)plate|=a<min&&b>max;
+          // Only surfaces hidden at the split disappear when the renderer switches models.
+          if(body?high==12:low==12){
+            seam=true;
+            check(box.getAsJsonObject("faces").remove(body?"up":"down")!=null,"missing exposed surface");
+          }
+          check(box.equals(closed.get(i++)),"Pylon changed shape at zero lift");
         }
+        check(seam&&(body?foot&&shaft&&shoulder:plate),"Pylon supports, ribbon and plate");
       }
+      check(i==closed.size(),"closed Pylon has extra geometry");
     }
   }
 

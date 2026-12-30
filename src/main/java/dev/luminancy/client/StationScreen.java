@@ -169,7 +169,9 @@ final class StationScreen extends AbstractContainerScreen<StationMenu> {
   }
   @Override protected void renderBg(GuiGraphics g,float pt,int mx,int my){
     g.pose().pushPose();g.pose().translate(leftPos,topPos,0);
-    inventory(g,menu,WIDTH,imageHeight,menu.split());rule(g,10,17,298);
+    if(menu.kind==ALCHEMY_TABLE)alchemyInventory(g);
+    else inventory(g,menu,WIDTH,imageHeight,menu.split());
+    rule(g,10,17,298);
     int n=value("Fuel");
     if(menu.kind==ORRERY){
       HearthPanel.luminall(g,n,Station.CAPACITY);
@@ -178,6 +180,17 @@ final class StationScreen extends AbstractContainerScreen<StationMenu> {
     if(menu.kind==ORRERY?isHovering(10,25,18,54,mx,my):isHovering(21,29,18,90,mx,my))
       tooltip=Component.translatable("luminancy.storage.fluid",Luminall.SOURCE.get().getFluidType().getDescription(),n,Station.CAPACITY);
     g.pose().popPose();
+  }
+  private void alchemyInventory(GuiGraphics g){
+    int split=menu.split(),width=220,ruleX=StationMenu.ALCHEMY_GRID_X-9;
+    panel(g,(WIDTH-width)/2,split,width,imageHeight-split);
+    panel(g,0,0,WIDTH,split+2);
+    g.fill(ruleX,split+5,ruleX+1,imageHeight-6,0xffc17a32);
+    g.fill(ruleX+1,split+5,ruleX+2,imageHeight-6,0xff582b11);
+    for(var slot:menu.slots)if(slot.index>=StationMenu.GEAR_START){
+      int pad=slot.index<StationMenu.GEAR_END?2:1;
+      inset(g,slot.x-pad,slot.y-pad,16+2*pad,16+2*pad);
+    }
   }
   @Override protected void renderLabels(GuiGraphics g,int x,int y){
     if(menu.kind==ALCHEMY_TABLE)for(int i=0;i<3;i++){
@@ -189,7 +202,9 @@ final class StationScreen extends AbstractContainerScreen<StationMenu> {
         if(i==1&&!slot.hasItem())tooltip=text("crystal_missing");
       }
     }
-    g.drawString(font,title,13,7,GOLD);fit(g,playerInventoryTitle,79,menu.split()+2,150,TEXT);
+    g.drawString(font,title,13,7,GOLD);
+    var first=menu.firstStorageSlot();
+    fit(g,playerInventoryTitle,first.x,first.y-(menu.kind==ALCHEMY_TABLE?11:10),150,TEXT);
   }
   @Override public boolean mouseScrolled(double x,double y,double n){
     int count=menu.queue.size()-5;
