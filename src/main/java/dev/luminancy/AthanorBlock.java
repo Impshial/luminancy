@@ -31,7 +31,7 @@ public final class AthanorBlock extends BaseEntityBlock {
   }
   @Override public InteractionResult use(BlockState state,Level w,BlockPos pos,Player p,InteractionHand hand,BlockHitResult hit){
     var held=p.getItemInHand(hand);
-    if(p.isShiftKeyDown() && LuminaHooks.get().packingTool(held))return InteractionResult.PASS;
+    if(p.isShiftKeyDown() && (held.is(SpectraEquipment.VIAL.get()) || LuminaHooks.get().packingTool(held)))return InteractionResult.PASS;
     if(w.isClientSide)return InteractionResult.SUCCESS;
     if(!(p instanceof ServerPlayer player)||!p.mayBuild()||p.isSpectator()||!player.canReach(pos,0)||!w.mayInteract(p,pos)
         ||!LuminaHooks.get().canProcess(player.serverLevel(),pos,p.getUUID())||!(w.getBlockEntity(pos) instanceof Athanor a))return InteractionResult.FAIL;

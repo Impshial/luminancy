@@ -80,6 +80,9 @@ public final class LuminallTankBlock extends BaseEntityBlock {
       BlockHitResult hit) {
     if (!(level.getBlockEntity(pos) instanceof LuminallTankBlockEntity machine)) return InteractionResult.PASS;
     ItemStack held = player.getItemInHand(hand);
+    // A portable tank is also a fluid handler. Let BlockItem predict the placement
+    // and play its normal sound on the placing client as well as on observers.
+    if (!collector && (held.is(Luminall.TANK_ITEM.get()) || held.is(Luminall.CREATIVE_TANK_ITEM.get()))) return InteractionResult.PASS;
     // Picking up an existing item takes priority over placing or using the held item.
     if (collector && !machine.stand.isEmpty() && !player.isShiftKeyDown()) {
       if (level.isClientSide) return InteractionResult.SUCCESS;
@@ -155,7 +158,7 @@ public final class LuminallTankBlock extends BaseEntityBlock {
         if (!level.isClientSide)
           player.displayClientMessage(
               net.minecraft.network.chat.Component.literal(
-                  "Retrieve the item before placing a Tank here"),
+                  "Retrieve the item before placing a Fluid Tank here"),
               true);
         return InteractionResult.FAIL;
       }

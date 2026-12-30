@@ -1,3 +1,11 @@
+# Luminancy 0.12.0
+
+- Spectra Ducts and Fluid Pipes move up to 100 SU or 100 mB per Pull every five ticks. Any Spectra routes to matching storage. Fluid Pipes support compatible Forge fluids.
+- Use the Wrench to separate joints, block individual contacts or change the connected run. Jade shows the mode, contact and moving material.
+- Existing pipes retain Flow. New pipes start Off. Registry IDs, recipes and saved contents are unchanged.
+- Connected tanks use their last units of space. Fixed bottom rim flicker and Fluid Tank stacking sounds. Darkened Luminall to lavender.
+- Shift bypasses Spectra transfers so Reservoirs can be stacked. Updated the Librum and README.
+
 # Luminancy 0.11.1
 
 - Each Spectra Conduit Pull contact moves up to 100 SU every five ticks. Changing color keeps all stored Spectra intact.

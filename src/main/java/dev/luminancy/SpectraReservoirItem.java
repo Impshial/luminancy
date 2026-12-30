@@ -9,12 +9,11 @@ import net.minecraft.world.level.Level;
 public final class SpectraReservoirItem extends BlockItem {
   SpectraReservoirItem(){super(SpectraEquipment.RESERVOIR.get(),new Properties());}
   @Override public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext context){
-    // Sneaking normally bypasses Block.use. Consume the click even when a transfer is refused.
     var level=context.getLevel();
     var pos=context.getClickedPos();
-    if(context.getPlayer()!=null && level.getBlockState(pos).getBlock() instanceof SpectraTankBlock)
+    if(context.getPlayer()!=null && !context.getPlayer().isShiftKeyDown() && level.getBlockState(pos).getBlock() instanceof SpectraTankBlock)
       return SpectraReservoirBlock.transferTank(level,pos,context.getPlayer(),context.getHand());
-    if(context.getPlayer()!=null && level.getBlockEntity(pos) instanceof SpectraReservoirBlockEntity store)
+    if(context.getPlayer()!=null && !context.getPlayer().isShiftKeyDown() && level.getBlockEntity(pos) instanceof SpectraReservoirBlockEntity store)
       return SpectraReservoirBlock.transfer(level,pos,context.getPlayer(),context.getHand(),store);
     // Side clicks on the pylon still mount on top, through ordinary BlockItem placement.
     if(context.getLevel().getBlockState(context.getClickedPos()).is(Ritual.PYLON.get()))

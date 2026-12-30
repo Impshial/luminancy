@@ -159,7 +159,7 @@ class ConduitMesh {
     return switch(axis){case 0->new Vec3(depth,a,b);case 1->new Vec3(b,depth,a);default->new Vec3(a,b,depth);};
   }
 
-  static void rect(List<Quad> out, Direction n, int depth, float x, float y, float x1, float y1,
+  static void rect(List<Quad> out, Direction n, double depth, float x, float y, float x1, float y1,
                            float u, float v, float u1, float v1, boolean swap, boolean stripe) {
     int axis = n.getAxis().ordinal();
     Vertex a = new Vertex(at(axis, depth, x, y), u, v);

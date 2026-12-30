@@ -23,6 +23,10 @@ public final class LuminanceWandItem extends Item {
 
   private static Modes modes;
 
+  public static boolean wrench(ItemStack stack) {
+    return stack.getItem() instanceof LuminanceWandItem && (modes==null || modes.isWrench(stack));
+  }
+
   public static void installModes(Modes extension) {
     modes = Objects.requireNonNull(extension);
   }
@@ -49,8 +53,8 @@ public final class LuminanceWandItem extends Item {
     var level = context.getLevel();
     var pos = context.getClickedPos();
     if (!player.isShiftKeyDown()) {
-      if (level.getBlockEntity(pos) instanceof Line line && (modes==null || modes.isWrench(stack)))
-        return line.configure(player,context.getClickLocation());
+      if (level.getBlockEntity(pos) instanceof Line line && wrench(stack))
+        return line.configure(player,context.getClickLocation(),context.getClickedFace());
       return InteractionResult.PASS;
     }
     if (context.getClickedFace() == net.minecraft.core.Direction.UP && (level.getBlockState(pos).is(Ritual.PLATFORM.get()) || level.getBlockState(pos).is(Ritual.CORNERSTONE.get())))

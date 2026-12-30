@@ -2,6 +2,7 @@ package dev.luminancy;
 
 import java.util.*;
 import net.minecraft.core.*;
+import net.minecraft.nbt.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
@@ -13,10 +14,10 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fml.common.Mod;
 import static net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.*;
 
-/** Spectra is metered per Pull contact. Luminall retains its shared network budget. */
+/** Direct transfers. A network carries one identity per batch, metered at each Pull. */
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID)
 public final class Transport {
-  static final int INTERVAL=5, MB=25, SU=100;
+  static final int INTERVAL=5, PER_PULL=100;
   private static final Map<ServerLevel,Grid> grids=new IdentityHashMap<>();
   static Grid grid(ServerLevel w){return grids.computeIfAbsent(w,k->new Grid());}
   static void detach(ServerLevel w,Line line){
@@ -46,6 +47,9 @@ public final class Transport {
     final Set<Network> networks=new HashSet<>();
     void add(Line line) {
       lines.put(line.getBlockPos(),line);dirty.add(line);
+      for(var d:Direction.values()){
+        var neighbor=lines.get(line.getBlockPos().relative(d));if(neighbor!=null)dirty.add(neighbor);
+      }
       chunks.computeIfAbsent(new net.minecraft.world.level.ChunkPos(line.getBlockPos()).toLong(),k->new HashSet<>()).add(line);
     }
     void remove(Line line) {
@@ -53,7 +57,13 @@ public final class Transport {
       if(!lines.remove(p,line))return;
       long key=new net.minecraft.world.level.ChunkPos(p).toLong();
       var bucket=chunks.get(key);if(bucket!=null){bucket.remove(line);if(bucket.isEmpty())chunks.remove(key);}
-      dirty.remove(line);networks.remove(line.network);line.network=null;
+      dirty.remove(line);
+      if(line.network!=null){
+        if(networks.remove(line.network)){
+          for(var part:line.network.parts)if(part!=line){part.motion(null);dirty.add(part);}
+        }
+        line.network=null;
+      }
       for(var d:Direction.values()){
         var other=lines.get(p.relative(d));if(other!=null)dirty.add(other);
       }
@@ -66,14 +76,12 @@ public final class Transport {
       while(!queue.isEmpty()){
         var line=queue.remove();
         if(lines.get(line.getBlockPos())!=line||!affected.add(line))continue;
-        if(line.network!=null){
-          if(networks.remove(line.network))queue.addAll(line.network.parts);
-          line.network=null;
-        }
+        if(line.network!=null && networks.remove(line.network))queue.addAll(line.network.parts);
         line.refresh(this);
+        line.network=null;
         for(var dir:Direction.values()){
           var neighbor=lines.get(line.getBlockPos().relative(dir));
-          if(neighbor!=null && (line.joins(neighbor)||neighbor.network==null))queue.add(neighbor);
+          if(neighbor!=null && (line.joins(dir,neighbor)||neighbor.network==null))queue.add(neighbor);
         }
       }
       for(var start:affected)if(start.network==null){
@@ -84,13 +92,16 @@ public final class Transport {
           for(var d:Direction.values()){
             if(line.endpoint(d))net.ends.add(new End(line,d));
             var next=lines.get(line.getBlockPos().relative(d));
-            if(line.joins(next)&&next.network==null){next.network=net;queue.add(next);}
+            if(line.joins(d,next)&&next.network==null){next.network=net;queue.add(next);}
           }
         }
         net.parts.sort(Comparator.comparing(Line::getBlockPos));
         net.ends.sort(Comparator.comparing(End::pos).thenComparing(End::side));
-        net.running=net.parts.stream().anyMatch(Line::moving);
-        if(net.ends.size()<2||start.spectra&&start.color()==null)net.motion(false);
+        net.active=start.payload();
+        if(net.ends.size()<2 || !start.enabled() || net.parts.stream().anyMatch(x->!Objects.equals(net.active,x.payload()))){
+          for(var part:net.parts)part.motion(null);
+          net.active=null;
+        }
       }
     }
   }
@@ -98,43 +109,94 @@ public final class Transport {
     return be instanceof RitualEntity mount && mount.reservoir() || be instanceof SpectraTank||be instanceof SpectraReservoirBlockEntity||be instanceof Athanor
         ||be instanceof OpticDevice d&&d.kind()==Optics.Kind.SPECTRA_COLLECTOR;
   }
+  // A normalized sample, never inventory. Forge FluidStack identity includes its NBT.
+  record Payload(Optics.Color color,FluidStack fluid){
+    static Payload of(Optics.Color c){return c==null?null:new Payload(c,null);}
+    static Payload of(FluidStack f){return f.isEmpty()?null:new Payload(null,new FluidStack(f,1));}
+    CompoundTag save(){
+      var tag=new CompoundTag();
+      if(color!=null)tag.putString("Spectra",color.name());else fluid.writeToNBT(tag);
+      return tag;
+    }
+    static Payload read(CompoundTag tag,boolean spectra){
+      if(tag.isEmpty())return null;
+      return spectra?of(Optics.Color.stored(tag.getString("Spectra"))):of(FluidStack.loadFluidStackFromNBT(tag));
+    }
+  }
+
   record End(Line line,Direction side){
     BlockPos pos(){return line.getBlockPos().relative(side);}
     boolean pull(){return (line.caps()&Line.bit(side))!=0;}
     BlockEntity target(){
       var w=(ServerLevel)line.getLevel();var p=pos();
-      if(line.isRemoved()||!w.hasChunkAt(p)||ExtractionCycles.locked(w,p))return null;
+      if(!line.endpoint(side)||line.isRemoved()||!w.hasChunkAt(p)||ExtractionCycles.locked(w,p))return null;
       var be=w.getBlockEntity(p);
       if(be instanceof RitualEntity mount && mount.locked()
           || be instanceof SpectraReservoirBlockEntity store && store.locked())return null;
       if(be==null||be.isRemoved()||be instanceof Line||line.spectra&&!spectraTarget(be))return null;
       if(line.owner!=null && (!LuminaHooks.get().canProcess(w,p,line.owner)
           ||pull()&&!LuminaHooks.get().canDraw(w,p,line.owner)))return null;
+      if(be instanceof RitualEntity mount){
+        var vessel=mount.vessel();
+        if(vessel==null || vessel.locked() || line.owner!=null &&
+            (!LuminaHooks.get().canProcess(w,vessel.getBlockPos(),line.owner)
+             ||pull()&&!LuminaHooks.get().canDraw(w,vessel.getBlockPos(),line.owner)))return null;
+        return vessel;
+      }
       return be;
     }
     IFluidHandler fluid(BlockEntity be){
       return be.getCapability(ForgeCapabilities.FLUID_HANDLER,side.getOpposite()).orElse(null);
     }
-    int move(int n,boolean take,boolean commit) {
+    private Optics.Color stored(BlockEntity be){
+      if(be instanceof SpectraTank t)return (Optics.Color)t.sharedType();
+      if(be instanceof Athanor a)return a.contents().color();
+      if(be instanceof SpectraReservoirBlockEntity r)return r.contents().color();
+      if(be instanceof OpticDevice d)return d.contents().color();
+      return null;
+    }
+    void discover(BlockEntity be,Set<Payload> choices,Refunds refunds){
+      if(line.spectra){
+        var type=line.any()?stored(be):line.color();
+        if(type!=null)choices.add(Payload.of(type));
+        if(line.any())refunds.discover(pos(),choices);
+      }else{
+        var h=fluid(be);if(h==null)return;
+        refunds.discover(pos(),choices);
+        for(int i=0;i<h.getTanks();i++){
+          var f=h.getFluidInTank(i);
+          if(!f.isEmpty())choices.add(Payload.of(f));
+        }
+        // Some wrappers expose no tank view but can still simulate a drain.
+        var sample=h.drain(PER_PULL,SIMULATE);
+        if(!sample.isEmpty())choices.add(Payload.of(sample));
+      }
+    }
+    int move(Payload cargo,int n,boolean take,boolean commit) {
       if(n<=0)return 0;
       var be=target();if(be==null)return 0;
       if(!line.spectra){
         var h=fluid(be);if(h==null)return 0;
-        var f=new FluidStack(Luminall.SOURCE.get(),n);
+        var f=new FluidStack(cargo.fluid,n);
         var action=commit?EXECUTE:SIMULATE;
         if(!take)return Math.min(n,Math.max(0,h.fill(f,action)));
         var drained=h.drain(f,action);
-        return drained.isFluidEqual(f)?Math.min(n,drained.getAmount()):0;
+        if(drained.isEmpty())return 0;
+        if(!drained.isFluidEqual(cargo.fluid)){
+          if(commit)restore(Payload.of(drained),drained.getAmount());
+          return 0;
+        }
+        if(commit && drained.getAmount()>n)restore(cargo,drained.getAmount()-n);
+        return Math.min(n,drained.getAmount());
       }
-      var type=line.color();if(type==null)return 0;
+      var type=cargo.color;
+      if(!take && !pull() && line.any() && stored(be)!=type)return 0;
       if(be instanceof SpectraTank t)return take?t.withdraw(type,n,commit):t.insert(type,n,commit);
       SpectraContents stored;
       int capacity;
       java.util.function.Consumer<SpectraContents> save;
       if(be instanceof Athanor a){stored=a.contents();capacity=Athanor.SU;save=a::setContents;}
-      else if(be instanceof RitualEntity || be instanceof SpectraReservoirBlockEntity){
-        var r=be instanceof RitualEntity mount?mount.vessel():(SpectraReservoirBlockEntity)be;
-        if(r==null || r.locked())return 0;
+      else if(be instanceof SpectraReservoirBlockEntity r){
         stored=r.contents();capacity=LuminaConfig.RESERVOIR_SU.get();save=r::set;
       }else if(be instanceof OpticDevice d&&take){
         stored=d.contents();capacity=0;save=d::setContents;
@@ -144,148 +206,178 @@ public final class Transport {
       if(count>0&&commit)save.accept(new SpectraContents(type,stored.units()+(take?-count:count)));
       return count;
     }
-    void restore(int n) {
-      if(n==0)return;
+    void restore(Payload cargo,int n){
+      if(n<=0)return;
       var be=target();
-      // A creative Spectra source never spent anything. It needs no pipe refund.
-      if(line.spectra && be instanceof SpectraTank tank && !tank.ordinary())return;
-      if(line.spectra && be instanceof OpticDevice d){
-        d.setContents(new SpectraContents(line.color(),d.contents().units()+n));return;
+      if(be instanceof SpectraTank tank && !tank.ordinary() ||
+          be instanceof LuminallTankBlockEntity ft && ft.creative)return;
+      if(be instanceof OpticDevice d && d.contents().accepts(cargo.color)){
+        d.setContents(new SpectraContents(cargo.color,d.contents().units()+n));return;
       }
-      if(!line.spectra && be instanceof LuminallTankBlockEntity t && t.collector){
-        t.tank.fill(new FluidStack(Luminall.SOURCE.get(),n),EXECUTE);return;
-      }
-      int returned=move(n,false,true);
-      if(returned<n)Refunds.get((ServerLevel)line.getLevel()).add(pos(),n-returned);
+      int returned;
+      if(be instanceof LuminallTankBlockEntity t && t.collector)
+        returned=t.tank.fill(new FluidStack(cargo.fluid,n),EXECUTE);
+      else returned=move(cargo,n,false,true);
+      if(returned<n)Refunds.get((ServerLevel)line.getLevel()).add(pos(),cargo,n-returned);
     }
   }
-  // Only used when an external receiver breaks its simulation promise and an extraction-only
-  // source refuses a refund. Credit belongs to the original port and survives removal of the line.
+
+  /** Recovery for extraction-only sources when a receiver breaks its simulation promise.
+   * Keyed by source position and exact identity. Independent of the line's lifetime. */
   static final class Refunds extends net.minecraft.world.level.saveddata.SavedData {
-    private final Map<BlockPos,Integer> credits=new HashMap<>();
+    private final Map<BlockPos,Map<Payload,Long>> credits=new HashMap<>();
     static Refunds get(ServerLevel w){
-      return w.getDataStorage().computeIfAbsent(n->{
-        Refunds r=new Refunds();
-        for(var key:n.getAllKeys())r.credits.put(BlockPos.of(Long.parseLong(key)),n.getInt(key));
-        return r;
-      },Refunds::new,"luminancy_pipe_refunds");
+      return w.getDataStorage().computeIfAbsent(Refunds::load,Refunds::new,"luminancy_pipe_refunds");
     }
-    int amount(BlockPos p){return credits.getOrDefault(p,0);}
-    void add(BlockPos p,int n){
+    static Refunds load(CompoundTag n){
+      Refunds r=new Refunds();
+      for(var key:n.getAllKeys())if(n.contains(key,Tag.TAG_INT) && n.getInt(key)>0){
+        r.add(BlockPos.of(Long.parseLong(key)),Payload.of(new FluidStack(Luminall.SOURCE.get(),1)),n.getInt(key));
+      }
+      for(Tag entry:n.getList("Credits",Tag.TAG_COMPOUND)){
+        var tag=(CompoundTag)entry;
+        var value=tag.getCompound("Type");
+        var cargo=Payload.read(value,value.contains("Spectra"));
+        if(cargo!=null && tag.getLong("Count")>0)r.add(BlockPos.of(tag.getLong("Source")),cargo,tag.getLong("Count"));
+      }
+      return r;
+    }
+    void discover(BlockPos p,Set<Payload> types){if(credits.containsKey(p))types.addAll(credits.get(p).keySet());}
+    int amount(BlockPos p,Payload cargo){
+      return (int)Math.min(Integer.MAX_VALUE,credits.getOrDefault(p,Map.of()).getOrDefault(cargo,0L));
+    }
+    void add(BlockPos p,Payload cargo,long n){
       if(n==0)return;
-      if(credits.merge(p,n,Integer::sum)==0)credits.remove(p);
+      var map=credits.computeIfAbsent(p,k->new LinkedHashMap<>());
+      if(map.merge(cargo,n,Long::sum)==0)map.remove(cargo);
+      if(map.isEmpty())credits.remove(p);
       setDirty();
     }
-    @Override public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag n){
-      credits.forEach((p,v)->n.putInt(Long.toString(p.asLong()),v));return n;
+    @Override public CompoundTag save(CompoundTag n){
+      ListTag list=new ListTag();
+      credits.forEach((p,map)->map.forEach((cargo,count)->{
+        var tag=new CompoundTag();
+        tag.putLong("Source",p.asLong());tag.put("Type",cargo.save());tag.putLong("Count",count);list.add(tag);
+      }));
+      n.put("Credits",list);return n;
     }
   }
+
   static final class Store {
     final List<End> ends=new ArrayList<>();
-    int planPulls(Map<End,Integer> remaining){
-      // Ends are sorted by position (Y first). Reserve higher intakes first, since
-      // a lower port can also reach the contents above it in the same column.
+
+    int planPulls(Payload cargo,Refunds refunds,Map<End,Integer> remaining){
+      // A low inlet can also reach higher intakes in its column. Reserve and
+      // spend from the highest intake first. Credits are shared at a position.
       var reserved=new HashMap<Long,Integer>();
+      var credits=new HashMap<BlockPos,Integer>();
       int total=0;
-      Collections.reverse(ends); // Spend in reservation order, too.
       for(var end:ends){
         var p=end.pos();
         long column=BlockPos.asLong(p.getX(),0,p.getZ());
         int taken=reserved.getOrDefault(column,0);
-        int n=Math.max(0,end.move(taken+SU,true,false)-taken);
-        remaining.put(end,n);
+        int credit=Math.min(PER_PULL,refunds.amount(p,cargo)-credits.getOrDefault(p,0));
+        int n=Math.max(0,end.move(cargo,taken+PER_PULL-credit,true,false)-taken);
+        remaining.put(end,credit+n);
+        credits.merge(p,credit,Integer::sum);
         reserved.put(column,taken+n);
-        total+=n;
+        total+=credit+n;
       }
       return total;
     }
-    int available(boolean pull,int budget) {
-      if(ends.size()==1)return ends.get(0).move(budget,pull,false);
-      // Multiple ports on one vertical column share the same accessible contents.
-      // Distinct columns share a destination allocation but can both fulfil it.
-      var columns=new HashMap<Long,Integer>();
-      for(var e:ends){
-        var p=e.pos();
-        columns.merge(BlockPos.asLong(p.getX(),0,p.getZ()),e.move(budget,pull,false),Math::max);
-      }
-      int available=0;
-      for(int n:columns.values())available+=Math.min(n,budget-available);
-      return available;
+    int available(Payload cargo,int budget){
+      // All inlets to the same tank group can now use its entire free space.
+      int room=0;
+      for(var e:ends)room=Math.max(room,e.move(cargo,budget,false,false));
+      return room;
     }
   }
+
   static final class Network {
     final List<Line> parts=new ArrayList<>();
     final List<End> ends=new ArrayList<>();
-    boolean running,initialized;
-    void motion(boolean active){
-      if(initialized && running==active)return;
-      initialized=true;
-      running=active;for(var line:parts)line.motion(active);
+    Payload active;
+    void motion(Payload cargo){
+      if(!Objects.equals(active,cargo)){
+        active=cargo;
+        for(var line:parts)line.motion(cargo);
+      }
     }
     void route(ServerLevel w){
       Line leader=parts.get(0);
-      if(leader.isRemoved()||leader.network!=this||leader.spectra&&leader.color()==null)return;
+      if(leader.isRemoved()||leader.network!=this||!leader.enabled()||ends.size()<2){motion(null);return;}
       var from=new LinkedHashMap<Object,Store>();var to=new LinkedHashMap<Object,Store>();
+      var choices=new LinkedHashSet<Payload>();
+      var refunds=Refunds.get(w);
       for(var e:ends){
         var be=e.target();if(be==null)continue;
         Object key=be instanceof TankCell t?t.identity():be;
         (e.pull()?from:to).computeIfAbsent(key,k->new Store()).ends.add(e);
+        if(e.pull())e.discover(be,choices,refunds);
       }
       from.keySet().forEach(to::remove);
-      if(to.isEmpty()){motion(false);return;}
-      int supply=0;
-      Refunds refunds=leader.spectra?null:Refunds.get(w);
-      var remaining=new HashMap<End,Integer>();
-      for(var source:from.values()){
-        if(leader.spectra){
-          supply+=source.planPulls(remaining);
-        }else{
-          for(var e:source.ends)supply+=Math.min(MB-supply,refunds.amount(e.pos()));
-          supply+=source.available(true,MB-supply);if(supply>=MB)break;
+      if(!to.isEmpty()&&!choices.isEmpty()){
+        for(var store:from.values())Collections.reverse(store.ends);
+        var candidates=List.copyOf(choices);
+        for(int i=0;i<candidates.size();i++){
+          int index=Math.floorMod(leader.sourceCursor+i,candidates.size());
+          var cargo=candidates.get(index);
+          int previous=leader.cursor;
+          if(deliver(leader,cargo,refunds,from.values(),to.values())){
+            int next=(index+1)%candidates.size();
+            if(leader.sourceCursor!=next || leader.cursor!=previous){
+              leader.sourceCursor=next;leader.setChanged();
+            }
+            motion(cargo);
+            return;
+          }
         }
       }
-      if(supply==0){motion(false);return;}
+      motion(null);
+    }
+    private boolean deliver(Line leader,Payload cargo,Refunds refunds,Collection<Store> from,Collection<Store> to){
+      var remaining=new LinkedHashMap<End,Integer>();
+      int supply=0;
+      for(var source:from)supply+=source.planPulls(cargo,refunds,remaining);
+      if(supply==0)return false;
       var receivers=new ArrayList<Store>();
       int[] room=new int[to.size()];
-      for(var store:to.values()){
-        int n=store.available(false,supply);
+      for(var store:to){
+        int n=store.available(cargo,supply);
         if(n>0){room[receivers.size()]=n;receivers.add(store);}
       }
-      room=Arrays.copyOf(room,receivers.size());
-      int[] shares=Distribution.divide(supply,room,leader.cursor);
+      if(receivers.isEmpty())return false;
+      int[] shares=Distribution.divide(supply,Arrays.copyOf(room,receivers.size()),leader.cursor);
       int moved=0;
       for(int i=0;i<shares.length;i++)if(shares[i]>0){
         int left=shares[i];
         var outputs=receivers.get(i).ends;
         int count=outputs.size();
-        boolean spread=leader.spectra && count>1;
-        // Share between inlets, then offer any overflow to the ones with room.
-        for(int j=0;j<(spread?2*count:count) && left>0;j++){
+        // First spread across inlets, then reoffer any overflow.
+        for(int j=0;j<(count>1?2*count:1) && left>0;j++){
           var dest=outputs.get(j%count);
-          int limit=spread && j<count?(left+count-j-1)/(count-j):left;
-          for(var source:from.values())for(var src:source.ends){
+          int limit=j<count?(left+count-j-1)/(count-j):left;
+          for(var entry:remaining.entrySet()){
             if(limit==0)break;
-            if(refunds!=null&&refunds.amount(src.pos())>0){
-              int restored=dest.move(Math.min(left,refunds.amount(src.pos())),false,true);
-              refunds.add(src.pos(),-restored);left-=restored;limit-=restored;moved+=restored;
-              if(left==0)break;
-            }
-            int offered=leader.spectra?Math.min(limit,remaining.get(src)):limit;
-            if(offered==0)continue;
-            int n=dest.move(offered,false,false);
+            var src=entry.getKey();
+            int offered=Math.min(limit,entry.getValue());
+            if(offered==0||src.target()==null)continue;
+            int n=dest.move(cargo,offered,false,false);
             if(n==0)break;
-            n=src.move(n,true,false);if(n==0)continue;
-            int paid=src.move(n,true,true);
-            int accepted=dest.move(paid,false,true);
-            src.restore(paid-accepted);
-            if(leader.spectra)remaining.put(src,remaining.get(src)-accepted);
+            int credit=Math.min(n,refunds.amount(src.pos(),cargo));
+            int drawable=src.move(cargo,n-credit,true,false);
+            int paid=src.move(cargo,drawable,true,true);
+            int accepted=dest.move(cargo,credit+paid,false,true);
+            int used=Math.min(credit,accepted);
+            refunds.add(src.pos(),cargo,-used);
+            src.restore(cargo,paid-(accepted-used));
+            entry.setValue(entry.getValue()-accepted);
             left-=accepted;limit-=accepted;moved+=accepted;
           }
-          if(left==0)break;
         }
       }
-      if(moved>0){leader.cursor=(leader.cursor+1)%room.length;leader.setChanged();}
-      motion(moved>0);
+      if(moved>0)leader.cursor=(leader.cursor+1)%receivers.size();
+      return moved>0;
     }
   }
 }

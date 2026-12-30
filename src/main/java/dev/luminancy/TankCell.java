@@ -193,10 +193,26 @@ public abstract class TankCell extends BlockEntity {
       if(moved>0 && commit) c.change(type,c.amount()+moved);
       left-=moved;
     }
-    return initial-left;
+    // The group already bounds the offer. A saturated inlet must not strand
+    // space beyond the one-unit horizontal leveling tolerance. Only walk the
+    // rest of the loaded group when a committed fill exhausted this column.
+    if(commit && left>0){
+      var seen=new HashSet<TankCell>();
+      var queue=new ArrayDeque<TankCell>();
+      seen.add(this);queue.add(this);
+      while(left>0 && !queue.isEmpty()){
+        var c=queue.remove();
+        int moved=Math.min(left,Math.max(0,c.capacity()-c.amount()));
+        if(moved>0){c.change(type,c.amount()+moved);left-=moved;}
+        for(var side:SIDES){
+          var next=c.linked(side);
+          if(next!=null && seen.add(next))queue.add(next);
+        }
+      }
+    }
+    return commit?initial-left:initial;
   }
-  /** Build one complete fill plan over the current group before changing any cell.
-   * Pipes still insert into their local column and drain from the top down. */
+  /** Build one complete fill plan over the current group before changing any cell. */
   boolean insertBucket(FluidStack fluid) {
     return fluid.getAmount()==1000 && transferByHand(new FluidStack(fluid,1),1000,p->true,()->true);
   }

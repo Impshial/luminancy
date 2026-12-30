@@ -167,7 +167,7 @@ final class WandScreen extends AbstractContainerScreen<StationMenu> {
   private void supplies(GuiGraphics g,int mx,int my){
     int fluid=menu.state.getInt("Fuel");
     inset(g,54,88,21,41);
-    g.fill(55,128-39*fluid/Station.CAPACITY,74,128,0xff9862d5);
+    g.fill(55,128-39*fluid/Station.CAPACITY,74,128,Luminall.COLOR);
     fit(g,Component.literal(""+fluid),56,105,17,TEXT);
     if(inside(mx,my,54,88,21,41))tip=Component.translatable("luminancy.storage.fluid",
         Luminall.SOURCE.get().getFluidType().getDescription(),fluid,Station.CAPACITY);

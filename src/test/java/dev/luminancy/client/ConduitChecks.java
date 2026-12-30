@@ -67,7 +67,10 @@ public final class ConduitChecks {
             check(occupied[index(axis, depth, x, y)] == (pull && edge >= 3 && edge < 5), "end obstruction");
           }
         }
-        checkPipe(PipeMesh.get(faces,pulls), faces, pulls);
+        var pipe=PipeMesh.get(faces,pulls);
+        checkPipe(pipe, faces, pulls);
+        checkRetraction(mesh,faces,3);
+        checkRetraction(pipe,faces,4);
         cases++;
         if (pulls == 0) break;
       }
@@ -75,6 +78,16 @@ public final class ConduitChecks {
     check(cases == 729, "missing connection states");
     checkPipe(PipeMesh.ITEM, 0, 0);
     System.out.println("Conduit and pipe checks passed: 64 face masks, 729 endpoint layouts, all Spectra assignments.");
+  }
+
+  private static void checkRetraction(ConduitMesh mesh,int mask,int radius){
+    for(var dir:Direction.values()){
+      if(ConduitMesh.has(mask,dir))continue;
+      var axis=dir.getAxis();
+      int sign=dir.getAxisDirection().getStep();
+      for(var q:mesh.contents)for(var v:java.util.List.of(q.a(),q.b(),q.c(),q.d()))
+        check((v.point().get(axis)-8)*sign<radius,"contents extend into a gap");
+    }
   }
 
   private static void checkPipe(PipeMesh mesh, int faces, int pulls) {
@@ -138,6 +151,9 @@ public final class ConduitChecks {
         var n=q.normal();
         var d=Direction.getNearest(n.x,n.y,n.z);
         check(!ConduitMesh.has(links,d),"frame on internal wall");
+        double depth=q.a().point().get(d.getAxis());
+        check(d==Direction.DOWN?depth>0 && depth<.035:depth==(d.getAxisDirection().getStep()>0?16:0),
+            "base intersects support or changes tank bounds");
         var a=q.a().point();
         check(q.b().point().subtract(a).cross(q.d().point().subtract(a)).dot(n)>0,"frame winding");
         int axis=d.getAxis().ordinal();

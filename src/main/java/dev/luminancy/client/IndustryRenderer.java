@@ -58,7 +58,7 @@ final class IndustryRenderer {
     u0=tile.getU0();u1=tile.getU1();v0=tile.getV0();v1=tile.getV1();
   }
   private void spectral(Optics.Color color,long time){
-    out=buffers.getBuffer(SPECTRA);rgb=color==null?Luminall.COLOR:color.rgb;alpha=255;light=LightTexture.FULL_BRIGHT;
+    out=buffers.getBuffer(SPECTRA);rgb=color.rgb;alpha=255;light=LightTexture.FULL_BRIGHT;
     int frame=SpectraAnimation.frame(time,0,color);
     u0=0;u1=1;v0=frame/(float)SpectraReservoirRenderer.FRAMES;v1=(frame+1f)/SpectraReservoirRenderer.FRAMES;
   }
@@ -128,7 +128,11 @@ final class IndustryRenderer {
   private void fluidMaterial(FluidStack fluid){
     var prop=IClientFluidTypeExtensions.of(fluid.getFluid());
     var texture=prop.getStillTexture(fluid);
-    material(sprite(texture==null?MissingTextureAtlasSprite.getLocation():texture),prop.getTintColor(fluid),228,worldLight);
+    if(texture==null)texture=prop.getFlowingTexture(fluid);
+    var tile=sprite(texture==null?MissingTextureAtlasSprite.getLocation():texture);
+    if(tile.contents().name().equals(MissingTextureAtlasSprite.getLocation()))
+      tile=sprite(new ResourceLocation("minecraft","block/water_still"));
+    material(tile,prop.getTintColor(fluid),228,worldLight);
   }
   private void itemFill(int amount,int capacity){
     double fraction=Math.min(1,amount/(double)Math.max(1,capacity));
@@ -205,7 +209,7 @@ final class IndustryRenderer {
   }
   private void surface(Vec3 p){vertex(p,u0+(u1-u0)*(float)p.x/16,v0+(v1-v0)*(float)p.z/16);}
 
-  private void drawLine(ConduitMesh mesh, int color, Optics.Color spectra, boolean moving, long time) {
+  private void drawLine(ConduitMesh mesh, int color, Optics.Color spectra, FluidStack fluid, long time) {
     out=buffers.getBuffer(CONDUIT);
     alpha=255;light=worldLight;
     u0=v0=0;u1=v1=1f/32;
@@ -213,8 +217,9 @@ final class IndustryRenderer {
       rgb=q.tint(color);
       draw(q);
     }
-    if(moving){
-      spectral(spectra,time);
+    if(spectra!=null || !fluid.isEmpty()){
+      if(spectra!=null)spectral(spectra,time);
+      else fluidMaterial(fluid);
       for(var q:mesh.contents)draw(q);
     }
     if(!mesh.glass.isEmpty()){
@@ -236,11 +241,19 @@ final class IndustryRenderer {
   static void line(Line line,float partial,PoseStack pose,MultiBufferSource source,int light,int overlay){
     var r=new IndustryRenderer(pose,source,light);
     var mesh=line.spectra ? ConduitMesh.get(line.faces(),line.caps()) : PipeMesh.get(line.faces(),line.caps());
-    int tint=line.spectra ? (line.color()==null ? 0xffffff : line.color().rgb) : Luminall.COLOR;
-    r.drawLine(mesh,tint,line.color(),line.moving() && (!line.spectra || line.color()!=null),line.getLevel().getGameTime());
+    long time=line.getLevel().getGameTime();
+    int tint=0xffffff;
+    if(line.any()){
+      float phase=(Math.floorMod(time,280)+partial)/40f;
+      int index=(int)phase;
+      tint=net.minecraft.util.FastColor.ARGB32.lerp(phase-index,COLORS[index%7+1].rgb,COLORS[(index+1)%7+1].rgb);
+    }else if(line.enabled())tint=line.spectra?line.color().rgb:FLOW;
+    r.drawLine(mesh,tint,line.movingColor(),line.movingFluid(),time);
   }
+  private static final int FLOW=0xffd9bbf5;
+  private static final Optics.Color[] COLORS=Optics.Color.values();
   static void pipeItem(PoseStack pose,MultiBufferSource source,int light){
-    new IndustryRenderer(pose,source,light).drawLine(PipeMesh.ITEM,Luminall.COLOR,null,false,0);
+    new IndustryRenderer(pose,source,light).drawLine(PipeMesh.ITEM,0xffffff,null,FluidStack.EMPTY,0);
   }
   static void hearth(Athanor a,float partial,PoseStack stack,MultiBufferSource source,int light,int overlay){
     stack.pushPose();

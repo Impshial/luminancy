@@ -50,7 +50,10 @@ enum TankFrame {
     return new Shape(List.copyOf(quads),List.copyOf(corners));
   }
   private static void panel(List<Quad> quads,Direction face,float x,float y,float x1,float y1){
-    int depth=face.getAxisDirection()==Direction.AxisDirection.POSITIVE?16:0;
+    // The downward-facing panel is visible through the glass. Separate it
+    // from the supporting face, below the liquid floor at .035 model pixels.
+    // The four vertical walls still extend all the way to the block boundary.
+    double depth=face==Direction.DOWN?.025:face.getAxisDirection()==Direction.AxisDirection.POSITIVE?16:0;
     rect(quads,face,depth,x,y,x1,y1,x/16f,y/16f,x1/16f,y1/16f,false,false);
   }
 }

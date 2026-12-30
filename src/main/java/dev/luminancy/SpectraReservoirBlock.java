@@ -62,12 +62,13 @@ public final class SpectraReservoirBlock extends BaseEntityBlock {
     if(!(w.getBlockEntity(pos) instanceof SpectraReservoirBlockEntity store))return InteractionResult.PASS;
     var held=p.getItemInHand(hand);
     if(held.is(SpectraEquipment.CONTAINER.get()))return transfer(w,pos,p,hand,store);
-    if(store.mounted() && held.isEmpty() && p.isShiftKeyDown()){
+    if(store.mounted() && held.isEmpty() && p.isShiftKeyDown() && p.getOffhandItem().isEmpty() && p.getMainHandItem().isEmpty()){
       if(w.isClientSide)return InteractionResult.SUCCESS;
       if(!(p instanceof ServerPlayer player) || !allowed(w,pos,player)
           || !(w.getBlockEntity(pos.below()) instanceof RitualEntity mount))return InteractionResult.FAIL;
       return mount.retrieve(player,hand);
     }
+    if(p.isShiftKeyDown() && held.is(SpectraEquipment.VIAL.get()))return InteractionResult.PASS;
     if(store.locked() && held.is(SpectraEquipment.VIAL.get()))return InteractionResult.FAIL;
     if(held.is(SpectraEquipment.VIAL.get()))return exchange(w,pos,p,hand,store.contents(),LuminaConfig.RESERVOIR_SU.get(),true,store::set);
     if(!held.isEmpty())return InteractionResult.PASS;
@@ -75,13 +76,14 @@ public final class SpectraReservoirBlock extends BaseEntityBlock {
     return InteractionResult.sidedSuccess(w.isClientSide);
   }
   static InteractionResult transfer(Level world,BlockPos pos,Player player,InteractionHand hand,SpectraReservoirBlockEntity store){
+    if(player.isShiftKeyDown())return InteractionResult.PASS;
     if(world.isClientSide)return InteractionResult.SUCCESS;
     if(!(player instanceof ServerPlayer p) || !allowed(world,pos,p) || store.locked()
         || store.mounted() && !RitualAreas.mayUse(p,pos.below()))return InteractionResult.FAIL;
     var held=p.getItemInHand(hand);
     if(!held.is(SpectraEquipment.CONTAINER.get()))return InteractionResult.FAIL;
     var carried=SpectraContents.of(held);
-    boolean pour=!player.isShiftKeyDown() && carried.units()>0;
+    boolean pour=carried.units()>0;
     if(!pour && !LuminaHooks.get().canDraw(p.serverLevel(),pos,p.getUUID()))return InteractionResult.FAIL;
     return move(p,hand,carried,store.contents(),LuminaConfig.RESERVOIR_SU.get(),pour,store::set);
   }
@@ -90,13 +92,14 @@ public final class SpectraReservoirBlock extends BaseEntityBlock {
         &&LuminaHooks.get().canProcess(player.serverLevel(),pos,player.getUUID())&&!ExtractionCycles.locked(world,pos);
   }
   static InteractionResult transferTank(Level world,BlockPos pos,Player player,InteractionHand hand){
+    if(player.isShiftKeyDown())return InteractionResult.PASS;
     if(world.isClientSide)return InteractionResult.SUCCESS;
     if(!(player instanceof ServerPlayer p)||!allowed(world,pos,p)||!(world.getBlockEntity(pos) instanceof SpectraTank tank))
       return InteractionResult.FAIL;
     var held=p.getItemInHand(hand);
     if(!held.is(SpectraEquipment.CONTAINER.get())&&!held.is(SpectraEquipment.VIAL.get()))return InteractionResult.FAIL;
     var carried=SpectraContents.of(held);
-    boolean pour=carried.units()>0 && !p.isShiftKeyDown();
+    boolean pour=carried.units()>0;
     var stored=(Optics.Color)tank.sharedType();
     var color=pour?carried.color():stored;
     if(color==null || stored!=null && stored!=color || !carried.accepts(color))return InteractionResult.FAIL;
@@ -119,6 +122,7 @@ public final class SpectraReservoirBlock extends BaseEntityBlock {
   }
   static InteractionResult exchange(Level world,BlockPos pos,Player player,InteractionHand hand,SpectraContents placed,
       int capacity,boolean vial,Consumer<SpectraContents> commit){
+    if(player.isShiftKeyDown())return InteractionResult.PASS;
     if(world.isClientSide)return InteractionResult.SUCCESS;
     if(!(player instanceof ServerPlayer p)||!allowed(world,pos,p))return InteractionResult.FAIL;
     ItemStack held=p.getItemInHand(hand);

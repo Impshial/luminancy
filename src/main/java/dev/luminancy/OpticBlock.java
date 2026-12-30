@@ -58,6 +58,9 @@ public final class OpticBlock extends BaseEntityBlock {
     if (!level.isClientSide && level.getBlockEntity(pos) instanceof OpticDevice device) device.checkPower();
   }
   @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player p, InteractionHand hand, BlockHitResult hit) {
+    if (p.isShiftKeyDown() && kind==Optics.Kind.SPECTRA_COLLECTOR &&
+        (p.getItemInHand(hand).is(SpectraEquipment.CONTAINER.get()) || p.getItemInHand(hand).is(SpectraEquipment.VIAL.get())))
+      return InteractionResult.PASS;
     if (!(level.getBlockEntity(pos) instanceof OpticDevice d)) return InteractionResult.PASS;
     if (level.isClientSide) return InteractionResult.SUCCESS;
     if (!(p instanceof ServerPlayer player) || !d.allowed(player)) return InteractionResult.FAIL;

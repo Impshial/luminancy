@@ -88,7 +88,7 @@ final class CommandTanks {
   static int assign(ServerPlayer p,boolean spectra,String name,long amount)throws CommandSyntaxException{
     var target=target(p,true);
     if(!(target instanceof TankCell tank) || !tank.ordinary() || (tank instanceof SpectraTank)!=spectra)
-      throw error("Look directly at "+(spectra?"a finite Spectra Tank":"an ordinary fluid Tank")+" within reach.");
+      throw error("Look directly at "+(spectra?"a finite Spectra Tank":"a Fluid Tank")+" within reach.");
     Object type;
     if(spectra){
       String path=shortName(name);
@@ -101,7 +101,7 @@ final class CommandTanks {
     var cells=checkedGroup(p,tank,true);
     long previous=tank.total(),max=tank.limit();
     String unit=spectra?" SU":" mB";
-    if(!tank.accepts(type))throw error("Tank contains "+title(tank.sharedType())+". Empty it before changing type.");
+    if(!tank.accepts(type))throw error(tank.getBlockState().getBlock().getName().getString()+" contains "+title(tank.sharedType())+". Empty it before changing type.");
     if(amount>max)throw error("Choose a whole amount from 0 to "+max+unit+".");
     if(!tank.setTotal(cells,type,amount))throw error("Tank contents changed. Try again.");
     return report(p,title(type)+" "+previous+" -> "+amount+" / "+max+unit+".");

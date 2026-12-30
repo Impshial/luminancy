@@ -14,7 +14,7 @@ import net.minecraftforge.registries.*;
 
 /** Common registrations; client rendering is initialized only by Forge on the client. */
 public final class Luminall {
-  public static final int COLOR = 0xffd9bbf5;
+  public static final int COLOR = 0xffc49de9;
   public static final DeferredRegister<FluidType> TYPES =
       DeferredRegister.create(ForgeRegistries.Keys.FLUID_TYPES, Luminancy.MOD_ID);
   public static final DeferredRegister<Fluid> FLUIDS =

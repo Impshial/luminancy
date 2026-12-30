@@ -76,11 +76,12 @@ final class CommandInspection {
 
   private static void tank(ServerPlayer p,TankCell cell,List<String> out,List<Component> pages)throws CommandSyntaxException{
     var members=CommandTanks.checkedGroup(p,cell,false);
+    String name=cell instanceof SpectraTank?"Spectra Tank":"Fluid Tank";
     String unit=cell instanceof SpectraTank?" SU":" mB";
     var faces=Arrays.stream(Direction.values()).filter(cell::connected).map(Direction::getName).toList();
     out.add(CommandTanks.title(cell.sharedType())+" · Local "+cell.amount()+" / "+cell.capacity()+unit+
         (cell.ordinary()?"":" (unlimited)"));
-    out.add("Group "+cell.total()+" / "+cell.limit()+unit+" · "+members.size()+(members.size()==1?" Tank":" Tanks")+" · Connected "+list(faces));
+    out.add("Group "+cell.total()+" / "+cell.limit()+unit+" · "+members.size()+" "+name+(members.size()==1?"":"s")+" · Connected "+list(faces));
     // Large builds stay readable in chat. Each line expands to a page on hover.
     if(members.size()<2)return;
     for(int start=0;start<members.size();start+=10){
@@ -91,7 +92,7 @@ final class CommandInspection {
       else{
         var text=Component.literal(String.join("\n",rows));
         var hover=new HoverEvent(HoverEvent.Action.SHOW_TEXT,text);
-        pages.add(Component.literal("Tanks "+(start+1)+"–"+end+" (hover for amounts)")
+        pages.add(Component.literal(name+"s "+(start+1)+"–"+end+" (hover for amounts)")
             .withStyle(s->s.withHoverEvent(hover)));
       }
     }
@@ -146,7 +147,7 @@ final class CommandInspection {
             " thirds of Lumina"+(infuser.transferring[i]?" · Charging":" · Waiting")));
       }
     }else if(block instanceof Line line){
-      out.add((line.spectra?CommandTanks.title(line.color()):"Luminall")+" · "+
+      out.add(line.description().getString()+" · "+
           (line.moving()?"Transferring":"Idle")+" · "+Integer.bitCount(line.faces())+" connections");
     }else return false;
     return true;

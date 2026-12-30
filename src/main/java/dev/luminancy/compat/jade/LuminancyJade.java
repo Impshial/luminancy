@@ -22,6 +22,7 @@ import snownee.jade.api.config.IPluginConfig;
 @WailaPlugin
 public final class LuminancyJade implements IWailaPlugin {
   @Override public void registerClient(IWailaClientRegistration registration) {
+    registration.registerBlockComponent(Transport.INSTANCE,dev.luminancy.LineBlock.class);
     registration.registerBlockComponent(Storage.INSTANCE,dev.luminancy.SpectraTankBlock.class);
     registration.registerBlockComponent(Storage.INSTANCE,dev.luminancy.LuminallTankBlock.class);
     registration.registerBlockComponent(CollectorContents.INSTANCE, OpticBlock.class);
@@ -45,6 +46,21 @@ public final class LuminancyJade implements IWailaPlugin {
         if(state==null || !state.running(accessor.getLevel().getGameTime()) || state.lane(mount.getBlockPos())>=0)
           tooltip.add(mount.stack().getHoverName());
       }
+    }
+  }
+
+  private enum Transport implements IBlockComponentProvider {
+    INSTANCE;
+    @Override public ResourceLocation getUid(){return Luminancy.id("transport");}
+    @Override public void appendTooltip(ITooltip tooltip,BlockAccessor accessor,IPluginConfig config){
+      if(!(accessor.getBlockEntity() instanceof dev.luminancy.Line line))return;
+      tooltip.add(line.description());
+      var hit=accessor.getHitResult();
+      var side=line.target(hit.getLocation(),hit.getDirection());
+      if(side!=null)tooltip.add(line.contact(side));
+      if(!line.movingFluid().isEmpty())tooltip.add(line.movingFluid().getDisplayName());
+      if(line.any() && line.movingColor()!=null)tooltip.add(line.movingColor().spectrumName()
+          .copy().withStyle(s->s.withColor(line.movingColor().rgb)));
     }
   }
 

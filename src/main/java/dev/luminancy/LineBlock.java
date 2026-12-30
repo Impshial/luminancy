@@ -14,7 +14,7 @@ public final class LineBlock extends BaseEntityBlock {
   final boolean spectra;
   private static final Map<Integer,VoxelShape> SHAPES=new java.util.concurrent.ConcurrentHashMap<>();
   LineBlock(boolean spectra){
-    super(Properties.copy(Blocks.GLASS).strength(1.5f).noOcclusion().pushReaction(PushReaction.BLOCK));
+    super(Properties.copy(Blocks.GLASS).strength(1.5f).noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK));
     this.spectra=spectra;
   }
   @Override public RenderShape getRenderShape(BlockState state){return RenderShape.ENTITYBLOCK_ANIMATED;}
