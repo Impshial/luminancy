@@ -369,6 +369,10 @@ public enum Imbuement {
     if(stack.isEmpty())return null;
     var item=stack.getItem();
     var key=net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(item);
+    // Forge returns the fluid owner's item when an imbued empty bucket is filled.
+    // Keep those powers through the transition without enrolling every modded container.
+    if(item instanceof BucketItem && !(item instanceof MobBucketItem)
+        && (item==Luminall.BUCKET.get() || data(stack)!=null))return Family.BUCKET;
     if(key!=null && key.getNamespace().equals("minecraft")){
       String n=key.getPath();
       var family=Family.EXACT.get(n);

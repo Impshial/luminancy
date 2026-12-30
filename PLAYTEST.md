@@ -1,4 +1,4 @@
-# Luminancy 0.10.0 playtest
+# Luminancy 0.10.1 playtest
 
 ## Setup
 
@@ -8,7 +8,7 @@ For an ordinary ritual use a Wand and Altar at the required rank, the finished C
 
 ## Coverage
 
-- Automated checks cover catalog definitions, cost positions, compatible commands, disabled choices, wheel subsets and inlay assets. The Forge suite also exercises selected processing jobs, storage, and placement. See the release report for results.
+- The [Forge gameplay suite](src/test/gameplay.md) checks one scenario per pairing in three modes. It runs 825 server cases and 12 client cases, plus 42 redstone timing checks, nine boat movement checks and six bucket interaction checks. The standard build checks definitions, costs, disabled choices, wheel subsets and inlay assets.
 - The rows below are manual gameplay checks. Their presence here does not imply that the effect or every interaction has passed.
 - Playtest defaults include three string per wool for Unraveling, 20% for Restoration, a three-second Stasis field and ten seconds for guide lights. Configuration values are in FieldTools and ProjectilePowers.
 - A control on an edge means the side face. Workstation shortcuts use the number row while the menu is open. The V wheel controls a placed block with an empty main hand.

@@ -170,6 +170,16 @@ public final class LuminallTankBlock extends BaseEntityBlock {
       machine.synchronize();
       return InteractionResult.CONSUME;
     }
+    // Normal tank clicks also need to preserve the bucket's abilities and disabled set.
+    if (machine.ordinary() && held.is(Items.BUCKET) && Imbuement.count(held)>0 && !player.isCreative()) {
+      if (level.isClientSide) return InteractionResult.SUCCESS;
+      if (ExplorerPowers.fillBucket(player,hand,machine.tank)) {
+        level.playSound(null,pos,net.minecraft.sounds.SoundEvents.BUCKET_FILL,
+            net.minecraft.sounds.SoundSource.BLOCKS,1,1);
+        machine.synchronize();
+      }
+      return InteractionResult.CONSUME;
+    }
     // Buckets require a complete transaction. Consume a rejected click too, so vanilla
     // cannot retry the same filled bucket against the neighboring world block.
     if (machine.ordinary() && held.getItem() instanceof BucketItem bucket
@@ -177,7 +187,7 @@ public final class LuminallTankBlock extends BaseEntityBlock {
       if (level.isClientSide) return InteractionResult.SUCCESS;
       var fluid = FluidUtil.getFluidContained(held).orElse(net.minecraftforge.fluids.FluidStack.EMPTY);
       if (fluid.getAmount()==1000 && machine.insertBucket(fluid)) {
-        if (!player.isCreative()) player.setItemInHand(hand, new ItemStack(Items.BUCKET));
+        if (!player.isCreative()) ExplorerPowers.pour(player,hand);
         var sound = bucket.getFluid().isSame(Fluids.LAVA)
             ? net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_LAVA : net.minecraft.sounds.SoundEvents.BUCKET_EMPTY;
         level.playSound(null,pos,sound,net.minecraft.sounds.SoundSource.BLOCKS,1,1);

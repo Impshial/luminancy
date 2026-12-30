@@ -53,16 +53,24 @@ public final class ExplorerPowers {
       return a.immutable();
     return null;
   }
-  private static void swap(ServerPlayer p,InteractionHand hand,ItemStack result){
+  private static void swap(Player p,InteractionHand hand,ItemStack result){
     var s=p.getItemInHand(hand);PlacedPowers.copy(s,result);
     if(s.getCount()==1)p.setItemInHand(hand,result);
     else{s.shrink(1);p.getInventory().placeItemBackInInventory(result);}
   }
   static int doses(ItemStack s){return s.is(Items.BUCKET)?0:Math.max(1,Math.min(4,s.getTag()==null?1:s.getTag().getInt("luminancy:doses")));}
-  private static void pour(ServerPlayer p,InteractionHand hand){
+  static void pour(Player p,InteractionHand hand){
     var s=p.getItemInHand(hand);
     if(doses(s)>1)s.getOrCreateTag().putInt("luminancy:doses",doses(s)-1);
     else{s.removeTagKey("luminancy:doses");swap(p,hand,new ItemStack(Items.BUCKET));}
+  }
+  static boolean fillBucket(Player p,InteractionHand hand,IFluidHandler tank){
+    var sample=tank.drain(1000,IFluidHandler.FluidAction.SIMULATE);
+    if(sample.getAmount()!=1000)return false;
+    var filled=FluidUtil.getFilledBucket(sample);
+    if(filled.isEmpty() || tank.drain(sample,IFluidHandler.FluidAction.EXECUTE).getAmount()!=1000)return false;
+    swap(p,hand,filled);
+    return true;
   }
   private static boolean bucket(ServerPlayer p,InteractionHand hand,BlockHitResult h){
     var w=p.serverLevel();var s=p.getItemInHand(hand);var q=h.getBlockPos();
@@ -75,9 +83,7 @@ public final class ExplorerPowers {
     var tank=FluidUtil.getFluidHandler(w,q,h.getDirection()).orElse(null);
     if(DECANT.enabled(s) && p.isShiftKeyDown() && tank!=null){
       if(s.is(Items.BUCKET)){
-        var sample=tank.drain(1000,IFluidHandler.FluidAction.SIMULATE);
-        var filled=FluidUtil.getFilledBucket(sample);
-        if(sample.getAmount()==1000 && !filled.isEmpty() && tank.drain(sample,IFluidHandler.FluidAction.EXECUTE).getAmount()==1000)swap(p,hand,filled);
+        fillBucket(p,hand,tank);
       }else{
         var dose=new FluidStack(bucket.getFluid(),1000);
         if(tank.fill(dose,IFluidHandler.FluidAction.SIMULATE)==1000 && tank.fill(dose,IFluidHandler.FluidAction.EXECUTE)==1000)pour(p,hand);
@@ -87,6 +93,19 @@ public final class ExplorerPowers {
     return false;
   }
   @SubscribeEvent(priority=EventPriority.LOWEST) public static void useBlock(RightClickBlock e){
+    // Consume the same tank or extinguishing click on the client. A PASS here
+    // also sends useItem, which can pour the newly filled bucket into the world.
+    if(e.getLevel().isClientSide){
+      var held=e.getItemStack();
+      if(!(held.getItem() instanceof BucketItem) || held.getItem() instanceof MobBucketItem)return;
+      var b=e.getLevel().getBlockState(e.getPos());
+      if(TEMPERING.enabled(held) && held.is(Items.WATER_BUCKET)
+          && (b.getBlock() instanceof CampfireBlock || b.getBlock() instanceof CandleBlock)
+          && b.getValue(CampfireBlock.LIT))done(e);
+      else if(DECANT.enabled(held) && e.getEntity().isShiftKeyDown()
+          && FluidUtil.getFluidHandler(e.getLevel(),e.getPos(),e.getFace()).isPresent())done(e);
+      return;
+    }
     if(!(e.getEntity() instanceof ServerPlayer p) || !edit(p,e.getPos()))return;
     var s=e.getItemStack();var w=p.serverLevel();var q=e.getPos();
     if(bucket(p,e.getHand(),e.getHitVec())){done(e);return;}
@@ -105,6 +124,16 @@ public final class ExplorerPowers {
     var w=p.serverLevel();var s=p.getItemInHand(hand);int amount=doses(s);
     if(amount>0 && (!CISTERN.enabled(s) || amount>=4 || p.isShiftKeyDown()))return false;
     var eye=p.getEyePosition();Fluid flow=null;BlockPos prev=null;
+    // Vanilla can also pick up sources behind flowing water. Preserve that reach
+    // and outline test when Skimmer is off, but keep the bucket's saved powers.
+    if(amount==0 && !SKIMMER.enabled(s)){
+      var hit=w.clip(new ClipContext(eye,eye.add(p.getLookAngle().scale(p.getBlockReach()+.5)),
+          ClipContext.Block.OUTLINE,ClipContext.Fluid.SOURCE_ONLY,p));
+      var q=hit.getBlockPos();
+      return hit.getType()==HitResult.Type.BLOCK && edit(p,q)
+          && p.mayUseItemAt(q.relative(hit.getDirection()),hit.getDirection(),s)
+          && pickup(p,hand,q,w.getBlockState(q),0);
+    }
     for(int i=1;i<=80;i++){
       var q=BlockPos.containing(eye.add(p.getLookAngle().scale(i/16d)));if(q.equals(prev))continue;prev=q;
       if(!edit(p,q))break;
@@ -113,15 +142,20 @@ public final class ExplorerPowers {
         if(flow!=null&&!flow.isSame(fluid.getType()))break;
         if(!fluid.isSource()){if(!SKIMMER.enabled(s))break;flow=fluid.getType();continue;}
         if(amount>0 && fluid.getType().getBucket()!=s.getItem())return false;
-        if(b.getBlock() instanceof BucketPickup a && !(b.getBlock() instanceof AbstractCauldronBlock)){
-          var filled=a.pickupBlock(w,q,b);if(filled.isEmpty())return false;
-          if(amount==0)swap(p,hand,filled);else s.getOrCreateTag().putInt("luminancy:doses",amount+1);
-          sound(w,q,SoundEvents.BUCKET_FILL);return true;
-        }
+        return pickup(p,hand,q,b,amount);
       }
       if(!b.getCollisionShape(w,q).isEmpty())break;
     }
     return false;
+  }
+  private static boolean pickup(ServerPlayer p,InteractionHand hand,BlockPos q,BlockState b,int amount){
+    if(!(b.getBlock() instanceof BucketPickup a) || b.getBlock() instanceof AbstractCauldronBlock)return false;
+    var filled=a.pickupBlock(p.serverLevel(),q,b);
+    if(filled.isEmpty())return false;
+    if(amount==0)swap(p,hand,filled);
+    else p.getItemInHand(hand).getOrCreateTag().putInt("luminancy:doses",amount+1);
+    sound(p.serverLevel(),q,SoundEvents.BUCKET_FILL);
+    return true;
   }
   @SubscribeEvent(priority=EventPriority.LOWEST) public static void item(RightClickItem e){
     if(!(e.getEntity() instanceof ServerPlayer p))return;
@@ -130,6 +164,7 @@ public final class ExplorerPowers {
       swap(p,e.getHand(),MapItem.create(w,p.getBlockX(),p.getBlockZ(),(byte)0,true,false));done(e);
     }else if(s.getItem() instanceof BucketItem b && !(b instanceof MobBucketItem) && (count(s)>0 || doses(s)>1)){
       if(collect(p,e.getHand())){done(e);return;}
+      if(s.is(Items.BUCKET)){e.setCanceled(true);return;}
       if(!s.is(Items.BUCKET) && p.pick(5,1,false) instanceof BlockHitResult hit && hit.getType()==HitResult.Type.BLOCK){
         var dest=hit.getBlockPos().relative(hit.getDirection());
         if(edit(p,dest) && b.emptyContents(p,w,dest,hit,s)){pour(p,e.getHand());done(e);}

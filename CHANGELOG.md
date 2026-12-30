@@ -1,3 +1,12 @@
+# Luminancy 0.10.1
+
+- Overflow now routes items from hoppers, droppers and Forge insertion helpers past full chests. Sieve also filters items pulled into a hopper.
+- Wake Rider applies its speed boost to the player steering the boat. Portage clears a one-block bank and Trawl checks actual chest boat travel.
+- Flywheel now accounts for the weight of chest and hopper minecarts.
+- Decant works with Luminall. Tank transfers preserve bucket imbuements and disabled settings, and a Cistern transfers one dose per pour. Skimmer preserves bucket settings on ordinary pickups.
+- A tank transfer or Tempering click no longer triggers a second bucket action.
+- Use matching 0.10.1 builds on client and server.
+
 # Luminancy 0.10.0
 
 - Craft a Novice wand using iron. Customize the crystal, housing, handle and cap in the Wand Crafter. The Lumina gauge shows the selected wand.

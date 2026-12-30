@@ -69,6 +69,11 @@ public final class PowerDisplay {
   public static boolean receive(String kind,CompoundTag n){
     var mc=Minecraft.getInstance();
     if(mc.level==null)return false;
+    if(kind.equals("boat_powers")){
+      if(mc.level.getEntity(n.getInt("Entity")) instanceof net.minecraft.world.entity.vehicle.Boat boat)
+        StoragePowers.rowing(boat,n);
+      return true;
+    }
     if(kind.equals("inlay")){InlayDisplay.sync(n);return true;}
     if(kind.equals("bench")){bench=n;return true;}
     if(kind.equals("echo_direction")){

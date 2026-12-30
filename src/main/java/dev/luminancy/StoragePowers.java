@@ -46,7 +46,10 @@ public final class StoragePowers {
     return ItemStack.EMPTY;
   }
   public static boolean filter(boolean vanilla,Container c,ItemStack stack){
-    return vanilla && accepts(source(c),stack);
+    // Forge pulls from the handler above directly into dest.setItem. Both that
+    // path and vanilla hopper insertion first ask the destination for permission.
+    if(!vanilla || !(c instanceof HopperBlockEntity || c instanceof MinecartHopper))return vanilla;
+    return accepts(source(c),stack);
   }
   private static boolean accepts(ItemStack s,ItemStack stack){
     if(!SIEVE.enabled(s))return true;
@@ -61,10 +64,6 @@ public final class StoragePowers {
     var stack=c.getItem(slot);
     return stack.isEmpty()?0:Math.max(0,Math.min(amount,matches(c,stack)-1));
   }
-  public static boolean reject(net.minecraftforge.items.wrapper.InvWrapper wrapper,ItemStack stack){
-    var c=wrapper.getInv();
-    return (c instanceof HopperBlockEntity || c instanceof MinecartHopper) && !accepts(source(c),stack);
-  }
   public static boolean reserve(boolean vanilla,Container c,ItemStack stack){
     return vanilla && (!RESERVE_STOCK.enabled(source(c)) || matches(c,stack)>1);
   }
@@ -78,16 +77,57 @@ public final class StoragePowers {
     return be==null?null:be.getCapability(ForgeCapabilities.ITEM_HANDLER,d).orElse(null);
   }
   private static final ThreadLocal<Boolean> forwarding=new ThreadLocal<>();
+  private static ChestBlockEntity outlet(Container c){
+    if(c instanceof ChestBlockEntity chest && OVERFLOW.enabled(source(chest)))return chest;
+    if(c instanceof CompoundContainer pair){
+      for(String key:List.of("f_18910_","f_18911_")){
+        var half=read(pair,CompoundContainer.class,key);
+        if(half instanceof ChestBlockEntity chest && OVERFLOW.enabled(source(chest)))return chest;
+      }
+    }
+    return null;
+  }
+  // A full chest normally short-circuits ejectItems before addItem can try the overflow route.
+  // Keep vanilla in charge of payment, cooldown, and restoring the item if every outlet is full.
+  public static boolean full(boolean vanilla,Container into){
+    return vanilla && (forwarding.get()!=null || outlet(into)==null);
+  }
   public static ItemStack overflow(ItemStack left,Container from,Container into){
-    if(left.isEmpty() || forwarding.get()!=null || !(into instanceof ChestBlockEntity chest) || !(chest.getLevel() instanceof ServerLevel w))return left;
-    var s=source(into);if(!OVERFLOW.enabled(s))return left;
+    return forward(left,from,into,false);
+  }
+  // A Forge insertion must finish trying the original inventory before forwarding its remainder.
+  public static ItemStack overflow(ItemStack left,IItemHandler into,boolean simulate){
+    return into instanceof net.minecraftforge.items.wrapper.InvWrapper wrapper
+        ?forward(left,null,wrapper.getInv(),simulate):left;
+  }
+  public static ItemStack stackedOverflow(ItemStack left,IItemHandler into,boolean simulate){
+    // Forge delegates non-stackables to insertItem, which already tried forwarding.
+    return left.isStackable()?overflow(left,into,simulate):left;
+  }
+  public static ItemStack dropperOverflow(ItemStack left,BlockEntity source,IItemHandler into){
+    // Dropper transactions bypass HopperBlockEntity.addItem and both public Forge
+    // helpers. Their caller only debits the slot if this returns no remainder.
+    return source instanceof DropperBlockEntity from && into instanceof net.minecraftforge.items.wrapper.InvWrapper wrapper
+        ?forward(left,from,wrapper.getInv(),false):left;
+  }
+  private static ItemStack forward(ItemStack left,Container from,Container into,boolean simulate){
+    if(left.isEmpty() || forwarding.get()!=null)return left;
+    var chest=outlet(into);
+    if(chest==null || !(chest.getLevel() instanceof ServerLevel w))return left;
+    var s=source(chest);
+    if(!PlacedPowers.allowed(w,chest.getBlockPos(),s))return left;
     forwarding.set(true);
     try{
       for(var d:Direction.values()){
         var q=chest.getBlockPos().relative(d);
-        if(!PlacedPowers.allowed(w,q,s) || w.getBlockEntity(q)==from)continue;
+        if(!PlacedPowers.allowed(w,q,s))continue;
+        var target=w.getBlockEntity(q);
+        if(target==null || target==from || target instanceof Container c &&
+            (into instanceof CompoundContainer dst && dst.contains(c) || from instanceof CompoundContainer src && src.contains(c)))continue;
+        if(target instanceof HopperBlockEntity && target.getBlockState().getOptionalValue(HopperBlock.FACING).orElse(null)==d.getOpposite())continue;
+        if(target instanceof DropperBlockEntity && target.getBlockState().getOptionalValue(DropperBlock.FACING).orElse(null)==d.getOpposite())continue;
         var out=handler(w,q,d.getOpposite());if(out==null)continue;
-        left=ItemHandlerHelper.insertItemStacked(out,left,false);if(left.isEmpty())break;
+        left=ItemHandlerHelper.insertItemStacked(out,left,simulate);if(left.isEmpty())break;
       }
       return left;
     }finally{forwarding.remove();}
@@ -302,30 +342,104 @@ public final class StoragePowers {
   private static int fullness(Container c){
     int count=0;for(int i=0;i<c.getContainerSize();i++)count+=c.getItem(i).getCount();return count;
   }
+  // A player steers their boat locally. Server-side position nudges get overwritten
+  // by the next movement packet. Send only changes in driver or available powers.
+  private static final class BoatState {
+    int driver=-1;
+    boolean wake,portage;
+    Vec3 scan;
+  }
+  private static final Map<Boat,BoatState> boats=new WeakHashMap<>();
+  private static final String ROWING="luminancy:rowing";
+  private static void boat(ServerLevel w,Boat b,ItemStack s){
+    var state=boats.computeIfAbsent(b,k->new BoatState());
+    if(b.getControllingPassenger() instanceof ServerPlayer p){
+      boolean wake=WAKE_RIDER.enabled(s),portage=PORTAGE.enabled(s);
+      if(state.driver!=p.getId() || state.wake!=wake || state.portage!=portage){
+        state.driver=p.getId();state.wake=wake;state.portage=portage;
+        var data=new CompoundTag();
+        data.putInt("Entity",b.getId());data.putBoolean("Wake",wake);data.putBoolean("Portage",portage);
+        LuminaNetwork.update(p,"boat_powers",data);
+      }
+    }else state.driver=-1;
+    if(!b.isVehicle() && MOORING.enabled(s))push(b,b.getDeltaMovement().multiply(0,1,0));
+    // tickNonPassenger resets xo/zo after receiving the rider's move, so compare
+    // with our own previous scan instead. Vertical bobbing alone is not travel.
+    if(b instanceof Container c && TRAWL.enabled(s)){
+      if(state.scan==null)state.scan=b.position();
+      else if(b.tickCount%4==0){
+        if(b.position().subtract(state.scan).horizontalDistanceSqr()>.001)
+          collect(w,c,s,b.position(),false,false,true);
+        state.scan=b.position();
+      }
+    }else state.scan=null;
+  }
+  public static void rowing(Boat b,CompoundTag data){
+    b.getPersistentData().remove("luminancy:steady");
+    b.getPersistentData().put(ROWING,data);
+  }
+  static void row(Boat b,boolean wake,boolean portage){
+    var n=b.getPersistentData();
+    boolean rowing=b.getPaddleState(0) && b.getPaddleState(1);
+    boolean straight=wake && rowing && b.isInWater() && !b.horizontalCollision
+        && Math.abs(net.minecraft.util.Mth.wrapDegrees(b.getYRot()-b.yRotO))<3;
+    int ticks=straight?Math.min(60,n.getInt("luminancy:steady")+1):0;
+    n.putInt("luminancy:steady",ticks);
+    if(ticks==60){
+      var delta=new Vec3(b.getX()-n.getDouble("luminancy:lastX"),0,b.getZ()-n.getDouble("luminancy:lastZ"));
+      if(delta.lengthSqr()<=1)shift(b,delta.scale(.2));
+    }
+    if(portage && rowing && b.horizontalCollision && b.isInWater())portage(b);
+    n.putDouble("luminancy:lastX",b.getX());n.putDouble("luminancy:lastZ",b.getZ());
+  }
+  private static void portage(Boat b){
+    // The hull rides partly below water. Clear a bank one block above the
+    // waterline, but never climb a taller wall or push a passenger into a roof.
+    var level=b.level();
+    var hull=b.getBoundingBox();
+    var lip=hull.inflate(.02,0,.02);
+    double lift=level.noCollision(b,lip.move(0,1,0))?1:b.getBlockY()+2-b.getY();
+    var step=Vec3.directionFromRotation(0,b.getYRot()).scale(.12).add(0,lift,0);
+    if(!level.noCollision(b,lip.move(0,lift,0)) || !level.noCollision(b,hull.expandTowards(0,lift,0))
+        || !level.noCollision(b,hull.move(step))
+        || b.getPassengers().stream().anyMatch(r->!level.noCollision(r,r.getBoundingBox().expandTowards(step))))return;
+    shift(b,step);
+  }
+  private static void flywheel(AbstractMinecart cart,Vec3 velocity){
+    var rail=cart.level().getBlockState(cart.blockPosition());
+    if(!rail.is(Blocks.RAIL) || cart.isInWater() || Math.abs(velocity.y)>.001)return;
+    var shape=rail.getValue(RailBlock.SHAPE);
+    if(shape!=net.minecraft.world.level.block.state.properties.RailShape.NORTH_SOUTH &&
+        shape!=net.minecraft.world.level.block.state.properties.RailShape.EAST_WEST)return;
+    double speed=velocity.horizontalDistance(),limit=cart.getMaxSpeedWithRail();
+    if(speed<=0 || speed>=limit)return;
+    // Undo half of the actual vanilla drag. Container carts use a different
+    // factor that depends on their load; querying unopened loot would unpack it.
+    double drag=cart.isVehicle()?.997:.96;
+    if(cart instanceof AbstractMinecartContainer storage){
+      drag=.98;
+      if(storage.getLootTable()==null)
+        drag+=.001*(15-net.minecraft.world.inventory.AbstractContainerMenu.getRedstoneSignalFromContainer(storage));
+    }
+    double gain=Math.min(limit/speed,1/Math.sqrt(drag));
+    push(cart,velocity.multiply(gain,1,gain));
+  }
   public static void vehicle(Entity a){
+    if(a.level().isClientSide && a instanceof Boat b && b.isControlledByLocalInstance()
+        && b.getControllingPassenger() instanceof Player && b.getPersistentData().contains(ROWING)){
+      var data=b.getPersistentData().getCompound(ROWING);
+      row(b,data.getBoolean("Wake"),data.getBoolean("Portage"));
+      return;
+    }
     if(!(a.level() instanceof ServerLevel w) || !a.getPersistentData().contains(VEHICLE))return;
     var n=a.getPersistentData();var s=vehicleStack(a);var q=a.blockPosition();var v=a.getDeltaMovement();
     if(a instanceof Boat b){
-      if(!a.isVehicle() && MOORING.enabled(s))push(a,v.multiply(0,1,0));
-      boolean row=b.getPaddleState(0) && b.getPaddleState(1);
-      if(WAKE_RIDER.enabled(s)){
-        int t=row && b.isInWater() && Math.abs(b.getYRot()-b.yRotO)<3 && !b.horizontalCollision?n.getInt("Straight")+1:0;
-        n.putInt("Straight",t);
-        if(t>=60){var delta=b.position().subtract(b.xo,b.yo,b.zo).multiply(.2,0,.2);shift(b,delta);}
-      }
-      if(row && b.horizontalCollision && PORTAGE.enabled(s) && w.noCollision(b,b.getBoundingBox().move(0,1,0))
-          && b.getPassengers().stream().allMatch(r->w.noCollision(r,r.getBoundingBox().move(0,1,0))))shift(b,new Vec3(0,1,0));
-      if(b instanceof Container c && TRAWL.enabled(s) && b.tickCount%4==0 && b.position().distanceToSqr(b.xo,b.yo,b.zo)>.001)
-        collect(w,c,s,b.position(),false,false,true);
+      boat(w,b,s);
       return;
     }
     if(BRAKE.enabled(s) && a.getFirstPassenger() instanceof Player p && p.zza<0)
       push(a,v.horizontalDistance()<.03?Vec3.ZERO:v.multiply(.65,1,.65));
-    else if(FLYWHEEL.enabled(s) && w.getBlockState(q).is(Blocks.RAIL) && Math.abs(v.y)<.001
-        && Math.min(Math.abs(v.x),Math.abs(v.z))<.001 && v.horizontalDistance()<.39){
-      double gain=1/Math.sqrt(a.isVehicle()?.997:.96);
-      push(a,v.multiply(gain,1,gain));
-    }
+    else if(FLYWHEEL.enabled(s) && a instanceof AbstractMinecart cart)flywheel(cart,v);
     if(!(a instanceof Container c))return;
     if(WIDE_MOUTH.enabled(s) && a instanceof MinecartHopper h && h.isEnabled() && w.getBlockState(q.above()).isAir())
       collect(w,c,s,q.above().getCenter(),true,false,false);
