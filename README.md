@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.10.1 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.10.2 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -102,7 +102,7 @@ Single-color Spectra beams are one texture pixel narrower than the white source 
 
 ## Orrery and Guilds
 
-Use matching 0.10.1 builds on client and server. Back up the world before upgrading. The server stores personal discoveries, analysis jobs, Guilds and notes in the overworld's `data/luminancy_knowledge.dat`. Keep this file with the world. On first login, old Oculus records retain their discoveries. Only an explicit completed analysis unlocks the recorded amounts. Older scans lack timestamps, so their initial backlog uses registry key order. New scans use discovery order.
+Use matching 0.10.2 builds on client and server. Back up the world before upgrading. The server stores personal discoveries, analysis jobs, Guilds and notes in the overworld's `data/luminancy_knowledge.dat`. Keep this file with the world. On first login, old Oculus records retain their discoveries. Only an explicit completed analysis unlocks the recorded amounts. Older scans lack timestamps, so their initial backlog uses registry key order. New scans use discovery order.
 
 Craft the Orrery at the Artisan's Bench using 100 mB Luminall and 25 SU Essentia. Use an empty tank.
 
@@ -308,9 +308,9 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.10.1.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-0.10.2.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.10.1`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.10.1`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.10.2`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.10.2`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

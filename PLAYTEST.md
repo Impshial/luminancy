@@ -1,4 +1,4 @@
-# Luminancy 0.10.1 playtest
+# Luminancy 0.10.2 playtest
 
 ## Setup
 

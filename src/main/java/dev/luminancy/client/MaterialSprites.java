@@ -19,12 +19,12 @@ import net.minecraftforge.fml.common.Mod;
     modid = Luminancy.MOD_ID,
     bus = Mod.EventBusSubscriber.Bus.MOD,
     value = Dist.CLIENT)
-public final class LanternSprites implements SpriteSource {
+public final class MaterialSprites implements SpriteSource {
   private static SpriteSourceType type;
 
   @SubscribeEvent
   public static void register(RegisterClientReloadListenersEvent event) {
-    type = SpriteSources.register("luminancy:lantern", Codec.unit(new LanternSprites()));
+    type = SpriteSources.register("luminancy:materials", Codec.unit(new MaterialSprites()));
   }
 
   @Override
@@ -34,12 +34,17 @@ public final class LanternSprites implements SpriteSource {
 
   @Override
   public void run(ResourceManager resources, Output output) {
-    add(resources, output, "item/lantern", "item/lumina_lantern");
-    add(resources, output, "block/lantern", "block/lumina_lantern");
+    add(resources, output, "item/lantern", "item/lumina_lantern", MaterialSprites::lantern);
+    add(resources, output, "block/lantern", "block/lumina_lantern", MaterialSprites::lantern);
+    add(resources, output, "block/glass", "block/binding_glass", MaterialSprites::glass);
+  }
+
+  private interface Tint {
+    int apply(int pixel, int x, int y, int width, int height);
   }
 
   private static void add(
-      ResourceManager resources, Output output, String source, String target) {
+      ResourceManager resources, Output output, String source, String target, Tint tint) {
     var file = TEXTURE_ID_CONVERTER.idToFile(new ResourceLocation("minecraft", source));
     resources
         .getResource(file)
@@ -55,14 +60,12 @@ public final class LanternSprites implements SpriteSource {
                                 .getSection(AnimationMetadataSection.SERIALIZER)
                                 .orElse(AnimationMetadataSection.EMPTY);
                         var image = NativeImage.read(stream);
+                        var frame = animation.calculateFrameSize(image.getWidth(), image.getHeight());
                         for (int y = 0; y < image.getHeight(); y++)
                           for (int x = 0; x < image.getWidth(); x++)
-                            image.setPixelRGBA(x, y, recolor(image.getPixelRGBA(x, y)));
-                        return new SpriteContents(
-                            Luminancy.id(target),
-                            animation.calculateFrameSize(image.getWidth(), image.getHeight()),
-                            image,
-                            animation);
+                            image.setPixelRGBA(x, y, tint.apply(image.getPixelRGBA(x, y),
+                                x % frame.width(), y % frame.height(), frame.width(), frame.height()));
+                        return new SpriteContents(Luminancy.id(target), frame, image, animation);
                       } catch (IOException ex) {
                         LogUtils.getLogger().error("Could not load {}", file, ex);
                         return null;
@@ -71,7 +74,7 @@ public final class LanternSprites implements SpriteSource {
   }
 
   // NativeImage stores ABGR. Read a private copy of each frame; preserve the original alpha.
-  static int recolor(int pixel) {
+  private static int lantern(int pixel, int x, int y, int width, int height) {
     int r = pixel & 255, g = pixel >>> 8 & 255, b = pixel >>> 16 & 255;
     if ((pixel >>> 24) == 0) return pixel;
     if (r < g || g <= b || r - b < 32) return pixel;
@@ -80,5 +83,18 @@ public final class LanternSprites implements SpriteSource {
     g = light * light / 260;
     b = Math.min(255, 68 + light);
     return pixel & 0xff000000 | b << 16 | g << 8 | r;
+  }
+
+  // One flat hue per edge. Leave the glass highlights and transparency to the active pack.
+  static int glass(int pixel, int x, int y, int width, int height) {
+    if ((pixel >>> 24) == 0) return pixel;
+    int rim = Math.max(1, Math.min(width, height) / 16);
+    int rgb;
+    if (y < rim) rgb = 0x8defff;
+    else if (y >= height - rim) rgb = 0xffadde;
+    else if (x < rim) rgb = 0x92f5ce;
+    else if (x >= width - rim) rgb = 0xc7a0ff;
+    else return pixel;
+    return (pixel & 0xff000000) | (Integer.reverseBytes(rgb) >>> 8);
   }
 }

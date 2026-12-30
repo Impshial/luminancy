@@ -1,3 +1,8 @@
+# Luminancy 0.10.2
+
+- Binding Glass uses the regular glass cube model. Binding Glass Panes use the regular pane item model. Both keep the active glass texture's clear center and highlights, with a flat iridescent color on each edge.
+- The crafting recipes and uses of both materials are unchanged.
+
 # Luminancy 0.10.1
 
 - Overflow now routes items from hoppers, droppers and Forge insertion helpers past full chests. Sieve also filters items pulled into a hopper.

@@ -1,6 +1,6 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "minecraft:item/glass",
   "textures": {
-    "layer0": "luminancy:item/binding_glass"
+    "all": "luminancy:block/binding_glass"
   }
 }
