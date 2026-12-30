@@ -18,6 +18,20 @@ record WheelLayout(double x,double y,double radius,boolean captionAbove){
   Rect button(boolean enable){
     return new Rect(x-.26*radius,y+(enable?.083:.217)*radius,.52*radius,.117*radius);
   }
+  // Check a whole text row, including its closest point to the hub and both spokes.
+  boolean fitsRow(int index,int count,double cx,double cy,double halfWidth,double halfHeight){
+    double dx=cx-x,dy=cy-y,pad=.026*radius;
+    if(Math.hypot(Math.abs(dx)+halfWidth,Math.abs(dy)+halfHeight)>radius-pad
+        || Math.hypot(Math.max(0,Math.abs(dx)-halfWidth),Math.max(0,Math.abs(dy)-halfHeight))<HUB*radius+pad)
+      return false;
+    if(count==1)return true;
+    for(int side=-1;side<=1;side+=2){
+      double angle=TAU*(index+side*.5)/count;
+      double nx=-side*Math.cos(angle),ny=-side*Math.sin(angle);
+      if(dx*nx+dy*ny<pad+halfWidth*Math.abs(nx)+halfHeight*Math.abs(ny))return false;
+    }
+    return true;
+  }
   int hit(double mx,double my,int count){
     double dx=mx-x,dy=my-y,dist=dx*dx+dy*dy;
     if(dist>radius*radius || count==0)return NONE;

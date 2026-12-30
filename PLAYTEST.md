@@ -1,10 +1,16 @@
-# Luminancy 0.10.3 playtest
+# Luminancy 0.10.4 playtest
 
 ## Setup
 
 Use a disposable 1.20.1 Forge 47.4.10 world. Select the named target and run `/luminancy imbue <id>` with the ID in each row. For blocks, place the item after adding the ability or aim at the placed block with an empty main hand. For vehicles and ammo, apply the ability before placing or firing. Equip wearables. Check each row in isolation, then hold V, disable the ability and repeat. Enable it, add the other choices with `/luminancy imbue all`, then repeat. Compare with `/luminancy unimbue all` and check the inlays on each change.
 
 For an ordinary ritual use a Wand and Altar at the required rank, the finished Catalyst and the SU displayed in the Librum. Try one SU short, then the full amount. Verify one Catalyst and one quote per impact, including a stack of identical arrows or rockets. Save, reload and recheck the disabled set and all unaffected tags.
+
+## Wand spells
+
+- Attune ten spells including Mass Levitation, Mass Lightning and Conjure Bridge. Hold V and change the active spell. Check that every name and status stays inside its slice at different GUI scales.
+- Pick up a block with Float Block. Aim at a floor and then a wall. Place the block in each position and check that it fills the indicated cube. Aim into the sky to check that the outline disappears. Switch spells while carrying a block to check that it returns to its original position.
+- Cast Meteor over dirt near a mob. With `/gamerule mobGriefing false`, check that the mob takes damage and the dirt stays intact. Repeat with the rule enabled and check for a crater. Change the rule during a cast to check that the value at impact applies.
 
 ## Wand cooldown
 

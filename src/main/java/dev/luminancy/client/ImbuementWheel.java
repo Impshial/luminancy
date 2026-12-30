@@ -29,6 +29,7 @@ public final class ImbuementWheel extends Screen {
   private final InputConstants.Key binding;
   private final WheelFace face=new WheelFace();
   private WheelLayout layout;
+  private Label[] labels;
   private int disabled;
 
   private ImbuementWheel(int slot,ItemStack held,List<WheelEntry> entries){
@@ -71,6 +72,8 @@ public final class ImbuementWheel extends Screen {
   @Override protected void init(){
     int hud=minecraft.gameMode!=null && minecraft.gameMode.hasExperience()?45:27;
     layout=WheelLayout.fit(width,height,hud);
+    labels=new Label[entries.size()];
+    for(int i=0;i<labels.length;i++)labels[i]=fitLabel(i);
   }
   @Override public boolean isPauseScreen(){return false;}
   @Override public void removed(){
@@ -122,25 +125,56 @@ public final class ImbuementWheel extends Screen {
     g.drawString(font,line,0,0,color);
     g.pose().popPose();
   }
-  private void label(GuiGraphics g,int i){
+  private record Label(List<FormattedCharSequence> lines,double x,double y,float size,float statusSize){
+    double lineY(int k){return y+5.5*((2*k+1-lines.size())*size-statusSize);}
+    double statusY(){return y+5.5*lines.size()*size;}
+  }
+  private Label fitLabel(int i){
     var ability=entries.get(i);
     double angle=TAU*i/entries.size(),r=layout.radius();
-    double x=layout.x()+Math.sin(angle)*.717*r,y=layout.y()-Math.cos(angle)*.675*r;
-    boolean on=(disabled&ability.bit())==0;
-    double max=r*(Math.abs(Math.sin(angle))>.82?.502:.67);
+    double x=layout.x()+Math.sin(angle)*.717*r,y=layout.y()-Math.cos(angle)*.717*r;
     var name=ability.title();
-    float stateSize=scale(r/96,r/84),size=stateSize;
-    if(font.width(name)*size>max && font.width(name)*size<=1.34*max)
-      size=scale(size,max/font.width(name));
-    var lines=font.split(name,Math.max(1,(int)(max/size)));
-    if(lines.size()>2){
-      size=(float)Math.min(size,max*1.45/font.width(name));
-      lines=font.split(name,Math.max(1,(int)(max/size)));
+    int longest=1;
+    for(String word:name.getString().split("\\s+"))longest=Math.max(longest,font.width(word));
+    var options=List.of(List.of(name.getVisualOrderText()),font.split(name,longest+1));
+    int statusWidth=Math.max(font.width(text(ability.exclusive()?"active":"on")),
+        font.width(text(ability.exclusive()?"prepared":"off")));
+    // Prefer whole physical pixels. Only use subpixel scaling on very small windows.
+    double gui=minecraft.getWindow().getGuiScale();
+    double pixels=Math.max(1,Math.round(r*gui/105));
+    for(;pixels>=.4;pixels=pixels>1?pixels-1:pixels*.9){
+      float size=(float)(pixels/gui);
+      float status=(float)((pixels>1?Math.round(pixels*.75):pixels)/gui);
+      for(var lines:options){
+        // Nudge the group into the wider part of a diagonal slice before shrinking it.
+        for(int step=0;step<=5;step++){
+          for(int dir=0;dir<(step==0?1:8);dir++){
+            double cx=x+Math.cos(dir*TAU/8)*step*.02*r;
+            double cy=y+Math.sin(dir*TAU/8)*step*.02*r;
+            var label=new Label(lines,cx,cy,size,status);
+            if(fits(i,label,statusWidth))return label;
+          }
+        }
+      }
     }
-    double pitch=Math.min(12*stateSize,r*.128);
-    double top=y-lines.size()*pitch*.5;
-    for(int k=0;k<lines.size();k++)centered(g,lines.get(k),x,top+k*pitch,size,0xffffff);
-    centered(g,text(ability.exclusive()?(on?"active":"prepared"):on?"on":"off").getVisualOrderText(),x,top+lines.size()*pitch,stateSize,on?ability.accent().rgb:0xaaaaaa);
+    float minimum=(float)(.4/gui);
+    return new Label(options.get(1),x,y,minimum,minimum);
+  }
+  private boolean fits(int index,Label label,int statusWidth){
+    for(int k=0;k<label.lines.size();k++){
+      double halfWidth=(font.width(label.lines.get(k))+2)*label.size*.5;
+      if(!layout.fitsRow(index,entries.size(),label.x,label.lineY(k),halfWidth,5*label.size))return false;
+    }
+    return layout.fitsRow(index,entries.size(),label.x,label.statusY(),(statusWidth+2)*label.statusSize*.5,5*label.statusSize);
+  }
+  private void label(GuiGraphics g,int i){
+    var ability=entries.get(i);
+    var label=labels[i];
+    boolean on=(disabled&ability.bit())==0;
+    for(int k=0;k<label.lines.size();k++)
+      centered(g,label.lines.get(k),label.x,label.lineY(k),label.size,0xffffff);
+    var state=text(ability.exclusive()?(on?"active":"prepared"):on?"on":"off");
+    centered(g,state.getVisualOrderText(),label.x,label.statusY(),label.statusSize,on?ability.accent().rgb:0xaaaaaa);
   }
   private void caption(GuiGraphics g,int index){
     boolean above=layout.captionAbove();

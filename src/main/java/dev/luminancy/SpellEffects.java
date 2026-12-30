@@ -8,9 +8,12 @@ import net.minecraft.server.level.*;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.*;
@@ -52,13 +55,17 @@ public final class SpellEffects {
       display.setPos(at.add(-scale/2,scale>1?24:-scale/2,-scale/2));
       return world.addFreshEntity(display);
     }
+    void release(ServerPlayer p){
+      held=null;
+      if(p.connection!=null && !p.hasDisconnected())LuminaNetwork.update(p,"float_block",new CompoundTag());
+    }
     void end(ServerPlayer p,boolean expired){
       if(display!=null)display.discard();
       if(held!=null){
         var q=BlockPos.containing(at);
         if(p.level()!=world||!world.hasChunkAt(q)||!world.isEmptyBlock(q)||!SpellTerrain.put(p,q,held,Direction.UP))
           p.getInventory().placeItemBackInInventory(new ItemStack(held.getBlock()));
-        held=null;
+        release(p);
       }
       if(grantedFlight&&!p.isCreative()&&!p.isSpectator()){
         p.getAbilities().mayfly=false;p.getAbilities().flying=false;p.onUpdateAbilities();
@@ -70,7 +77,9 @@ public final class SpellEffects {
       switch(spell){
         case FLOAT -> {
           if(Spell.active(Spell.accessible(p,p.getMainHandItem()))!=spell||display.isRemoved())return false;
-          var target=p.pick(4,1,false).getLocation().subtract(p.getLookAngle().scale(.45));
+          var destination=floatTarget(p,1,held);
+          var target=destination!=null?destination.getBlockPos().getCenter()
+              :p.pick(4,1,false).getLocation().subtract(p.getLookAngle().scale(.45));
           display.setPos(target.x-.32,target.y-.32,target.z-.32);
           return true;
         }
@@ -84,7 +93,8 @@ public final class SpellEffects {
           world.sendParticles(ParticleTypes.FLAME,v.x,v.y+2,v.z,24,.8,.6,.8,.05);
           if(age<30&&world.getBlockState(BlockPos.containing(v)).isAir())return true;
           if(SpellTerrain.allowed(p,BlockPos.containing(v)))
-            world.explode(p,v.x,v.y,v.z,6,Level.ExplosionInteraction.TNT);
+            world.explode(p,v.x,v.y,v.z,6,world.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
+                ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
           return false;
         }
         case GRAVITY_WELL -> {
@@ -147,15 +157,28 @@ public final class SpellEffects {
     if(!cast.world.removeBlock(pos,false)){cast.display.discard();return false;}
     cast.held=state;
     active.computeIfAbsent(p,k->new EnumMap<>(Spell.class)).put(Spell.FLOAT,cast);
+    var data=new CompoundTag();
+    data.putInt("State",Block.getId(state));
+    LuminaNetwork.update(p,"float_block",data);
     return true;
+  }
+  // The preview and the server both target the empty cell against the face under the crosshair.
+  public static BlockHitResult floatTarget(Player p,float partial,BlockState held){
+    var hit=(BlockHitResult)p.pick(5,partial,false);
+    if(hit.getType()!=HitResult.Type.BLOCK)return null;
+    var pos=hit.getBlockPos().relative(hit.getDirection());
+    var level=p.level();
+    if(level.isOutsideBuildHeight(pos)||!level.getWorldBorder().isWithinBounds(pos)
+        ||!level.hasChunkAt(pos)||!level.isEmptyBlock(pos)||!held.canSurvive(level,pos)
+        ||!level.isUnobstructed(held,pos,net.minecraft.world.phys.shapes.CollisionContext.empty()))return null;
+    return hit.withPosition(pos);
   }
   static boolean placeHeld(ServerPlayer p){
     var c=get(p,Spell.FLOAT);
-    var hit=(BlockHitResult)p.pick(5,1,false);
-    if(c==null||hit.getType()!=HitResult.Type.BLOCK||p.level()!=c.world)return false;
-    var q=hit.getBlockPos().relative(hit.getDirection());
-    if(!c.world.isEmptyBlock(q)||!SpellTerrain.put(p,q,c.held,hit.getDirection()))return false;
-    c.held=null;c.end(p,false);active.get(p).remove(Spell.FLOAT);return true;
+    if(c==null||p.level()!=c.world)return false;
+    var target=floatTarget(p,1,c.held);
+    if(target==null||!SpellTerrain.put(p,target.getBlockPos(),c.held,target.getDirection()))return false;
+    c.release(p);c.end(p,false);active.get(p).remove(Spell.FLOAT);return true;
   }
   @SubscribeEvent public static void damage(LivingDamageEvent e){
     if(e.getEntity() instanceof ServerPlayer p){

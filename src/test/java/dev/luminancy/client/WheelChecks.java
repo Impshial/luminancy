@@ -24,6 +24,13 @@ public final class WheelChecks {
       var wheel=WheelLayout.fit(dimensions[0],dimensions[1],45);
       double x=wheel.x(),y=wheel.y(),r=wheel.radius();
       check(x>=r && y>=r && x+r<=dimensions[0] && y+r<=dimensions[1]-45+.001,"wheel clears HUD");
+      check(!wheel.fitsRow(5,10,x,y+.7*r,.25*r,.04*r),"long spell crosses lower dividers");
+      check(!wheel.fitsRow(0,10,x,y-.49*r,.05*r,.06*r),"row overlaps wand");
+      check(!wheel.fitsRow(0,10,x,y-.94*r,.09*r,.05*r),"row crosses outer edge");
+      for(int i=0;i<10;i++){
+        double angle=WheelLayout.TAU*i/10;
+        check(wheel.fitsRow(i,10,x+.717*r*Math.sin(angle),y-.717*r*Math.cos(angle),.15*r,.05*r),"short row fits "+i);
+      }
       for(int n=1;n<=10;n++){
         for(int i=0;i<n;i++)for(double offset:new double[]{-.499,0,.499}){
           double angle=WheelLayout.TAU*(i+offset)/n;

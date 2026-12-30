@@ -6,6 +6,8 @@ import java.util.*;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.item.MapItem;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.*;
@@ -25,6 +27,7 @@ import static dev.luminancy.Imbuement.*;
 public final class PowerDisplay {
   private static final Map<BlockPos,Long> light=new HashMap<>(),outline=new HashMap<>();
   private static long echoEnd;
+  private static BlockState floating;
   private static CompoundTag bench=new CompoundTag();
   @SubscribeEvent public static void key(ScreenEvent.KeyPressed.Pre e){
     if(!(e.getScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> gui)
@@ -69,6 +72,10 @@ public final class PowerDisplay {
   public static boolean receive(String kind,CompoundTag n){
     var mc=Minecraft.getInstance();
     if(mc.level==null)return false;
+    if(kind.equals("float_block")){
+      floating=n.contains("State")?Block.stateById(n.getInt("State")):null;
+      return true;
+    }
     if(kind.equals("boat_powers")){
       if(mc.level.getEntity(n.getInt("Entity")) instanceof net.minecraft.world.entity.vehicle.Boat boat)
         StoragePowers.rowing(boat,n);
@@ -84,7 +91,7 @@ public final class PowerDisplay {
     return true;
   }
   @SubscribeEvent public static void clear(LevelEvent.Unload e){
-    if(e.getLevel().isClientSide()){light.clear();outline.clear();echoEnd=0;lastKey=0;terrain=null;shaded=null;InlayDisplay.entities.clear();bench=new CompoundTag();}
+    if(e.getLevel().isClientSide()){light.clear();outline.clear();floating=null;echoEnd=0;lastKey=0;terrain=null;shaded=null;InlayDisplay.entities.clear();bench=new CompoundTag();}
   }
   public static void lights(ClientLevel w,Map<Object,LightSources.Moving> out){
     light.values().removeIf(end->end<w.getGameTime());
@@ -159,14 +166,30 @@ public final class PowerDisplay {
     int x=w+(int)((w-10)*Math.sin(angle)),y=h-(int)((h-12)*Math.cos(angle));
     e.getGuiGraphics().fill(x-3,y-3,x+3,y+3,0xee31ddee);
   }
+  private static boolean carrying(Minecraft mc){
+    var p=mc.player;
+    return floating!=null && p!=null && p.isAlive() && !p.isSpectator() && !mc.options.hideGui
+        && Spell.active(Spell.accessible(p,p.getMainHandItem()))==Spell.FLOAT;
+  }
+  @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+  public static void highlight(RenderHighlightEvent.Block e){
+    if(carrying(Minecraft.getInstance()))e.setCanceled(true);
+  }
+  static BlockPos floatDestination(Minecraft mc,float partial){
+    if(!carrying(mc))return null;
+    var target=SpellEffects.floatTarget(mc.player,partial,floating);
+    return target==null?null:target.getBlockPos();
+  }
   @SubscribeEvent public static void draw(RenderLevelStageEvent e){
     var mc=Minecraft.getInstance();
     if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || mc.level==null)return;
     outline.values().removeIf(end->end<mc.level.getGameTime());
-    if(outline.isEmpty())return;
+    var destination=floatDestination(mc,e.getPartialTick());
+    if(outline.isEmpty() && destination==null)return;
     var pose=e.getPoseStack();var v=e.getCamera().getPosition();
     var buf=mc.renderBuffers().bufferSource();
     pose.pushPose();pose.translate(-v.x,-v.y,-v.z);
+    if(destination!=null)LevelRenderer.renderLineBox(pose,buf.getBuffer(RenderType.lines()),new AABB(destination).inflate(.003),.8f,.65f,1,1);
     for(var q:outline.keySet())LevelRenderer.renderLineBox(pose,buf.getBuffer(RenderType.lines()),new AABB(q).inflate(.004),.3f,1,1,1);
     buf.endBatch(RenderType.lines());pose.popPose();
   }

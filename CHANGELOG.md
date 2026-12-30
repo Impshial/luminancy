@@ -1,3 +1,9 @@
+# Luminancy 0.10.4
+
+- Float Block outlines the full destination cell while carrying a block.
+- Wheel labels fit within their slices, including all ten spells on a fully attuned wand.
+- Meteor keeps its blast damage to entities but leaves blocks intact when `mobGriefing` is false.
+
 # Luminancy 0.10.3
 
 - The HUD wand turns gray during the selected spell's cooldown. Color returns from the cap to the tip as the spell becomes ready.
