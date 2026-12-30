@@ -214,7 +214,16 @@ public final class SpellEffects {
     }
   }
   @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){cleanup(e.getEntity());}
-  @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e){cleanup(e.getEntity());}
+  @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e){
+    if(e.getEntity() instanceof ServerPlayer p)Spell.syncCooldowns(p);
+  }
+  @SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent e){
+    if(e.getEntity() instanceof ServerPlayer p)Spell.syncCooldowns(p);
+  }
+  @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e){
+    cleanup(e.getEntity());
+    if(e.getEntity() instanceof ServerPlayer p)Spell.syncCooldowns(p);
+  }
   @SubscribeEvent public static void death(LivingDeathEvent e){cleanup(e.getEntity());}
   @SubscribeEvent public static void stop(ServerStoppingEvent e){List.copyOf(active.keySet()).forEach(SpellEffects::cleanup);}
 }

@@ -59,6 +59,24 @@ public enum Spell {
   public Component description(){return Component.translatable("spell.luminancy."+name().toLowerCase(Locale.ROOT)+".description");}
   public int bit(){return 1<<ordinal();}
   static final String COOLDOWNS="luminancy:cooldowns";
+
+  // Keep the server's existing per-player deadlines. A snapshot lets the HUD switch
+  // spells without polling the server or putting player timers on a shared wand.
+  static void syncCooldowns(ServerPlayer player){
+    var timers=player.getPersistentData().getCompound(COOLDOWNS);
+    var snapshot=new CompoundTag();
+    long now=player.level().getGameTime();
+    if(!timers.isEmpty()){
+      for(var recipe:MagicRecipe.all(player.level(),MagicRecipe.Kind.LEARN)){
+        var spell=recipe.spell();
+        if(spell==null)continue;
+        long end=timers.getLong(spell.name());
+        if(end>now && recipe.cooldown()>0)
+          snapshot.putLongArray(spell.name(),new long[]{end,recipe.cooldown()});
+      }
+    }
+    LuminaNetwork.update(player,"spell_cooldowns",snapshot);
+  }
   // Wands can carry spell assignments across players. A research reset invalidates
   // the holder's access, not the physical wand. Filter a view, never its saved NBT.
   private static int clientAccess=-1;
@@ -145,6 +163,7 @@ public enum Spell {
     }
     GuideProgress.mark(p,"cast");
     Lumina.spend(p,recipe.lumina());cooldowns.putLong(name(),now+recipe.cooldown());
+    syncCooldowns(p);
     l.playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.EVOKER_CAST_SPELL,net.minecraft.sounds.SoundSource.PLAYERS,.65f,1.3f);
     return InteractionResult.SUCCESS;
   }

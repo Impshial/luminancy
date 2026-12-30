@@ -1,10 +1,14 @@
-# Luminancy 0.10.2 playtest
+# Luminancy 0.10.3 playtest
 
 ## Setup
 
 Use a disposable 1.20.1 Forge 47.4.10 world. Select the named target and run `/luminancy imbue <id>` with the ID in each row. For blocks, place the item after adding the ability or aim at the placed block with an empty main hand. For vehicles and ammo, apply the ability before placing or firing. Equip wearables. Check each row in isolation, then hold V, disable the ability and repeat. Enable it, add the other choices with `/luminancy imbue all`, then repeat. Compare with `/luminancy unimbue all` and check the inlays on each change.
 
 For an ordinary ritual use a Wand and Altar at the required rank, the finished Catalyst and the SU displayed in the Librum. Try one SU short, then the full amount. Verify one Catalyst and one quote per impact, including a stack of identical arrows or rockets. Save, reload and recheck the disabled set and all unaffected tags.
+
+## Wand cooldown
+
+Cast Feather Fall with a charged wand. Check that only the HUD wand turns gray and regains color from cap to tip over ten seconds. The purple bar should keep showing charge without numbers. Hover over the wand in inventory to check the current and maximum Lumina. Switch to a ready spell and back during the cooldown. Check that the first timer continues and a rejected cast does not reset it. Repeat in both corners and both orientations. As an operator, use `/luminancy cooldown clear` to restore full color immediately.
 
 ## Coverage
 

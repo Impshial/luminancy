@@ -1,3 +1,9 @@
+# Luminancy 0.10.3
+
+- The HUD wand turns gray during the selected spell's cooldown. Color returns from the cap to the tip as the spell becomes ready.
+- The HUD keeps the Lumina bar. Hover over the wand in inventory for the exact charge and capacity.
+- Use matching 0.10.3 builds on client and server for cooldown updates.
+
 # Luminancy 0.10.2
 
 - Binding Glass uses the regular glass cube model. Binding Glass Panes use the regular pane item model. Both keep the active glass texture's clear center and highlights, with a flat iridescent color on each edge.

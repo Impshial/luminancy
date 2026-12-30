@@ -2,6 +2,8 @@ package dev.luminancy.client;
 
 import com.mojang.math.Axis;
 import dev.luminancy.*;
+import java.util.EnumMap;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.Minecraft;
@@ -18,6 +20,27 @@ public final class LuminaHud {
   private static ItemStack pulsing = ItemStack.EMPTY;
   private static int visibleSlot = -1;
   private static long pulseStart;
+  private record Timer(long end, long duration) {}
+  private static final EnumMap<Spell, Timer> cooldowns = new EnumMap<>(Spell.class);
+
+  static void syncCooldowns(CompoundTag snapshot) {
+    cooldowns.clear();
+    for (var spell : Spell.values()) {
+      var timer = snapshot.getLongArray(spell.name());
+      if (timer.length == 2 && timer[1] > 0) cooldowns.put(spell, new Timer(timer[0], timer[1]));
+    }
+  }
+
+  static float ready(Spell spell, long tick, float partialTick) {
+    var timer = cooldowns.get(spell);
+    if (timer == null) return 1;
+    long remaining = timer.end() - tick;
+    if (remaining <= 0) {
+      cooldowns.remove(spell);
+      return 1;
+    }
+    return net.minecraft.util.Mth.clamp(1 - (remaining - partialTick) / timer.duration(), 0f, 1f);
+  }
 
   // Vanilla has already applied the inventory update. The packet is only a visual cue.
   public static void pulse(int slot) {
@@ -30,6 +53,7 @@ public final class LuminaHud {
 
   @SubscribeEvent
   public static void logout(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+    cooldowns.clear();
     visibleSlot = -1;
     pulsing = ItemStack.EMPTY;
   }
@@ -57,13 +81,11 @@ public final class LuminaHud {
     if (wand != pulsing || visibleSlot != player.getInventory().selected) pulsing = ItemStack.EMPTY;
     visibleSlot = player.getInventory().selected;
     double thirds = Lumina.charge(wand) + Lumina.fraction(wand);
-    String text = Lumina.formatThirds(thirds) + " / " + Lumina.capacity(wand);
     boolean right = LightingConfig.WAND_POSITION.get() == LightingConfig.Position.BOTTOM_RIGHT;
     boolean vertical = LightingConfig.WAND_ORIENTATION.get() == LightingConfig.Orientation.VERTICAL;
     GuiGraphics g = event.getGuiGraphics();
     int w = g.guiWidth(), h = g.guiHeight();
-    int label = mc.font.width(text);
-    int span = vertical ? WIDTH + 5 + label + 4 : LENGTH;
+    int span = vertical ? WIDTH : LENGTH;
     // Reserve both offhand positions. In narrow windows move above the survival bars.
     int clearance = w / 2 - 125 - span;
     int inset = clearance < 3 ? INSET : Math.min(INSET, clearance);
@@ -76,12 +98,16 @@ public final class LuminaHud {
       pose.translate(right?x-WIDTH:x,bottom,0);
       pose.mulPose(Axis.ZP.rotationDegrees(-90));
     }else pose.translate(right?x-LENGTH:x,bottom-WIDTH,0);
-    // Render the actual resolved model so the HUD shares parts, tint and glint with the hand.
+    float progress = cooldowns.isEmpty() ? 1 :
+        ready(Spell.active(Spell.accessible(player, wand)), mc.level.getGameTime(), event.getPartialTick());
     pose.pushPose();
     pose.translate(56,15,0);
-    pose.mulPose(Axis.ZP.rotationDegrees(!vertical&&right?225:45));
+    boolean mirrored = !vertical && right;
+    if (progress < 1) WandCooldown.sweep(pose.last().pose(), mirrored, progress);
+    pose.mulPose(Axis.ZP.rotationDegrees(mirrored ? 225 : 45));
     pose.scale(5,5,1);
-    g.renderItem(wand,-8,-8);
+    if (progress < 1) WandCooldown.draw(g, wand);
+    else g.renderItem(wand,-8,-8);
     pose.popPose();
     pose.translate(0,11,0);
     float fill=(float)(thirds/(3*Lumina.capacity(wand)));
@@ -99,10 +125,5 @@ public final class LuminaHud {
     }
     pose.popPose();
 
-    int tx = vertical ? (right ? x - WIDTH - 5 - label : x + WIDTH + 5)
-        : x + (right ? -56 : 56) - label / 2;
-    int ty = vertical ? bottom - 14 : bottom - WIDTH - 11;
-    g.fill(tx - 3, ty - 2, tx + label + 3, ty + mc.font.lineHeight + 2, 0x990d0714);
-    g.drawString(mc.font, text, tx, ty, 0xffffffff, true);
   }
 }

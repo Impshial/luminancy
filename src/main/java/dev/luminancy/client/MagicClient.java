@@ -40,6 +40,7 @@ public final class MagicClient {
   }
   static Component text(String key,Object... args){return Component.translatable("luminancy.magic."+key,args);}
   public static void receive(String kind,CompoundTag data){
+    if(kind.equals("spell_cooldowns")){LuminaHud.syncCooldowns(data);return;}
     if(PowerDisplay.receive(kind,data))return;
     if(kind.equals("placed")){PlacedClient.sync(data);return;}
     var mc=Minecraft.getInstance();

@@ -59,6 +59,7 @@ public final class OpticClient {
     }
     @SubscribeEvent public static void shaders(RegisterShadersEvent e) throws java.io.IOException {
       SpectraBeamMaterial.register(e);
+      WandCooldown.register(e);
     }
     @SubscribeEvent public static void setup(FMLClientSetupEvent e){e.enqueueWork(()->{
       MenuScreens.register(Optics.MENU.get(),OpticScreen::new);

@@ -321,6 +321,7 @@ public final class TestingCommands {
       timers.remove(spell.name());
       count++;
     }
+    Spell.syncCooldowns(p);
     return report(p,"Cleared "+count+" active spell cooldowns.");
   }
   private static int analyze(ServerPlayer p,String name)throws CommandSyntaxException{
