@@ -12,6 +12,8 @@ public final class SpectraReservoirItem extends BlockItem {
     // Sneaking normally bypasses Block.use. Consume the click even when a transfer is refused.
     var level=context.getLevel();
     var pos=context.getClickedPos();
+    if(context.getPlayer()!=null && level.getBlockState(pos).getBlock() instanceof SpectraTankBlock)
+      return SpectraReservoirBlock.transferTank(level,pos,context.getPlayer(),context.getHand());
     if(context.getPlayer()!=null && level.getBlockEntity(pos) instanceof SpectraReservoirBlockEntity store)
       return SpectraReservoirBlock.transfer(level,pos,context.getPlayer(),context.getHand(),store);
     // Side clicks on the pylon still mount on top, through ordinary BlockItem placement.

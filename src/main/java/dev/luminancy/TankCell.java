@@ -198,20 +198,28 @@ public abstract class TankCell extends BlockEntity {
   /** Build one complete fill plan over the current group before changing any cell.
    * Pipes still insert into their local column and drain from the top down. */
   boolean insertBucket(FluidStack fluid) {
-    if (!ordinary() || isRemoved() || grid==null || fluid.getAmount()!=1000 || !accepts(fluid)) return false;
+    return fluid.getAmount()==1000 && transferByHand(new FluidStack(fluid,1),1000,p->true,()->true);
+  }
+
+  // Hand containers can reach the whole connected tank, including from a dry
+  // upper block. Change no cell until the hand/inventory exchange succeeds.
+  boolean transferByHand(Object type,int delta,java.util.function.Predicate<BlockPos> access,
+                         java.util.function.BooleanSupplier exchange) {
+    if (!ordinary() || isRemoved() || grid==null || delta==0 || !accepts(type)) return false;
     Group g=current();
-    if (g.limit-g.total<1000) return false;
+    if (g.limit-g.total<delta || g.total+delta<0) return false;
     var queue=new ArrayDeque<TankCell>();
     var seen=new HashSet<TankCell>();
     var plan=new LinkedHashMap<TankCell,Integer>();
     queue.add(this);
     seen.add(this);
-    int left=1000;
+    int left=Math.abs(delta);
     while (!queue.isEmpty() && left>0) {
       TankCell cell=queue.remove();
-      int n=Math.min(left,cell.capacity()-cell.amount());
+      int n=Math.min(left,delta>0?cell.capacity()-cell.amount():cell.amount());
       if (n>0) {
-        plan.put(cell,cell.amount()+n);
+        if(!access.test(cell.getBlockPos()))return false;
+        plan.put(cell,cell.amount()+(delta>0?n:-n));
         left-=n;
       }
       for (Direction side:SIDES) {
@@ -219,8 +227,7 @@ public abstract class TankCell extends BlockEntity {
         if (other!=null && seen.add(other)) queue.add(other);
       }
     }
-    if (left!=0) return false;
-    var type=new FluidStack(fluid,1);
+    if (left!=0 || !exchange.getAsBoolean()) return false;
     plan.forEach((cell,value)->cell.change(type,value));
     return true;
   }

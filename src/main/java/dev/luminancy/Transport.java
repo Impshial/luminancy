@@ -13,10 +13,10 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fml.common.Mod;
 import static net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.*;
 
-/** A loaded network spends one budget per pass, regardless of its length or endpoint count. */
+/** Spectra is metered per Pull contact. Luminall retains its shared network budget. */
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID)
 public final class Transport {
-  static final int INTERVAL=5, MB=25, SU=10;
+  static final int INTERVAL=5, MB=25, SU=100;
   private static final Map<ServerLevel,Grid> grids=new IdentityHashMap<>();
   static Grid grid(ServerLevel w){return grids.computeIfAbsent(w,k->new Grid());}
   static void detach(ServerLevel w,Line line){
@@ -182,6 +182,23 @@ public final class Transport {
   }
   static final class Store {
     final List<End> ends=new ArrayList<>();
+    int planPulls(Map<End,Integer> remaining){
+      // Ends are sorted by position (Y first). Reserve higher intakes first, since
+      // a lower port can also reach the contents above it in the same column.
+      var reserved=new HashMap<Long,Integer>();
+      int total=0;
+      Collections.reverse(ends); // Spend in reservation order, too.
+      for(var end:ends){
+        var p=end.pos();
+        long column=BlockPos.asLong(p.getX(),0,p.getZ());
+        int taken=reserved.getOrDefault(column,0);
+        int n=Math.max(0,end.move(taken+SU,true,false)-taken);
+        remaining.put(end,n);
+        reserved.put(column,taken+n);
+        total+=n;
+      }
+      return total;
+    }
     int available(boolean pull,int budget) {
       if(ends.size()==1)return ends.get(0).move(budget,pull,false);
       // Multiple ports on one vertical column share the same accessible contents.
@@ -208,7 +225,6 @@ public final class Transport {
     void route(ServerLevel w){
       Line leader=parts.get(0);
       if(leader.isRemoved()||leader.network!=this||leader.spectra&&leader.color()==null)return;
-      int budget=leader.spectra?SU:MB;
       var from=new LinkedHashMap<Object,Store>();var to=new LinkedHashMap<Object,Store>();
       for(var e:ends){
         var be=e.target();if(be==null)continue;
@@ -219,15 +235,20 @@ public final class Transport {
       if(to.isEmpty()){motion(false);return;}
       int supply=0;
       Refunds refunds=leader.spectra?null:Refunds.get(w);
+      var remaining=new HashMap<End,Integer>();
       for(var source:from.values()){
-        if(refunds!=null)for(var e:source.ends)supply+=Math.min(budget-supply,refunds.amount(e.pos()));
-        supply+=source.available(true,budget-supply);if(supply>=budget)break;
+        if(leader.spectra){
+          supply+=source.planPulls(remaining);
+        }else{
+          for(var e:source.ends)supply+=Math.min(MB-supply,refunds.amount(e.pos()));
+          supply+=source.available(true,MB-supply);if(supply>=MB)break;
+        }
       }
       if(supply==0){motion(false);return;}
       var receivers=new ArrayList<Store>();
       int[] room=new int[to.size()];
       for(var store:to.values()){
-        int n=store.available(false,budget);
+        int n=store.available(false,supply);
         if(n>0){room[receivers.size()]=n;receivers.add(store);}
       }
       room=Arrays.copyOf(room,receivers.size());
@@ -235,22 +256,30 @@ public final class Transport {
       int moved=0;
       for(int i=0;i<shares.length;i++)if(shares[i]>0){
         int left=shares[i];
-        for(var dest:receivers.get(i).ends){
-
+        var outputs=receivers.get(i).ends;
+        int count=outputs.size();
+        boolean spread=leader.spectra && count>1;
+        // Share between inlets, then offer any overflow to the ones with room.
+        for(int j=0;j<(spread?2*count:count) && left>0;j++){
+          var dest=outputs.get(j%count);
+          int limit=spread && j<count?(left+count-j-1)/(count-j):left;
           for(var source:from.values())for(var src:source.ends){
-            if(left==0)break;
+            if(limit==0)break;
             if(refunds!=null&&refunds.amount(src.pos())>0){
               int restored=dest.move(Math.min(left,refunds.amount(src.pos())),false,true);
-              refunds.add(src.pos(),-restored);left-=restored;moved+=restored;
+              refunds.add(src.pos(),-restored);left-=restored;limit-=restored;moved+=restored;
               if(left==0)break;
             }
-            int n=dest.move(left,false,false);
+            int offered=leader.spectra?Math.min(limit,remaining.get(src)):limit;
+            if(offered==0)continue;
+            int n=dest.move(offered,false,false);
             if(n==0)break;
             n=src.move(n,true,false);if(n==0)continue;
             int paid=src.move(n,true,true);
             int accepted=dest.move(paid,false,true);
             src.restore(paid-accepted);
-            left-=accepted;moved+=accepted;
+            if(leader.spectra)remaining.put(src,remaining.get(src)-accepted);
+            left-=accepted;limit-=accepted;moved+=accepted;
           }
           if(left==0)break;
         }

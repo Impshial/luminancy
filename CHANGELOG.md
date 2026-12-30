@@ -1,3 +1,10 @@
+# Luminancy 0.11.1
+
+- Each Spectra Conduit Pull contact moves up to 100 SU every five ticks. Changing color keeps all stored Spectra intact.
+- Transfer Spectra between Tanks and Reservoirs or Transference Vials. Use an empty container to draw, a filled one to deposit, or sneak-use to top up. Creative Tanks accept matching returns and stay full.
+- Staggered the seven Spectra animations. Both Tank frames show through the glass and keep their inside corners when connected.
+- Corrected the Artisan's Bench grid, Wand Crafter cloth and worktop seam. Updated the Librum storage guide.
+
 # Luminancy 0.11.0
 
 - Seven colored Wand Crystals now keep their rank on the stack. Upgrade loose crystals at the Artisan's Bench and swap them at the Wand Crafter. Old rank-specific crystal IDs are removed without migration.

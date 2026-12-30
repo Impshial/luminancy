@@ -10,9 +10,8 @@ import net.minecraft.util.Mth;
 /** The same scrolling material occupies a bottom-up vessel or a flat-bottomed chamber. */
 public final class SpectraReservoirRenderer implements BlockEntityRenderer<SpectraReservoirBlockEntity> {
   static final net.minecraft.resources.ResourceLocation TEXTURE=Luminancy.id("textures/misc/bound_spectra.png");
-  static final int FRAMES=64;
+  static final int FRAMES=SpectraAnimation.FRAMES;
   private static final RenderType ENERGY=RenderType.entityTranslucent(TEXTURE);
-  static int frame(long ticks,long offset){return (int)((Math.floorMod(ticks,FRAMES*3L)+Math.floorMod(offset,FRAMES*3L))/3%FRAMES);}
   public SpectraReservoirRenderer(BlockEntityRendererProvider.Context c){}
   @Override public void render(SpectraReservoirBlockEntity d,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay){
     if(d.mounted() && !d.initialized())return;
@@ -52,7 +51,7 @@ public final class SpectraReservoirRenderer implements BlockEntityRenderer<Spect
   }
   static void renderFill(PoseStack pose,MultiBufferSource buffers,long ticks,long offset,Optics.Color c,float fill,boolean chamber){
     int tint=c.rgb|0xff000000;
-    float phase=frame(ticks,offset)/(float)FRAMES;
+    float phase=SpectraAnimation.frame(ticks,offset,c)/(float)FRAMES;
     pose.pushPose();pose.translate(.5,0,.5);pose.scale(1/16f,1/16f,1/16f);
     var out=buffers.getBuffer(ENERGY);
     if(chamber){

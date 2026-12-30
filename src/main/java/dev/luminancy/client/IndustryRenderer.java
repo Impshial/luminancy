@@ -23,8 +23,8 @@ final class IndustryRenderer {
   private static final ResourceLocation GLASS=Luminancy.id("block/clear_panel");
   private static final RenderType CONDUIT=RenderType.entityCutoutNoCull(Luminancy.id("textures/block/spectra_conduit.png"));
   private static final RenderType SPECTRA=RenderType.entityTranslucent(SpectraReservoirRenderer.TEXTURE);
-  private static final RenderType BLACK_FRAME=RenderType.entityCutout(Luminancy.id("textures/block/tank_frame.png"));
-  private static final RenderType GOLD_FRAME=RenderType.entityCutout(Luminancy.id("textures/block/spectra_tank_frame.png"));
+  private static final RenderType BLACK_FRAME=RenderType.entityCutoutNoCull(Luminancy.id("textures/block/tank_frame.png"));
+  private static final RenderType GOLD_FRAME=RenderType.entityCutoutNoCull(Luminancy.id("textures/block/spectra_tank_frame.png"));
   private static final RenderType SOLID=RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS);
   private static final RenderType CLEAR=RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS);
 
@@ -57,9 +57,9 @@ final class IndustryRenderer {
     tile=sprite;out=buffers.getBuffer(opacity==255?SOLID:sprite==glass?Panel.TYPE:CLEAR);rgb=tint;alpha=opacity;light=lighting;
     u0=tile.getU0();u1=tile.getU1();v0=tile.getV0();v1=tile.getV1();
   }
-  private void spectral(int tint,long time){
-    out=buffers.getBuffer(SPECTRA);rgb=tint;alpha=255;light=LightTexture.FULL_BRIGHT;
-    int frame=SpectraReservoirRenderer.frame(time,0);
+  private void spectral(Optics.Color color,long time){
+    out=buffers.getBuffer(SPECTRA);rgb=color==null?Luminall.COLOR:color.rgb;alpha=255;light=LightTexture.FULL_BRIGHT;
+    int frame=SpectraAnimation.frame(time,0,color);
     u0=0;u1=1;v0=frame/(float)SpectraReservoirRenderer.FRAMES;v1=(frame+1f)/SpectraReservoirRenderer.FRAMES;
   }
   private void vertex(Vec3 p,float u,float v){
@@ -117,7 +117,7 @@ final class IndustryRenderer {
     if(!(c instanceof SpectraTank) || c.ordinary())render.frame(c,c instanceof SpectraTank);
     if(!wet(c,time))return;
     if(c.displayedType() instanceof Optics.Color color){
-      render.spectral(color.rgb,ticks);
+      render.spectral(color,ticks);
       render.out=source.getBuffer(RenderType.entityCutout(SpectraReservoirRenderer.TEXTURE));
     }else{
       render.fluidMaterial((FluidStack)c.displayedType());
@@ -147,7 +147,7 @@ final class IndustryRenderer {
     var draw=new IndustryRenderer(pose,source,light);
     if(value.units()>0){
       var w=Minecraft.getInstance().level;
-      draw.spectral(value.color().rgb,w==null?0:w.getGameTime());
+      draw.spectral(value.color(),w==null?0:w.getGameTime());
       draw.out=source.getBuffer(RenderType.entityCutoutNoCull(SpectraReservoirRenderer.TEXTURE));
       draw.itemFill(value.units(),SpectraTank.CAPACITY);
     }
@@ -159,7 +159,12 @@ final class IndustryRenderer {
     out=buffers.getBuffer(gold?GOLD_FRAME:BLACK_FRAME);
     u0=v0=0;u1=v1=1;
     rgb=0xffffff;alpha=255;light=worldLight;
-    for(var face:(gold?TankFrame.GOLD:TankFrame.BLACK).faces(links))draw(face);
+    var frame=gold?TankFrame.GOLD:TankFrame.BLACK;
+    for(var face:frame.faces(links))draw(face);
+    for(var corner:frame.corners(links)){
+      if(neighbor(neighbor(c,corner.x()),corner.y())==null &&
+          neighbor(neighbor(c,corner.y()),corner.x())==null)draw(corner.pixel());
+    }
   }
   private static Direction direction(int axis,int side){
     return Direction.fromAxisAndDirection(Direction.Axis.values()[axis],side==0?Direction.AxisDirection.NEGATIVE:Direction.AxisDirection.POSITIVE);
@@ -200,7 +205,7 @@ final class IndustryRenderer {
   }
   private void surface(Vec3 p){vertex(p,u0+(u1-u0)*(float)p.x/16,v0+(v1-v0)*(float)p.z/16);}
 
-  private void drawLine(ConduitMesh mesh, int color, boolean moving, long time) {
+  private void drawLine(ConduitMesh mesh, int color, Optics.Color spectra, boolean moving, long time) {
     out=buffers.getBuffer(CONDUIT);
     alpha=255;light=worldLight;
     u0=v0=0;u1=v1=1f/32;
@@ -209,7 +214,7 @@ final class IndustryRenderer {
       draw(q);
     }
     if(moving){
-      spectral(color,time);
+      spectral(spectra,time);
       for(var q:mesh.contents)draw(q);
     }
     if(!mesh.glass.isEmpty()){
@@ -232,10 +237,10 @@ final class IndustryRenderer {
     var r=new IndustryRenderer(pose,source,light);
     var mesh=line.spectra ? ConduitMesh.get(line.faces(),line.caps()) : PipeMesh.get(line.faces(),line.caps());
     int tint=line.spectra ? (line.color()==null ? 0xffffff : line.color().rgb) : Luminall.COLOR;
-    r.drawLine(mesh,tint,line.moving() && (!line.spectra || line.color()!=null),line.getLevel().getGameTime());
+    r.drawLine(mesh,tint,line.color(),line.moving() && (!line.spectra || line.color()!=null),line.getLevel().getGameTime());
   }
   static void pipeItem(PoseStack pose,MultiBufferSource source,int light){
-    new IndustryRenderer(pose,source,light).drawLine(PipeMesh.ITEM,Luminall.COLOR,false,0);
+    new IndustryRenderer(pose,source,light).drawLine(PipeMesh.ITEM,Luminall.COLOR,null,false,0);
   }
   static void hearth(Athanor a,float partial,PoseStack stack,MultiBufferSource source,int light,int overlay){
     stack.pushPose();

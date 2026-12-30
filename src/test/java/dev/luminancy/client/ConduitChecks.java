@@ -14,6 +14,14 @@ public final class ConduitChecks {
 
   public static void run() {
     tankFrames();
+    for(int tick=0;tick<3*SpectraReservoirRenderer.FRAMES;tick++){
+      var seen=new java.util.HashSet<Integer>();
+      for(var color:Optics.Color.values())if(color!=Optics.Color.WHITE){
+        int frame=SpectraAnimation.frame(tick,0,color);
+        check(seen.add(frame),"synchronized Spectra colors");
+        check(frame==SpectraAnimation.frame(tick+3L*SpectraReservoirRenderer.FRAMES,0,color),"Spectra animation loop");
+      }
+    }
     BufferedImage atlas;
     try (var stream = ConduitChecks.class.getResourceAsStream("/assets/luminancy/textures/block/spectra_conduit.png")) {
       atlas = ImageIO.read(stream);
@@ -151,6 +159,23 @@ public final class ConduitChecks {
           boolean visible=occupied[d.ordinal()][y*size+x] && (tile.getRGB(x,y)>>>24)!=0;
           check(visible==(edge && !ConduitMesh.has(links,d)),"missing or extra tank edge");
         }
+      }
+      // With the diagonal present no patch is drawn. With the diagonal
+      // missing, there must be exactly one new texel at each inside turn.
+      for(var corner:frame.corners(links)){
+        var q=corner.pixel();
+        var n=q.normal();
+        var d=Direction.getNearest(n.x,n.y,n.z);
+        check(!ConduitMesh.has(links,d) && ConduitMesh.has(links,corner.x())
+            && ConduitMesh.has(links,corner.y()),"invalid tank corner");
+        int x=(int)(q.a().u()*size),y=(int)(q.a().v()*size);
+        check((q.c().u()-q.a().u())*size==1 && (q.c().v()-q.a().v())*size==1
+            && !occupied[d.ordinal()][y*size+x] && (tile.getRGB(x,y)>>>24)==255,"tank corner texel");
+        occupied[d.ordinal()][y*size+x]=true;
+      }
+      for(var d:Direction.values())if(!ConduitMesh.has(links,d)){
+        for(int pixel:new int[]{0,size-1,size*(size-1),size*size-1})
+          check(occupied[d.ordinal()][pixel],"missing inside corner");
       }
     }
   }

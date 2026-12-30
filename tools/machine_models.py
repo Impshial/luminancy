@@ -156,7 +156,7 @@ class Model:
                 (z if side in ('west','east') else x),16-(Y%16),
                 (Z-z if side in ('west','east') else X-x),Y-y)
             # Planar walnut grain and hand scaled highlights on the small metal fittings.
-            if tex in ('walnut','recess','post','planks','worktop','carving','shadow','tool'):
+            if tex in ('walnut','recess','post','planks','worktop','carving','shadow','tool','tile'):
                 if b+h>16.001:
                     b=0
                 uv=[a,b,a+w,b+h]
@@ -408,7 +408,19 @@ def desk(name):
         b('post',0,0,.35,16,1.25,15.65)
         b('carving',0,1.25,.5,16,1.65,15.5)
         b('planks',0,1.65,.65,16,13.6,2)
-        b('stone' if stone else 'walnut',0,14,0,16,16,15.73 if name=='wand_crafter' and not side else 16)
+        if name=='wand_crafter' and not side:
+            # Recess just the fabric. Both exposed ends meet the front of the desk.
+            b('walnut',0,14,0,1,16,16,hide=('east',))
+            b('walnut',1,14,0,15,16,15.73,hide=('east','west','south'))
+            b('walnut',15,14,0,16,16,16,hide=('west','east'))
+        elif name=='wand_crafter':
+            b('walnut',0,14,0,16,16,16,hide=('west',))
+            # Mirror the grain across the two block models at the center join.
+            for face in ('up','down','north','south'):
+                uv=m.parts[-1][1]['faces'][face]['uv']
+                uv[0],uv[2]=uv[2],uv[0]
+        else:
+            b('stone' if stone else 'walnut',0,14,0,16,16,16)
         b('patina' if stone else 'brass',0,13.6,.3,16,14,15.7)
         for z in (2,13.7):
             b('post',x,1.65,z,x+2,13.6,z+1.9)
@@ -456,8 +468,24 @@ def desk(name):
 def wandCrafter():
     m,right=desk('wand_crafter')
     for mat,a,d in [('brass',1,1.48),('velvet',1.48,14.52),('brass',14.52,15)]:
-        m.box(mat,a,16,1,d,16.49,16)
-        m.box(mat,a,12.94,15.73,d,16,16)
+        # Unroll one continuous strip over the top and down the apron. The
+        # placed model is split at y=16, midway down the front of the cloth.
+        u,U=(0,16) if mat=='velvet' else (2,3)
+        fold=round(16*15/18.55,3)
+        join=round(16*15.49/18.55,3)
+        m.box(mat,a,16,1,d,16.49,16,hide=('down',))
+        top=m.parts[-1][1]['faces']
+        top['up']['uv']=[u,0,U,fold]
+        top['south']['uv']=[u,fold,U,join]
+        top['north']['uv']=[u,0,U,.49]
+        m.box(mat,a,12.94,15.73,d,16,16,hide=('up',))
+        front=m.parts[-1][1]['faces']
+        front['south']['uv']=[u,join,U,16]
+        front['north']['uv']=[u,join,U,16]
+        front['down']['uv']=[u,15.73,U,16]
+        for edge in ('west','east'):
+            top[edge]['uv']=[0,0,15,.49]
+            front[edge]['uv']=[u,join,u+.27,16]
     b=m.box
     for x in (3.2,9.92):
         m.pillar('patina',x,16.49,7.42,1.54,.52)

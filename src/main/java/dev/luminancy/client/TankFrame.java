@@ -9,16 +9,20 @@ import static dev.luminancy.client.ConduitMesh.*;
 enum TankFrame {
   BLACK(16), GOLD(32);
 
-  private final List<List<Quad>> shapes;
+  record Corner(Direction x, Direction y, Quad pixel) {}
+  private record Shape(List<Quad> faces, List<Corner> corners) {}
+  private final List<Shape> shapes;
   TankFrame(int textureSize){
     float rim=16f/textureSize;
     shapes=java.util.stream.IntStream.range(0,64).mapToObj(links->build(links,rim)).toList();
   }
 
-  List<Quad> faces(int connected){return shapes.get(connected);}
+  List<Quad> faces(int connected){return shapes.get(connected).faces();}
+  List<Corner> corners(int connected){return shapes.get(connected).corners();}
 
-  private static List<Quad> build(int links,float rim){
+  private static Shape build(int links,float rim){
     var quads=new ArrayList<Quad>();
+    var corners=new ArrayList<Corner>();
     for(var face:Direction.values()){
       if(has(links,face))continue;
       int x=(face.getAxis().ordinal()+1)%3,y=(x+1)%3;
@@ -33,8 +37,17 @@ enum TankFrame {
       if(high)panel(quads,face,0,16-rim,16,16);
       if(left)panel(quads,face,0,low?rim:0,rim,high?16-rim:16);
       if(right)panel(quads,face,16-rim,low?rim:0,16,high?16-rim:16);
+      // Two omitted strips meet at an inside turn. Only fill their shared
+      // texel when the diagonal cell is absent, never inside a 2x2 panel.
+      for(int i=0;i<4;i++){
+        Direction dx=side(x,(i&1)!=0),dy=side(y,(i&2)!=0);
+        if(!has(links,dx)||!has(links,dy))continue;
+        float u=(i&1)==0?0:16-rim,v=(i&2)==0?0:16-rim;
+        panel(quads,face,u,v,u+rim,v+rim);
+        corners.add(new Corner(dx,dy,quads.remove(quads.size()-1)));
+      }
     }
-    return List.copyOf(quads);
+    return new Shape(List.copyOf(quads),List.copyOf(corners));
   }
   private static void panel(List<Quad> quads,Direction face,float x,float y,float x1,float y1){
     int depth=face.getAxisDirection()==Direction.AxisDirection.POSITIVE?16:0;

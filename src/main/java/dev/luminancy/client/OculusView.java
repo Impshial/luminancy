@@ -240,7 +240,7 @@ public final class OculusView {
     vertices.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR_TEX);
     var matrix = g.pose().last().pose();
     for (var window:WINDOWS) {
-      int frame = SpectraReservoirRenderer.frame(time, window.color.ordinal()*23L);
+      int frame = SpectraAnimation.frame(time, window.color.ordinal()*23L);
       int rgb = window.color.rgb;
       if (!window.lit(mask)) rgb = (rgb & 0xfcfcfc) >> 2;
       for (int i=0;i<SEGMENTS;i++) {

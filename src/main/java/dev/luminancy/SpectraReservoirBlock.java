@@ -89,15 +89,33 @@ public final class SpectraReservoirBlock extends BaseEntityBlock {
     return !player.isSpectator()&&player.mayBuild()&&player.canReach(pos,0)&&world.mayInteract(player,pos)
         &&LuminaHooks.get().canProcess(player.serverLevel(),pos,player.getUUID())&&!ExtractionCycles.locked(world,pos);
   }
-  static InteractionResult fillFromSource(Level world,BlockPos pos,Player player,InteractionHand hand,Optics.Color color){
+  static InteractionResult transferTank(Level world,BlockPos pos,Player player,InteractionHand hand){
     if(world.isClientSide)return InteractionResult.SUCCESS;
-    if(!(player instanceof ServerPlayer p)||!allowed(world,pos,p)||!LuminaHooks.get().canDraw(p.serverLevel(),pos,p.getUUID()))
+    if(!(player instanceof ServerPlayer p)||!allowed(world,pos,p)||!(world.getBlockEntity(pos) instanceof SpectraTank tank))
       return InteractionResult.FAIL;
     var held=p.getItemInHand(hand);
+    if(!held.is(SpectraEquipment.CONTAINER.get())&&!held.is(SpectraEquipment.VIAL.get()))return InteractionResult.FAIL;
     var carried=SpectraContents.of(held);
-    int capacity=SpectraContents.capacity(held);
-    if(!carried.accepts(color)||carried.units()>=capacity)return InteractionResult.FAIL;
-    return replaceOne(p,hand,new SpectraContents(color,capacity));
+    boolean pour=carried.units()>0 && !p.isShiftKeyDown();
+    var stored=(Optics.Color)tank.sharedType();
+    var color=pour?carried.color():stored;
+    if(color==null || stored!=null && stored!=color || !carried.accepts(color))return InteractionResult.FAIL;
+    var rules=LuminaHooks.get();
+    if(!pour && !rules.canDraw(p.serverLevel(),pos,p.getUUID()))return InteractionResult.FAIL;
+    int wanted=pour?carried.units():SpectraContents.capacity(held)-carried.units();
+    if(wanted<=0)return InteractionResult.FAIL;
+    // Creative tanks accept matching manual returns without changing their
+    // fixed supply. Automation must never route surplus into an infinite sink.
+    int n=tank.ordinary()?(int)Math.min(wanted,pour?tank.limit()-tank.total():tank.total()):wanted;
+    if(n<=0)return InteractionResult.FAIL;
+    int delta=pour?n:-n;
+    var next=new SpectraContents(color,carried.units()-delta);
+    if(!tank.ordinary())return replaceOne(p,hand,next);
+    boolean changed=tank.transferByHand(color,delta,
+        at->world.mayInteract(p,at) && rules.canProcess(p.serverLevel(),at,p.getUUID())
+            && (pour || rules.canDraw(p.serverLevel(),at,p.getUUID())) && !ExtractionCycles.locked(world,at),
+        ()->replaceOne(p,hand,next).consumesAction());
+    return changed?InteractionResult.CONSUME:InteractionResult.FAIL;
   }
   static InteractionResult exchange(Level world,BlockPos pos,Player player,InteractionHand hand,SpectraContents placed,
       int capacity,boolean vial,Consumer<SpectraContents> commit){

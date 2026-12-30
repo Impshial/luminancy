@@ -44,7 +44,7 @@ public final class HearthPanel {
             g.blit(InventoryMenu.BLOCK_ATLAS,x+1,y+height-1-i-h,0,sprite.getU0()*aw,sprite.getV0()*ah+16-h,16,h,aw,ah);
           }
         }else{
-          int frame=SpectraReservoirRenderer.frame(minecraft.level.getGameTime(),0);
+          int frame=SpectraAnimation.frame(minecraft.level.getGameTime(),0,type);
           for(int i=0;i<filled;i+=16){
             int h=Math.min(16,filled-i);
             g.blit(SpectraReservoirRenderer.TEXTURE,x+1,y+height-1-i-h,0,frame*16,16,h,16,16*SpectraReservoirRenderer.FRAMES);

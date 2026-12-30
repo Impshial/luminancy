@@ -299,7 +299,7 @@ public final class OpticalEffects {
     int steps=Math.max(3,(int)Math.ceil(length*density));
     for(int i=0;i<colors.size();i++){
       var strand=Strand.at(leg,colors.get(i),time);
-      int frame=SpectraReservoirRenderer.frame((long)Math.floor(time),seed+colors.get(i).ordinal()*23L);
+      int frame=SpectraAnimation.frame((long)Math.floor(time),seed+colors.get(i).ordinal()*23L);
       drawStrand(material,matrix,start,leg,time,strand,beamColor(colors.get(i)),frame,steps);
     }
     var sparks=buffers.getBuffer(RenderType.debugQuads());
