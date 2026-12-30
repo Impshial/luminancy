@@ -53,7 +53,20 @@ final class LibrumScreen extends Screen {
   private final Position position=LibrumClient.position();
   private final LibrumGuide guide=new LibrumGuide(position);
   private Section section=Section.GUIDE;
-  private record Page(Component title,ItemStack icon,List<Component> lines,LibrumImbuement imbuement){}
+  private record Page(Component title,ItemStack icon,List<Component> lines,LibrumImbuement imbuement,
+                      net.minecraft.nbt.CompoundTag reaction){
+    Page(Component title,ItemStack icon,List<Component> lines,LibrumImbuement imbuement){this(title,icon,lines,imbuement,null);}
+    String search(){
+      return title.getString()+(reaction==null?"":" "+material(reaction,"Result").getHoverName().getString()
+          +" "+reaction.getString("Source")+" "+reaction.getString("Result")+" "+reaction.getString("Rank"));
+    }
+  }
+  private static ItemStack material(net.minecraft.nbt.CompoundTag row,String field){
+    var id=net.minecraft.resources.ResourceLocation.tryParse(row.getString(field));
+    if(id==null)return ItemStack.EMPTY;
+    var item=net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(id);
+    return item==null?ItemStack.EMPTY:new ItemStack(item);
+  }
   private List<Page> pages=List.of();
   private Page selectedItem;
   private final java.util.Map<Section,ItemStack> bookmarks=java.util.Map.of(
@@ -186,7 +199,16 @@ final class LibrumScreen extends Screen {
       var detail=new LibrumImbuement(ability);
       choices.add(new Page(ability.title(),detail.catalyst,List.of(),detail));
     }
-    // Alchemy notes remain in saved knowledge until the recipes are finalized.
+    if(section==Section.ALCHEMY){
+      var notes=MagicClient.notes.getCompound("ALCHEMY");
+      for(String key:notes.getAllKeys()){
+        var row=notes.getCompound(key);
+        var color=Optics.Color.stored(row.getString("Color"));
+        var source=material(row,"Source");
+        if(color==null||source.isEmpty()||material(row,"Result").isEmpty())continue;
+        choices.add(new Page(source.getHoverName().copy().append(" · ").append(color.spectrumName()),source,List.of(),null,row));
+      }
+    }
     if(section==Section.SPELLS)for(var r:MagicRecipe.all(minecraft.level,MagicRecipe.Kind.LEARN)){
       var lines=new java.util.ArrayList<Component>();
       lines.add(r.rank().label());
@@ -198,7 +220,7 @@ final class LibrumScreen extends Screen {
       choices.add(new Page(r.spell().title(),new ItemStack(Luminancy.LUMINANCE_WAND.get()),lines,null));
     }
     var order=java.util.Comparator.comparing((Page entry)->entry.title.getString(),String.CASE_INSENSITIVE_ORDER);
-    pages=choices.stream().filter(p->p.title.getString().toLowerCase(java.util.Locale.ROOT).contains(detailQuery.toLowerCase(java.util.Locale.ROOT)))
+    pages=choices.stream().filter(p->p.search().toLowerCase(java.util.Locale.ROOT).contains(detailQuery.toLowerCase(java.util.Locale.ROOT)))
         .sorted(descending?order.reversed():order).toList();
     detailPage=0;selectedItem=pages.isEmpty()?null:pages.get(0);
   }
@@ -354,6 +376,26 @@ final class LibrumScreen extends Screen {
     }
     int x=layout.pageX(1)+9,w=layout.pageWidth()-18;
     art.text(selectedItem.title.copy().withStyle(ChatFormatting.BOLD),x,83,w,2.1f,INK,false);
+    if(selectedItem.reaction!=null){
+      var row=selectedItem.reaction;
+      var color=Optics.Color.stored(row.getString("Color"));
+      int step=Math.min(51,(layout.footerY()-129)/6);
+      var stacks=List.of(selectedItem.icon,TransmutationCrystal.of(color),material(row,"Result"));
+      for(int i=0;i<3;i++){
+        int y=113+step*i;
+        var stack=stacks.get(i);
+        art.item(stack,x+19,y,Math.min(35,step-3));
+        var line=i==1?stack.getHoverName():Component.literal(row.getInt(i==0?"Input":"Output")+" × ").append(stack.getHoverName());
+        art.text(line,x+43,y,w-45,1.55f,INK,false);
+        if(Math.abs(mx-x-19)<18&&Math.abs(my-y)<step/2)tooltip=stack.getHoverName();
+      }
+      int y=113+step*3;
+      g.fill(x,y-step/2,x+w,y-step/2+1,RULE);
+      art.text(label("rank").copy().append(" ").append(Rank.valueOf(row.getString("Rank")).label()),x,y,w,1.65f,INK,false);
+      art.text(label("alchemy_fuel",row.getInt("Fluid")),x,y+step,w,1.55f,INK,false);
+      art.text(label("alchemy_wear",row.getInt("Wear")),x,y+2*step,w,1.55f,INK,false);
+      return;
+    }
     if(selectedItem.imbuement!=null){
       var hint=selectedItem.imbuement.draw(g,art,font,x,w,layout.footerY(),mx,my);
       if(hint!=null)tooltip=hint;

@@ -51,6 +51,10 @@ public final class MagicClient {
       data.remove("WandAccess");
       notes=data;
       if(mc.screen instanceof LibrumScreen screen)screen.refreshNotes();
+    }else if(kind.equals("alchemy_notes")){
+      if(!notes.contains("ALCHEMY"))notes.put("ALCHEMY",new CompoundTag());
+      notes.getCompound("ALCHEMY").merge(data.getCompound("Entries"));
+      if(data.getBoolean("Last")&&mc.screen instanceof LibrumScreen screen)screen.refreshNotes();
     }else if(kind.equals("discovery")){
       if(mc.screen instanceof LibrumScreen screen){
         var values=new java.util.EnumMap<Optics.Color,Integer>(Optics.Color.class);

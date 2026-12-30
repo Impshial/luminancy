@@ -177,6 +177,7 @@ public final class Knowledge extends SavedData {
     return a.getCompound("Spectra").size()>=b.getCompound("Spectra").size()?a:b;
   }
   private CompoundTag notes(UUID id){return section(person(id),"Notes");}
+  boolean discovered(UUID id,String key){return notes(id).getCompound("ALCHEMY").contains(key);}
   boolean knows(UUID id,MagicRecipe recipe){
     return data.getCompound("Players").getCompound(id.toString()).getCompound("Notes").getCompound("LEARN").contains(recipe.id().toString());
   }
@@ -226,7 +227,11 @@ public final class Knowledge extends SavedData {
     for(var member:members(id)){
       var rows=section(notes(member),kind);
       entries.forEach((key,recipe)->rows.put(key,recipe.copy()));
-      notesChanged(member);
+      if(kind.equals("ALCHEMY")){
+        guideDirty.add(member);setDirty();
+        var online=server.getPlayerList().getPlayer(member);
+        if(online!=null)sendAlchemy(online,entries.keySet());
+      }else notesChanged(member);
     }
   }
   // Guild knowledge is a permanent union copied to every member (including offline
@@ -235,9 +240,26 @@ public final class Knowledge extends SavedData {
   int wandAccess(UUID id){return revision(id)==0?-1:learned(id);}
   void notes(ServerPlayer p){
     guideDirty.add(p.getUUID());
-    var packet=notes(p.getUUID()).copy();
+    var book=notes(p.getUUID());
+    var packet=new CompoundTag();
+    packet.put("LEARN",book.getCompound("LEARN"));
     packet.putInt("WandAccess",wandAccess(p.getUUID()));
     LuminaNetwork.update(p,"notes",packet);
+    sendAlchemy(p,book.getCompound("ALCHEMY").getAllKeys());
+  }
+  private void sendAlchemy(ServerPlayer p,Set<String> keys){
+    var rows=notes(p.getUUID()).getCompound("ALCHEMY");
+    var chunk=new CompoundTag();
+    int remaining=keys.size();
+    for(String key:keys){
+      chunk.put(key,rows.getCompound(key));
+      remaining--;
+      if(chunk.size()==64||remaining==0){
+        var msg=new CompoundTag();msg.put("Entries",chunk);msg.putBoolean("Last",remaining==0);
+        LuminaNetwork.update(p,"alchemy_notes",msg);
+        chunk=new CompoundTag();
+      }
+    }
   }
 
   record Reset(int scans,int spells,int alchemy,int jobs,String guild){}

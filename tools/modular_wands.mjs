@@ -55,16 +55,20 @@ for(const row of parts.split("\n")){
   put(models+"wand/"+name,{parent:"minecraft:item/generated",textures:{layer0:id("item/wand/"+name)}});
 }
 for(const color of ["red","orange","yellow","green","cyan","blue","violet"]){
-  const crystal=n=>color+"_"+ranks[n]+"_crystal";
-  ranks.forEach((rank,i)=>{
-    const name=crystal(i);
-    put(models+name,{parent:id("item/wand_crystal")});
-    put(data+"recipes/wand/"+name,i===0?
-      {type:id("athanor"),ingredients:[{ingredient:material("+infused_lumite_shard"),count:1}],
-        luminall:100,spectra:color,units:10,ticks:100,result:result(name)}:
-      {type:id("artisan"),ingredients:grid("+"+crystal(i-1)+" "+costs[i]),luminall:i*250,spectra:"blue",units:i*25,result:result(name)});
-  });
+  const wand=color+"_wand_crystal",alchemy=color+"_transmutation_crystal";
+  const sprite=name=>({parent:"minecraft:item/generated",textures:{layer0:id("item/"+name)}});
+  for(const name of [wand,alchemy])put(models+name,sprite(name));
+  put(models+"wand/"+wand,sprite("wand/"+wand));
+  const athanor=(name,inputs)=>put(data+"recipes/wand/"+name,{type:id("athanor"),
+    ingredients:inputs.map(ingredient=>({ingredient,count:1})),luminall:100,spectra:color,units:10,ticks:100,result:result(name)});
+  athanor(wand,[material("+infused_lumite_shard")]);
+  athanor(alchemy,[["diamond","amethyst_shard","emerald"].map(material),material("sugar"),material("gunpowder")]);
+  const ranked=n=>({...result(wand),...(n?{nbt:{"luminancy:rank":n}}:{})});
+  for(let i=1;i<ranks.length;i++){
+    put(data+"recipes/wand/"+wand+"_"+ranks[i],{type:id("artisan"),
+      ingredients:[{type:"forge:nbt",...ranked(i-1)},...grid(costs[i])],
+      luminall:i*250,spectra:"blue",units:i*25,result:ranked(i)});
+  }
 }
-put(models+"wand_crystal",{parent:"minecraft:item/generated",textures:{layer0:id("item/parts/crystal"),layer1:id("item/parts/glints")}});
 for(const name of ["crystal","glints","runes","jewel"])
   put(models+"wand/"+name,{parent:"minecraft:item/generated",textures:{layer0:id("item/wand/"+name)}});

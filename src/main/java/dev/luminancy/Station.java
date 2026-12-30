@@ -36,7 +36,8 @@ public final class Station extends BlockEntity implements MenuProvider {
   private long researchRevision;
   private String sample="",work="",status="idle";
   private int ticks,duration,cost,paid;
-  private int lastMixture;
+  private AlchemyJob batch;
+  int outcome; // Signed commit sequence for open screens only.
   private String lastSample="";
   private boolean hasBook, running;
   private ItemStack displayedWand=ItemStack.EMPTY;
@@ -48,7 +49,7 @@ public final class Station extends BlockEntity implements MenuProvider {
   public Station(BlockPos pos,BlockState state){
     super(Magic.ENTITY.get(),pos,state);
     kind=((StationBlock)state.getBlock()).kind;
-    inventory=new SimpleContainer(kind==ORRERY?1:kind==ALCHEMY_TABLE?9:8);
+    inventory=new SimpleContainer(kind==ORRERY?1:kind==ALCHEMY_TABLE?3:8);
     inventory.addListener(c->{
       if(kind==ORRERY&&c.isEmpty())owner=null;
       setChanged();
@@ -90,7 +91,7 @@ public final class Station extends BlockEntity implements MenuProvider {
     var item=ForgeRegistries.ITEMS.getValue(id);
     return item==null?ItemStack.EMPTY:new ItemStack(item);
   }
-  private void spend(int n){
+  void spend(int n){
     if(n>0)fuel.setFluid(new FluidStack(Luminall.SOURCE.get(),amount()-n));
   }
   void insert(ServerPlayer p){
@@ -133,30 +134,33 @@ public final class Station extends BlockEntity implements MenuProvider {
     }
   }
   public boolean busy(){return !work.isEmpty();}
-  private record Price(int fluid,int time,Map<Optics.Color,Integer> spectra,int extra){}
-  private int bonus(Player p,Garment g){
-    var s=p.getItemBySlot(g.slot());
-    return s.is(g.item())?Rank.of(s).ordinal()*LuminaConfig.GARMENT_PERCENT.get():0;
+  boolean transmute(ServerPlayer p,StationMenu menu){
+    if(kind!=ALCHEMY_TABLE||busy()||menu.station!=this||!AlchemyJob.present(menu,p))return false;
+    var row=AlchemyJob.recipe(this);
+    if(!AlchemyJob.check(this,p,row).equals("ready"))return false;
+    batch=new AlchemyJob(menu,p,row);
+    ticks=0;duration=batch.price.ticks();owner=p.getUUID();work="transmute";status="running";
+    menu.broadcastChanges();
+    return true;
   }
-  private static int reduced(int n,int pct){return (n*(100-pct)+99)/100;}
-  private Price price(Player p,MagicRecipe recipe){
-    if(kind!=ALCHEMY_TABLE)return new Price(recipe.fluid(),recipe.ticks(),recipe.spectra(),0);
-    var need=new EnumMap<Optics.Color,Integer>(Optics.Color.class);
-    recipe.spectra().forEach((c,n)->need.put(c,reduced(n,bonus(p,Garment.LEGGINGS))));
-    return new Price(reduced(recipe.fluid(),bonus(p,Garment.ROBES)),reduced(recipe.ticks(),bonus(p,Garment.HAT)),need,bonus(p,Garment.BOOTS));
+  void close(StationMenu menu){if(batch!=null&&batch.menu==menu)cancel();}
+  @Override public void onChunkUnloaded(){
+    if(batch!=null)cancel();
+    super.onChunkUnloaded();
   }
-  private String check(Player p,MagicRecipe r,Price q){
-    if(kind==ALCHEMY_TABLE){
-      var rank=Rank.outfit(p);
-      if(rank==null||!rank.meets(r.rank()))return "rank";
-    }else{
-      var wand=inventory.getItem(0);
-      if(!wand.is(Luminancy.LUMINANCE_WAND.get())||wand.getCount()!=1)return "wand";
-      var rank=Rank.of(wand);
-      if(r.kind()!=MagicRecipe.Kind.LEARN || !rank.meets(r.rank()))return "rank";
-      if(Knowledge.get(p.getServer()).knows(p.getUUID(),r,wand))return "known";
-    }
-    return supplies(r,amount(),q.fluid,q.spectra);
+  private void transmute(){
+    if(batch==null)return;
+    if(!batch.valid()){cancel();return;}
+    if(++ticks<duration)return;
+    batch.commit(level.random.nextDouble());
+    cancel();
+  }
+  private String check(Player p,MagicRecipe r){
+    var wand=inventory.getItem(0);
+    if(!wand.is(Luminancy.LUMINANCE_WAND.get())||wand.getCount()!=1)return "wand";
+    if(!Rank.of(wand).meets(r.rank()))return "rank";
+    if(Knowledge.get(p.getServer()).knows(p.getUUID(),r,wand))return "known";
+    return supplies(r,amount(),r.fluid(),r.spectra());
   }
   String supplies(MagicRecipe r,int stored,int cost,java.util.Map<Optics.Color,Integer> required){
     if(!inventory.getItem(r.limit()).isEmpty())return "output";
@@ -166,42 +170,39 @@ public final class Station extends BlockEntity implements MenuProvider {
     return "running";
   }
   boolean start(ServerPlayer actor,MagicRecipe r){
-    if(busy()||r==null||kind==ORRERY||(kind==ALCHEMY_TABLE)!=(r.kind()==MagicRecipe.Kind.ALCHEMY))return false;
-    var q=price(actor,r);status=check(actor,r,q);
+    if(busy()||r==null||kind!=WAND_CRAFTER)return false;
+    status=check(actor,r);
     if(!status.equals("running"))return false;
     researchRevision=Knowledge.get(actor.server).revision(actor.getUUID());
-    owner=actor.getUUID();work=r.id().toString();ticks=0;duration=q.time;cost=q.fluid;setChanged();return true;
+    owner=actor.getUUID();work=r.id().toString();ticks=0;duration=r.ticks();cost=r.fluid();setChanged();return true;
   }
-  void cancel(){work="";owner=null;ticks=duration=cost=0;status="idle";setChanged();}
+  void cancel(){batch=null;work="";owner=null;ticks=duration=cost=0;status="idle";setChanged();}
   private void process(){
     if(!busy())return;
     if(owner==null){cancel();return;}
     var actor=level.getServer().getPlayerList().getPlayer(owner);
     if(actor==null||!actor.isAlive()||actor.isSpectator()){status="offline";return;}
     var found=level.getRecipeManager().byKey(new ResourceLocation(work)).orElse(null);
-    if(!(found instanceof MagicRecipe r)||(kind==ALCHEMY_TABLE)!=(r.kind()==MagicRecipe.Kind.ALCHEMY)){cancel();return;}
+    if(!(found instanceof MagicRecipe r)){cancel();return;}
     // An unloaded crafter must not restore cleared knowledge when its chunk returns.
     var knowledge=Knowledge.get(actor.server);
     if(researchRevision!=knowledge.revision(owner)
         || r.kind()==MagicRecipe.Kind.LEARN && knowledge.knows(owner,r)){cancel();return;}
-    var q=price(actor,r);status=check(actor,r,q);
+    status=check(actor,r);
     if(!status.equals("running"))return;
-    duration=q.time;cost=q.fluid;setChanged();
+    duration=r.ticks();cost=r.fluid();setChanged();
     if(++ticks<duration)return;
     var result=r.output(inventory.getItem(0));
-    if(result.isEmpty()||!tanks.pay(q.spectra)){cancel();return;}
-    spend(q.fluid);r.consume(inventory);
+    if(result.isEmpty()||!tanks.pay(r.spectra())){cancel();return;}
+    spend(r.fluid());r.consume(inventory);
     if(kind==WAND_CRAFTER)inventory.removeItem(0,1);
-    if(level.random.nextInt(100)<q.extra){
-      if(result.getMaxStackSize()>1)result.grow(1);
-      else if(!actor.addItem(result.copy()))actor.drop(result.copy(),false);
-    }
     inventory.setItem(r.limit(),result);
     Knowledge.get(actor.server).learn(owner,r.kind().name(),work,r.note());
     cancel();
   }
   void tick(){
     if(kind==ORRERY)analyze();
+    else if(kind==ALCHEMY_TABLE)transmute();
     else process();
     // Compare only visible state. Idle machines do not build or send inventory tags every tick.
     boolean active=busy()&&status.equals("running");
@@ -211,10 +212,6 @@ public final class Station extends BlockEntity implements MenuProvider {
       if(active)rollStart=motionStart;
     }
     switch(kind){
-      case ALCHEMY_TABLE -> {
-        changed|=lastMixture!=tanks.revision();
-        lastMixture=tanks.revision();
-      }
       case ORRERY -> {
         boolean book=inventory.getItem(0).is(Luminancy.LIBRUM.get());
         changed=hasBook!=book||!lastSample.equals(sample);
@@ -246,13 +243,15 @@ public final class Station extends BlockEntity implements MenuProvider {
       String last=k.last(owner);tag.putString("Last",last);
       if(!last.isEmpty())tag.put("Result",k.records(owner).getCompound(last).getCompound("Spectra").copy());
     }else if(kind!=ORRERY){
-      tanks.write(tag);tag.putString("Work",work);tag.putBoolean("Owner",p.getUUID().equals(owner));
+      if(kind==WAND_CRAFTER)tanks.write(tag);
+      tag.putString("Work",work);tag.putBoolean("Owner",p.getUUID().equals(owner));
     }
     if(kind==WAND_CRAFTER){
       tag.putInt("Learned",Knowledge.get(p.server).learned(p.getUUID()));
       tag.putInt("Tab",menu.tab().ordinal());
     }
     tag.putString("Status",status);tag.putInt("Ticks",ticks);tag.putInt("Duration",duration);
+    if(kind==ALCHEMY_TABLE){AlchemyJob.view(this,p,tag);return tag;}
     tag.putInt("Cost",cost);tag.putInt("Paid",paid);
     return tag;
   }
@@ -264,8 +263,7 @@ public final class Station extends BlockEntity implements MenuProvider {
       n.putString("Sample",sample);
     }else{
       n.putBoolean("Active",running);
-      if(kind==ALCHEMY_TABLE)tanks.write(n);
-      else{
+      if(kind==WAND_CRAFTER){
         n.putLong("Motion",motionStart);n.putLong("Roll",rollStart);
         var wand=inventory.getItem(0);
         if(wand.is(Luminancy.LUMINANCE_WAND.get()))n.put("Wand",wand.save(new CompoundTag()));
@@ -277,7 +275,9 @@ public final class Station extends BlockEntity implements MenuProvider {
   @Override protected void saveAdditional(CompoundTag n){
     super.saveAdditional(n);
     for(int i=0;i<inventory.getContainerSize();i++)n.put("Slot"+i,inventory.getItem(i).save(new CompoundTag()));
-    n.put("Tank",fuel.writeToNBT(new CompoundTag()));tanks.write(n);
+    n.put("Tank",fuel.writeToNBT(new CompoundTag()));
+    if(kind==ALCHEMY_TABLE)return;
+    tanks.write(n);
     if(owner!=null)n.putUUID("Owner",owner);
     n.putLong("ResearchRevision",researchRevision);
     n.putString("Work",work);n.putInt("Progress",ticks);n.putInt("Duration",duration);
@@ -287,12 +287,13 @@ public final class Station extends BlockEntity implements MenuProvider {
     if(n.getBoolean("Visual")){
       sample=n.getString("Sample");hasBook=n.getBoolean("Book");
       running=n.getBoolean("Active");motionStart=n.getLong("Motion");rollStart=n.getLong("Roll");
-      if(kind==ALCHEMY_TABLE)tanks.read(n);
       if(kind==WAND_CRAFTER)displayedWand=ItemStack.of(n.getCompound("Wand"));
       return;
     }
     for(int i=0;i<inventory.getContainerSize();i++)inventory.setItem(i,ItemStack.of(n.getCompound("Slot"+i)));
-    fuel.readFromNBT(n.getCompound("Tank"));tanks.read(n);
+    fuel.readFromNBT(n.getCompound("Tank"));
+    if(kind==ALCHEMY_TABLE){batch=null;owner=null;work="";ticks=duration=0;status="idle";return;}
+    tanks.read(n);
     owner=n.hasUUID("Owner")?n.getUUID("Owner"):null;
     researchRevision=n.getLong("ResearchRevision");
     work=n.getString("Work");ticks=n.getInt("Progress");duration=n.getInt("Duration");

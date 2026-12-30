@@ -1,0 +1,39 @@
+{
+  "type": "luminancy:athanor",
+  "ingredients": [
+    {
+      "ingredient": [
+        {
+          "item": "minecraft:diamond"
+        },
+        {
+          "item": "minecraft:amethyst_shard"
+        },
+        {
+          "item": "minecraft:emerald"
+        }
+      ],
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:sugar"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:gunpowder"
+      },
+      "count": 1
+    }
+  ],
+  "luminall": 100,
+  "spectra": "red",
+  "units": 10,
+  "ticks": 100,
+  "result": {
+    "item": "luminancy:red_transmutation_crystal",
+    "count": 1
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "type": "luminancy:artisan",
+  "ingredients": [
+    {
+      "type": "forge:nbt",
+      "item": "luminancy:red_wand_crystal",
+      "count": 1,
+      "nbt": {
+        "luminancy:rank": 2
+      }
+    },
+    {
+      "item": "luminancy:lumina_core"
+    },
+    {
+      "item": "luminancy:lumina_core"
+    },
+    {
+      "item": "luminancy:lumina_core"
+    },
+    {
+      "item": "minecraft:diamond_block"
+    },
+    {
+      "item": "luminancy:prismatic_thread"
+    }
+  ],
+  "luminall": 750,
+  "spectra": "blue",
+  "units": 75,
+  "result": {
+    "item": "luminancy:red_wand_crystal",
+    "count": 1,
+    "nbt": {
+      "luminancy:rank": 3
+    }
+  }
+}

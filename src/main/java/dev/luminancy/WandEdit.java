@@ -27,12 +27,12 @@ public final class WandEdit extends SimpleContainer {
   }
   public boolean changed(int i){
     return !getItem(i).isEmpty() && (menu.wand().isEmpty() ||
-        !getItem(i).is(WandParts.of(menu.wand()).part(i).getItem()));
+        !ItemStack.isSameItemSameTags(getItem(i),WandParts.of(menu.wand()).part(i)));
   }
   public Rank rank(){
     var crystal=part(0);
     if(crystal.isEmpty())return null;
-    return crystal.getItem() instanceof WandParts.Crystal gem?gem.rank:Rank.NOVICE;
+    return crystal.getItem() instanceof WandParts.Crystal?Rank.of(crystal):Rank.NOVICE;
   }
   public ItemStack preview(){
     var parts=WandParts.assemble(new ItemStack[]{part(0),part(1),part(2),part(3)});

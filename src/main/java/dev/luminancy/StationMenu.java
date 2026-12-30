@@ -11,7 +11,7 @@ import static dev.luminancy.Magic.Kind.*;
 
 public final class StationMenu extends AbstractContainerMenu {
   public static final int WIDTH=318,SPLIT=146,HEIGHT=240;
-  public int split(){return kind==ORRERY?SPLIT:196;}
+  public int split(){return kind==ORRERY?SPLIT:kind==ALCHEMY_TABLE?169:196;}
   public enum Tab { CRAFT, LEARN, ATTUNE }
   public static final int TAB_BUTTON=20;
   private Tab tab=Tab.CRAFT;
@@ -19,24 +19,27 @@ public final class StationMenu extends AbstractContainerMenu {
   public final WandEdit edit;
   private boolean closed;
   public final Station station;
+  public boolean drawingChamber; // Suppress vanilla 16px slot artwork during the client draw only.
   public final Magic.Kind kind;
   private final Player player;
   private final int size;
   public CompoundTag state=new CompoundTag();
   public List<String> queue=List.of();
 
-  public StationMenu(int id,Inventory inv,FriendlyByteBuf b){this(id,inv,(Station)inv.player.level().getBlockEntity(b.readBlockPos()));}
+  // The open packet can arrive before the block update. Build the client slots from the
+  // server's layout even if the chunk still contains a different workstation.
+  public StationMenu(int id,Inventory inv,FriendlyByteBuf b){
+    this(id,inv,new Station(b.readBlockPos(),Magic.BLOCKS.get(b.readEnum(Magic.Kind.class)).get().defaultBlockState()));
+  }
   StationMenu(int id,Inventory inv,Station station){
     super(Magic.MENU.get(),id);
     this.station=station;kind=station.kind;player=inv.player;edit=kind==WAND_CRAFTER?new WandEdit(this):null;
     size=station.inventory.getContainerSize()+(edit==null?0:4);
     if(kind==ORRERY)slot(0,39,65);
     else if(kind==ALCHEMY_TABLE){
-      for(int i=0;i<8;i++){
-        double a=Math.PI*i/4;
-        slot(i,117+(int)Math.round(33*Math.sin(a)),71-(int)Math.round(33*Math.cos(a)));
-      }
-      slot(8,236,64);
+      slot(0,85,65);
+      slot(1,169,65);
+      slot(2,263,65);
     }else{
       slot(0,57,63);
       for(int i=0;i<6;i++)slot(i+1,186+i*18,91);
@@ -57,22 +60,27 @@ public final class StationMenu extends AbstractContainerMenu {
   }
   private void slot(int i,int x,int y){
     addSlot(new Slot(station.inventory,i,x,y){
-      @Override public boolean isActive(){return edit==null || i==0 || tab==Tab.LEARN;}
+      @Override public boolean isActive(){return !drawingChamber && (edit==null || i==0 || tab==Tab.LEARN);}
       @Override public boolean mayPlace(ItemStack stack){
         if(!isActive())return false;
         if(kind==ORRERY)return stack.is(Luminancy.LIBRUM.get());
         if(working()||i==station.inventory.getContainerSize()-1)return false;
-        return kind!=WAND_CRAFTER||(i==0)==stack.is(Luminancy.LUMINANCE_WAND.get());
+        if(kind==ALCHEMY_TABLE)return i==0?AlchemyJob.source(stack):TransmutationCrystal.valid(stack);
+        return (i==0)==stack.is(Luminancy.LUMINANCE_WAND.get());
       }
       @Override public boolean mayPickup(Player p){return isActive() && !working();}
-      @Override public int getMaxStackSize(){return kind==ORRERY||i==0&&kind==WAND_CRAFTER?1:64;}
+      @Override public int getMaxStackSize(){return kind==ORRERY||i==0&&kind==WAND_CRAFTER||i==1&&kind==ALCHEMY_TABLE?1:64;}
     });
   }
   @Override public boolean stillValid(Player p){
     var pos=station.getBlockPos();
-    return !closed && p==player && p.level()==station.getLevel() && !station.isRemoved()&&p.level().getBlockEntity(pos)==station&&p.distanceToSqr(pos.getCenter())<=64;
+    if(closed||p!=player||p.distanceToSqr(pos.getCenter())>64)return false;
+    if(p.level().isClientSide)return true;
+    return p.level()==station.getLevel()&&!station.isRemoved()&&p.level().getBlockEntity(pos)==station;
   }
   @Override public void clicked(int index,int button,ClickType type,Player p){
+    if(kind==ALCHEMY_TABLE && (!stillValid(p)||index>=slots.size()||p.isSpectator()
+        ||(index>=0&&index<size&&(working()||type==ClickType.CLONE))))return;
     if(edit!=null){
       if(!stillValid(p)||index>=slots.size()||index>=0&&!slots.get(index).isActive())return;
       if(p instanceof ServerPlayer && edit.stale())refund();
@@ -85,7 +93,7 @@ public final class StationMenu extends AbstractContainerMenu {
     }
   }
   @Override public ItemStack quickMoveStack(Player p,int i){
-    if(i<0 || i>=slots.size() || !stillValid(p))return ItemStack.EMPTY;
+    if(i<0 || i>=slots.size() || !stillValid(p) || p.isSpectator())return ItemStack.EMPTY;
     var slot=slots.get(i);if(!slot.mayPickup(p)||!slot.hasItem())return ItemStack.EMPTY;
     var stack=slot.getItem();var copy=stack.copy();
     if(i<size){
@@ -100,7 +108,8 @@ public final class StationMenu extends AbstractContainerMenu {
         edit.setItem(pos,stack.split(1));
       }else if(tab!=Tab.LEARN || !moveItemStackTo(stack,1,7,false))return ItemStack.EMPTY;
     }else{
-      if(station.busy()||!moveItemStackTo(stack,0,kind==ORRERY?1:size-1,false))return ItemStack.EMPTY;
+      int to=kind==ALCHEMY_TABLE && stack.getItem() instanceof TransmutationCrystal?1:0;
+      if(working()||!slots.get(to).mayPlace(stack)||!moveItemStackTo(stack,to,to+1,false))return ItemStack.EMPTY;
       if(kind==ORRERY&&p instanceof ServerPlayer sp)station.insert(sp);
     }
     if(stack.isEmpty())slot.set(ItemStack.EMPTY);else slot.setChanged();
@@ -124,17 +133,18 @@ public final class StationMenu extends AbstractContainerMenu {
   @Override public void removed(Player p){
     if(closed)return;
     closed=true;
+    if(kind==ALCHEMY_TABLE)station.close(this);
     super.removed(p);
     if(edit!=null && p instanceof ServerPlayer)refund();
   }
-  @Override public boolean canDragTo(Slot s){return s.isActive() && super.canDragTo(s);}
+  @Override public boolean canDragTo(Slot s){return s.isActive() && (kind!=ALCHEMY_TABLE||s.index>=size||!working()&&s.index!=2) && super.canDragTo(s);}
   @Override public boolean canTakeItemForPickAll(ItemStack s,Slot slot){
-    return slot.isActive() && super.canTakeItemForPickAll(s,slot);
+    return slot.isActive() && (kind!=ALCHEMY_TABLE||slot.index>=size||!working()&&slot.index!=2) && super.canTakeItemForPickAll(s,slot);
   }
   public void receive(String which,CompoundTag tag){
     if(tag.getInt("Menu")!=containerId)return;
     if(which.equals("queue"))queue=tag.getList("Queue",Tag.TAG_STRING).stream().map(Tag::getAsString).toList();
-    else{state=tag;station.tanks.read(tag);
+    else{state=tag;if(kind==WAND_CRAFTER)station.tanks.read(tag);
       if(edit!=null && tag.contains("Tab"))tab=Tab.values()[tag.getInt("Tab")];if(!state.contains("Last"))queue=List.of();}
   }
   public ItemStack wand(){return station.inventory.getItem(0);}
@@ -157,6 +167,7 @@ public final class StationMenu extends AbstractContainerMenu {
       }
       if(tab!=Tab.LEARN)return false;
     }
+    if(kind==ALCHEMY_TABLE)return action==7&&station.transmute(sp,this);
     if(action==8&&station.busy()){station.cancel();return true;}
     if(station.busy())return false;
     if(action>=0&&action<7){
@@ -168,13 +179,6 @@ public final class StationMenu extends AbstractContainerMenu {
       if(held.getCount()==1)setCarried(result);
       else{held.shrink(1);if(!p.addItem(result))p.drop(result,false);}
       station.setChanged();return true;
-    }
-    if(kind==ALCHEMY_TABLE){
-      if(action!=7)return false;
-      var matches=MagicRecipe.all(p.level(),MagicRecipe.Kind.ALCHEMY).stream().filter(r->r.matchesInputs(station.inventory)).toList();
-      for(var r:matches)if(station.start(sp,r))return true;
-      if(matches.isEmpty())sp.displayClientMessage(net.minecraft.network.chat.Component.translatable("luminancy.magic.mixture"),true);
-      return false;
     }
     return false;
   }

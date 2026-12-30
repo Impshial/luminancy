@@ -109,11 +109,12 @@ final class GuideBook {
   private static final Topic PREPARE=new Topic("prepare","luminance_wand",null,"prepare");
   private static final Topic SELECT=new Topic("select","minecraft:compass",null,"select");
   private static final Topic CAST=new Topic("cast","minecraft:glowstone_dust",null,"cast");
-  private static final Topic CRYSTAL=new Topic("wand_crystal","cyan_novice_crystal","wand/cyan_novice_crystal","wand_crystal");
+  private static final Topic CRYSTAL=new Topic("wand_crystal","cyan_wand_crystal","wand/cyan_wand_crystal","wand_crystal");
   private static final Topic CUSTOM=new Topic("custom_wand","pronged_housing","wand/pronged_housing","custom_wand");
-  private static final Topic UPGRADE_WAND=new Topic("upgrade_wand","cyan_apprentice_crystal","wand/cyan_apprentice_crystal","upgrade_wand");
+  private static final Topic UPGRADE_WAND=new Topic("upgrade_wand","cyan_wand_crystal","wand/cyan_wand_crystal_apprentice","upgrade_wand");
   private static final Topic OUTFIT=new Topic("outfit","robes",null,"outfit");
-  private static final Topic BREW=new Topic("brew","minecraft:brewing_stand",null,"brew");
+  private static final Topic GEM=new Topic("transmutation","orange_transmutation_crystal","wand/orange_transmutation_crystal","transmutation");
+  private static final Topic BREW=new Topic("brew","alchemy_table",null,"brew");
   private static final Topic GUILD=new Topic("guild","minecraft:purple_banner",null,"guild");
   private static final Topic CREATE=new Topic("create","minecraft:writable_book",null,"create");
   private static final Topic INVITE=new Topic("invite","minecraft:paper",null,"invite");
@@ -233,13 +234,13 @@ final class GuideBook {
           step(CAST,5,0,"select"))),
       new Chapter("alchemy","minecraft:potion",List.of(
           step(ALCHEMY_TABLE,0,0),
-          step(SUPPLY,1,0,"alchemy_table"),
+          step(GEM,1,0,"alchemy_table"),
           step(HAT,1,-2,"alchemy_table"),
           step(ROBES,1,-1,"alchemy_table"),
           step(LEGGINGS,1,1,"alchemy_table"),
           step(BOOTS,1,2,"alchemy_table"),
           step(OUTFIT,2,0,"hat","robes","leggings","boots"),
-          step(BREW,3,0,"outfit","supply"))),
+          step(BREW,3,0,"outfit","transmutation"))),
       new Chapter("guilds","minecraft:purple_banner",List.of(
           step(GUILD,0,0),
           step(CREATE,1,-1,"guild"),

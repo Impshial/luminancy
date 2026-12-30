@@ -1,3 +1,10 @@
+# Luminancy 0.11.0
+
+- Seven colored Wand Crystals now keep their rank on the stack. Upgrade loose crystals at the Artisan's Bench and swap them at the Wand Crafter. Old rank-specific crystal IDs are removed without migration.
+- The Athanor makes seven distinct Transmutation Crystals. The Alchemy Table uses a single source stack, one crystal and Luminall. The table has 4,613 directed reactions. Successful batches add entries to the Librum and share them within the Guild.
+- Leggings reduce crystal wear. Boots reduce fracture risk. The Guide explains preparation, payment, discovery and both crystal families.
+- Simplified wand part shading and aligned tool grip inlays. Updated JEI pages for public crystal recipes.
+
 # Luminancy 0.10.4
 
 - Float Block outlines the full destination cell while carrying a block.

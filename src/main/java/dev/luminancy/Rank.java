@@ -16,11 +16,10 @@ public enum Rank {
   public boolean meets(Rank rank){return ordinal()>=rank.ordinal();}
   public Rank next(){return this==MASTER?this:values()[ordinal()+1];}
   public static Rank of(ItemStack stack){
-    if(stack.getItem() instanceof WandParts.Crystal crystal)return crystal.rank;
     return stack.hasTag()?fromTag(stack.getTag()):NOVICE;
   }
   static Rank fromTag(net.minecraft.nbt.CompoundTag tag){
-    int n=tag.getInt(KEY);
+    int n=tag.contains(KEY,net.minecraft.nbt.Tag.TAG_INT)?tag.getInt(KEY):0;
     return n>=0 && n<values().length?values()[n]:NOVICE;
   }
   public ItemStack apply(ItemStack stack){

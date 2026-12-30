@@ -100,28 +100,29 @@ class RitualSprites {
   static void inlays()throws Exception{
     final int cyan=0x29c9de,blue=0x426ddd,orange=0xf08a32,violet=0xb478e6,
         yellow=0xf0c44b,green=0x42bc72,red=0xe04a55;
+    // Keep shaft marks on the centre diagonal. Leave one wood pixel between colors.
     for(String folder:new String[]{"","shovel/","axe/","hoe/"})
-      inlay(folder+"magnetism",cyan,3,13,4,12);
+      inlay(folder+"magnetism",cyan,3,12,4,11);
 
     inlay("excavation",blue,6,3,7,3,8,3);
     inlay("auto_smelt",orange,13,8,13,9,13,10);
     inlay("vein_mining",violet,11,4,12,4,12,5);
-    inlay("compression",yellow,7,9,8,8);
+    inlay("compression",yellow,6,9,7,8);
 
     inlay("shovel/excavation",blue,9,5,10,5,10,4);
     inlay("shovel/auto_smelt",orange,12,3,13,3,13,4);
     inlay("shovel/sifting",violet,11,6,12,6);
-    inlay("shovel/pathfinding",green,6,10,7,9);
+    inlay("shovel/pathfinding",green,6,9,7,8);
 
     inlay("axe/tree_felling",blue,7,4,7,5,8,5);
     inlay("axe/auto_smelt",orange,9,2,10,2,10,3);
     inlay("axe/barkcraft",violet,11,5,11,6,12,6);
-    inlay("axe/replanting",green,6,10,7,9);
+    inlay("axe/replanting",green,6,9,7,8);
 
     inlay("hoe/harvest",red,7,2,8,2);
     inlay("hoe/pollination",yellow,10,3,10,4);
     inlay("hoe/cultivation",blue,12,4,12,5);
-    inlay("hoe/resowing",green,6,10,7,9);
+    inlay("hoe/resowing",green,6,9,7,8);
 
     inlay("sword/afterimage",blue,4,8,4,9,7,11,8,12);
     inlay("sword/siphon",green,2,13,3,12);

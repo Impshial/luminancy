@@ -1,0 +1,35 @@
+{
+  "type": "luminancy:artisan",
+  "ingredients": [
+    {
+      "type": "forge:nbt",
+      "item": "luminancy:cyan_wand_crystal",
+      "count": 1,
+      "nbt": {
+        "luminancy:rank": 1
+      }
+    },
+    {
+      "item": "luminancy:lumina_core"
+    },
+    {
+      "item": "luminancy:lumina_core"
+    },
+    {
+      "item": "minecraft:diamond"
+    },
+    {
+      "item": "minecraft:emerald"
+    }
+  ],
+  "luminall": 500,
+  "spectra": "blue",
+  "units": 50,
+  "result": {
+    "item": "luminancy:cyan_wand_crystal",
+    "count": 1,
+    "nbt": {
+      "luminancy:rank": 2
+    }
+  }
+}

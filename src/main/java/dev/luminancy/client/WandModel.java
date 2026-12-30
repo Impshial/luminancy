@@ -30,6 +30,7 @@ public final class WandModel extends BakedModelWrapper<BakedModel> {
     for(String name:WandParts.BODY)e.register(id(name));
     for(String name:TINT)e.register(id(name));
     e.register(id("glints"));
+    for(var c:LibrumCatalog.COLORS)e.register(id(c.id()+"_wand_crystal"));
   }
   @SubscribeEvent public static void bake(ModelEvent.ModifyBakingResult e){
     var key=new ModelResourceLocation(Luminancy.id("luminance_wand"),"inventory");
@@ -40,14 +41,13 @@ public final class WandModel extends BakedModelWrapper<BakedModel> {
   private static int tint(Optics.Color c){return c==Optics.Color.WHITE?0xdebaff:c.rgb;}
   @SubscribeEvent public static void colors(RegisterColorHandlersEvent.Item e){
     e.register((s,i)->i==0?tint(WandParts.of(s).color()):0xffffff,Luminancy.LUMINANCE_WAND.get());
-    for(var c:Optics.Color.values())if(c!=Optics.Color.WHITE)for(var r:Rank.values())
-      e.register((s,i)->i==0?tint(c):0xffffff,WandParts.crystal(r,c));
   }
   private WandModel(BakedModel base,Map<ResourceLocation,BakedModel> models){
     super(base);
     for(String name:WandParts.BODY)layer(models,name,name.endsWith("_handle")?0:3);
     for(String name:TINT)layer(models,name,name.equals("crystal")?1:4);
     layer(models,"glints",2);
+    for(var c:LibrumCatalog.COLORS)layer(models,c.id()+"_wand_crystal",1);
   }
   private void layer(Map<ResourceLocation,BakedModel> models,String name,int order){
     var quads=new ArrayList<BakedQuad>();
@@ -65,7 +65,7 @@ public final class WandModel extends BakedModelWrapper<BakedModel> {
     @Override public BakedModel resolve(BakedModel model,ItemStack stack,net.minecraft.client.multiplayer.ClientLevel level,
         net.minecraft.world.entity.LivingEntity entity,int seed){
       var p=WandParts.of(stack);
-      int key=(p.housing()*8+p.handle())*8+p.cap();
+      int key=((p.color().ordinal()*8+p.housing())*8+p.handle())*8+p.cap();
       return cache.computeIfAbsent(key,k->compose(p));
     }
   };
@@ -73,7 +73,9 @@ public final class WandModel extends BakedModelWrapper<BakedModel> {
   private BakedModel compose(WandParts p){
     var quads=new ArrayList<BakedQuad>();
     for(int i=1;i<=3;i++)quads.addAll(layers.get(WandParts.BODY[8*(i-1)+p.index(i)]));
-    quads.addAll(layers.get("crystal"));quads.addAll(layers.get("glints"));
+    if(p.color()==Optics.Color.WHITE){
+      quads.addAll(layers.get("crystal"));quads.addAll(layers.get("glints"));
+    }else quads.addAll(layers.get(p.color().id()+"_wand_crystal"));
     if(p.handle()==6)quads.addAll(layers.get("runes"));
     if(p.cap()==5)quads.addAll(layers.get("jewel"));
     return new BakedModelWrapper<BakedModel>(originalModel){

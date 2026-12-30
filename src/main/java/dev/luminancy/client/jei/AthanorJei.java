@@ -115,8 +115,26 @@ public final class AthanorJei implements IModPlugin {
 
   @Override public void registerRecipeTransferHandlers(IRecipeTransferRegistration registration) {
     // Neither the shared vial nor the result belongs to the player's 3x3 grid.
-    for(var type:List.of(RecipeTypes.CRAFTING,ARTISAN))
-      registration.addRecipeTransferHandler(ArtisanMenu.class,Industry.ARTISAN_MENU.get(),type,1,9,11,36);
+    registration.addRecipeTransferHandler(ArtisanMenu.class,Industry.ARTISAN_MENU.get(),RecipeTypes.CRAFTING,1,9,11,36);
+    registration.addRecipeTransferHandler(new BenchTransfer());
+  }
+
+  // Browser identity is color-only. The transfer candidate set must still respect the exact ranked ingredient.
+  private static final class BenchTransfer implements mezz.jei.api.recipe.transfer.IRecipeTransferInfo<ArtisanMenu,ArtisanRecipe>{
+    public Class<ArtisanMenu> getContainerClass(){return ArtisanMenu.class;}
+    public Optional<net.minecraft.world.inventory.MenuType<ArtisanMenu>> getMenuType(){return Optional.of(Industry.ARTISAN_MENU.get());}
+    public RecipeType<ArtisanRecipe> getRecipeType(){return ARTISAN;}
+    private boolean compatible(ArtisanRecipe r,net.minecraft.world.inventory.Slot slot){
+      var s=slot.getItem();
+      return !(s.getItem() instanceof WandParts.Crystal) || r.getIngredients().stream().anyMatch(i->i.test(s));
+    }
+    public boolean canHandle(ArtisanMenu m,ArtisanRecipe r){
+      return getRecipeSlots(m,r).stream().allMatch(slot->compatible(r,slot));
+    }
+    public List<net.minecraft.world.inventory.Slot> getRecipeSlots(ArtisanMenu m,ArtisanRecipe r){return m.slots.subList(1,10);}
+    public List<net.minecraft.world.inventory.Slot> getInventorySlots(ArtisanMenu m,ArtisanRecipe r){
+      return m.slots.subList(11,47).stream().filter(slot->compatible(r,slot)).toList();
+    }
   }
 
   @Override public void registerGuiHandlers(IGuiHandlerRegistration registration) {
@@ -181,7 +199,11 @@ public final class AthanorJei implements IModPlugin {
     public void draw(ArtisanRecipe r,IRecipeSlotsView slots,GuiGraphics g,double x,double y){
       var font=Minecraft.getInstance().font;
       Walnut.panel(g,0,0,getWidth(),getHeight());
-      g.drawString(font,getTitle(),12,10,Walnut.TEXT);
+      var result=r.getResultItem(net.minecraft.core.RegistryAccess.EMPTY);
+      var title=getTitle();
+      if(result.getItem() instanceof WandParts.Crystal)
+        title=Component.translatable("luminancy.crystal.transition",Rank.of(r.getIngredients().get(0).getItems()[0]).label(),Rank.of(result).label());
+      g.drawString(font,title,12,10,Walnut.TEXT);
       for(int i=0;i<9;i++)Walnut.inset(g,37+18*(i%3),25+18*(i/3),18,18);
       Walnut.inset(g,102,43,18,18); Walnut.inset(g,145,39,26,26);
       g.drawString(font,Component.translatable("luminancy.artisan.vial"),102,29,Walnut.GOLD);

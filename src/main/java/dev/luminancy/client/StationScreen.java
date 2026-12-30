@@ -23,18 +23,17 @@ final class StationScreen extends AbstractContainerScreen<StationMenu> {
     super(menu,inv,title);imageWidth=WIDTH;imageHeight=menu.split()+94;
   }
   private int value(String key){return menu.state.getInt(key);}
-  private boolean busy(){return !menu.state.getString("Work").isEmpty();}
-  private void send(int id){minecraft.gameMode.handleInventoryButtonClick(menu.containerId,id);}
-  private void act(){
-    if(busy()){send(8);return;}
-    send(7);
-  }
+  private AlchemyMist mist;
+  private int outcome,crystalRGB;
+  private double finished=-100;
+  private boolean running;
   @Override protected void init(){
     scale=Math.min(1f,Math.min(width/(float)imageWidth,height/(float)imageHeight));
     width=(int)(width/scale);height=(int)(height/scale);
     super.init();
     if(menu.kind==ORRERY)return;
-    action=addRenderableWidget(new Walnut.Control(leftPos+209,topPos+171,65,17,text("transmute"),b->act()));
+    action=addRenderableWidget(new Walnut.Control(leftPos+139,topPos+136,76,16,text("transmute"),
+        b->minecraft.gameMode.handleInventoryButtonClick(menu.containerId,7)));
   }
   private void fit(GuiGraphics g,Component label,int x,int y,int width,int color){
     float s=Math.min(1,width/(float)Math.max(1,font.width(label)));
@@ -97,59 +96,99 @@ final class StationScreen extends AbstractContainerScreen<StationMenu> {
       line(g,"SU",295,123,13,GOLD);
     }
   }
-  private int cell(int x,int y){return x>=37&&x<177&&y>=139&&y<169&&(x-37)%20<18?(x-37)/20:-1;}
-  private void tanks(GuiGraphics g,int mx,int my){
-    int hovered=cell(mx,my);
-    for(int i=0;i<7;i++){
-      int x=37+20*i;var cell=menu.station.tanks.get(i);
-      inset(g,x,139,18,30);
-      if(cell.units()>0){
-        int color=rgb(cell.color());
-        g.fill(x+1,168-28*cell.units()/100,x+16,168,0xff000000|color);
-        g.fill(x+2,140,x+5,167,0x50ffffff);
-        line(g,""+cell.units(),x+2,150,13,TEXT);
-      }
-      if(i==hovered)tooltip=cell.units()==0?text("empty_cell"):text("cell",cell.color().spectrumName(),cell.units(),menu.station.tanks.total(cell.color()));
+  @Override protected boolean isHovering(int x,int y,int w,int h,double mx,double my){
+    if(menu.kind==ALCHEMY_TABLE&&y==65&&w==16&&h==16){
+      int radius=x==169?48:17;
+      return super.isHovering(x+8-radius,y+8-radius,radius*2,radius*2,mx,my);
     }
-    g.drawCenteredString(font,text("spectra"),106,175,GOLD);
+    return super.isHovering(x,y,w,h,mx,my);
   }
-  private void alchemy(GuiGraphics g){
-    var p=minecraft.player;var rank=Rank.outfit(p);var low=Rank.limiting(p);
-    fit(g,rank==null?text("incomplete"):rank.label(),186,23,116,GOLD);
-    fit(g,text("limit",low.item().getDescription()),186,34,116,TEXT);
-    inset(g,40,36,39,64);
-    int i=0;
-    for(var c:LibrumCatalog.COLORS){
-      int n=menu.station.tanks.total(c);if(n==0)continue;
-      int y=97-i*8;
-      g.fill(43,y-7,43+Math.min(33,5+n/4),y,0xff000000|rgb(c));i++;
-    }
-    for(int j=0;j<8;j++){
-      var s=menu.getSlot(j).getItem();
-      if(!s.isEmpty()){
-        g.pose().pushPose();g.pose().translate(47+(j%2)*13,43+j/2*12+Math.sin((minecraft.level.getGameTime()+j*5)*.14)*2,0);
-        g.pose().scale(.65f,.65f,1);g.renderItem(s,0,0);g.pose().popPose();
+  private void icon(GuiGraphics g,ItemStack stack,int x,float y,float size,boolean count){
+    if(stack.isEmpty()||size<=0)return;
+    g.pose().pushPose();
+    g.pose().translate(x-size/2,y-size/2,0);g.pose().scale(size/16,size/16,1);
+    g.renderItem(stack,0,0);
+    g.pose().popPose();
+    if(count&&stack.getCount()>1)g.renderItemDecorations(font,stack,x,(int)y);
+  }
+  private void fragments(GuiGraphics g,ItemStack stack,int from,int to,float t,boolean fracture){
+    if(t<0||t>=1)return;
+    var sprite=minecraft.getItemRenderer().getModel(stack,minecraft.level,minecraft.player,0).getParticleIcon();
+    for(int i=0;i<42;i++){
+      float phase=Math.min(1,Math.max(0,t*1.3f-(i%9)*.036f));
+      double angle=i*2.4+phase*4;
+      double radius=fracture?phase*41:(.4+Math.sin(phase*Math.PI))*(6+i%17);
+      int x=(int)(from+(to-from)*phase+Math.cos(angle)*radius);
+      int y=(int)(73+Math.sin(angle)*radius);
+      int color=crystalRGB;
+      if(!fracture&&!stack.isEmpty()){
+        int pixel=sprite.getPixelRGBA(0,i*7%sprite.contents().width(),i*11%sprite.contents().height());
+        if((pixel>>>24)==0)continue;
+        color=(pixel&255)<<16|pixel&0xff00|(pixel>>16&255);
       }
+      int size=fracture?3:2;
+      g.fill(x,y,x+size,y+size,(int)(220*Math.sin(phase*Math.PI))<<24|color&0xffffff);
     }
-    fit(g,text("mix"),40,103,42,GOLD);
-    progress(g,187,99,117);
-    if(value("Cost")>0)line(g,value("Cost")+" mB Luminall",187,124,117,TEXT);
+  }
+  private void alchemy(GuiGraphics g,float pt){
+    long tick=minecraft.level.getGameTime();double now=tick+pt;
+    var src=menu.getSlot(0).getItem();var gem=menu.getSlot(1).getItem();var dst=menu.getSlot(2).getItem();
+    boolean active=value("Duration")>0;
+    if(running&&!active&&outcome!=value("Outcome"))finished=now;
+    running=active;outcome=value("Outcome");
+    if(active)finished=-100;
+    float end=(float)(now-finished)/8;
+    float t=active?Math.min(1,(value("Ticks")+pt)/value("Duration")):0;
+    g.fill(54,25,55,146,0xffa45e27);
+    HearthPanel.gauge(g,21,29,90,value("Fuel"),Station.CAPACITY,null);
+    for(int i=0;i<5;i++)g.fill(39,37+i*18,44,38+i*18,0xffc88537);
+    g.drawCenteredString(font,text("fuel_label"),30,124,TEXT);
+    g.drawCenteredString(font,text("source_label"),93,43,TEXT);
+    g.drawCenteredString(font,text("output_label"),271,43,TEXT);
+    inset(g,75,55,36,36);inset(g,253,55,36,36);inset(g,127,23,100,100);
+    if(mist==null)mist=new AlchemyMist();
+    if(gem.getItem() instanceof TransmutationCrystal crystal)crystalRGB=crystal.color.rgb;
+    mist.draw(g,tick,crystalRGB,gem.isEmpty()?0:.31f+.55f*t);
+    icon(g,src,93,73,27*(src.getCount()==1&&active?Math.max(0,1-3*t):1),true);
+    icon(g,dst,271,73,27*(outcome>0?Math.min(1,end*1.3f):1),true);
+    if(active)fragments(g,src,93,177,t*1.25f,false);
+    else fragments(g,dst,177,271,end,outcome<0);
+    if(!gem.isEmpty()){
+      float y=72+(float)Math.sin(now*.115)*1.8f;
+      icon(g,gem,177,y,29,false);
+      int bar=(int)y+16;
+      g.fill(166,bar,188,bar+3,0xff0b0609);
+      int n=TransmutationCrystal.remaining(gem);
+      g.fill(167,bar+1,167+Math.max(1,n*20/(100*TransmutationCrystal.LIFE)),bar+2,
+          n<1000?0xffff594e:0xff92e72c);
+    }
+  }
+  @Override public void removed(){
+    if(mist!=null){mist.close();mist=null;}
+    super.removed();
   }
   @Override protected void renderBg(GuiGraphics g,float pt,int mx,int my){
     g.pose().pushPose();g.pose().translate(leftPos,topPos,0);
     inventory(g,menu,WIDTH,imageHeight,menu.split());rule(g,10,17,298);
     int n=value("Fuel");
-    HearthPanel.luminall(g,n,Station.CAPACITY);
-    if(isHovering(10,25,18,54,mx,my))tooltip=Component.translatable("luminancy.storage.fluid",
-        Luminall.SOURCE.get().getFluidType().getDescription(),n,Station.CAPACITY);
-    if(menu.kind==ORRERY)orrery(g,mx-leftPos,my-topPos);
-    else{
-      tanks(g,mx-leftPos,my-topPos);
-      alchemy(g);
-    }
+    if(menu.kind==ORRERY){
+      HearthPanel.luminall(g,n,Station.CAPACITY);
+      orrery(g,mx-leftPos,my-topPos);
+    }else alchemy(g,pt);
+    if(menu.kind==ORRERY?isHovering(10,25,18,54,mx,my):isHovering(21,29,18,90,mx,my))
+      tooltip=Component.translatable("luminancy.storage.fluid",Luminall.SOURCE.get().getFluidType().getDescription(),n,Station.CAPACITY);
     g.pose().popPose();
   }
   @Override protected void renderLabels(GuiGraphics g,int x,int y){
+    if(menu.kind==ALCHEMY_TABLE)for(int i=0;i<3;i++){
+      var slot=menu.getSlot(i);
+      if(isHovering(slot.x,slot.y,16,16,x,y)){
+        hoveredSlot=slot;
+        int r=i==1?49:17;
+        g.renderOutline(slot.x+8-r,slot.y+8-r,2*r,2*r,0xffe6aa57);
+        if(i==1&&!slot.hasItem())tooltip=text("crystal_missing");
+      }
+    }
     g.drawString(font,title,13,7,GOLD);fit(g,playerInventoryTitle,79,menu.split()+2,150,TEXT);
   }
   @Override public boolean mouseScrolled(double x,double y,double n){
@@ -158,8 +197,6 @@ final class StationScreen extends AbstractContainerScreen<StationMenu> {
   }
   @Override public boolean mouseClicked(double x,double y,int button){
     x/=scale;y/=scale;
-    int a=(int)x-leftPos,b=(int)y-topPos,i=cell(a,b);
-    if(menu.kind!=ORRERY&&i>=0){if(!busy())send(i);return true;}
     return super.mouseClicked(x,y,button);
   }
   @Override public boolean mouseReleased(double x,double y,int b){return super.mouseReleased(x/scale,y/scale,b);}
@@ -168,8 +205,19 @@ final class StationScreen extends AbstractContainerScreen<StationMenu> {
     x=(int)(x/scale);y=(int)(y/scale);
     g.pose().pushPose();g.pose().scale(scale,scale,1);
     tooltip=null;
-    if(action!=null)action.setMessage(text(busy()?"cancel":"transmute"));
-    renderBackground(g);super.render(g,x,y,pt);renderTooltip(g,x,y);
+    var status=menu.state.getString("Status");
+    if(action!=null)action.active=status.equals("ready");
+    renderBackground(g);
+    menu.drawingChamber=menu.kind==ALCHEMY_TABLE;
+    try{super.render(g,x,y,pt);}finally{menu.drawingChamber=false;}
+    renderTooltip(g,x,y);
+    if(action!=null&&action.isHovered()&&!status.isEmpty()){
+      List<Component> lines=new ArrayList<>();
+      lines.add(text(status));
+      if(menu.state.contains("Rank"))lines.add(text("requirements",value("Input"),Rank.valueOf(menu.state.getString("Rank")).label(),
+          value("Cost"),TransmutationCrystal.points(value("Wear"))));
+      g.renderComponentTooltip(font,lines,x,y);
+    }
     if(tooltip!=null)g.renderTooltip(font,tooltip,x,y);
     g.pose().popPose();
   }

@@ -40,7 +40,7 @@ public final class StationBlock extends WorkshopBlock {
       return InteractionResult.sidedSuccess(l.isClientSide);
     if(player instanceof ServerPlayer sp && l.getBlockEntity(base) instanceof Station station
         && l.getBlockState(base).is(this) && !proxy(l.getBlockState(base))){
-      NetworkHooks.openScreen(sp,station,base);
+      NetworkHooks.openScreen(sp,station,buf->{buf.writeBlockPos(base);buf.writeEnum(station.kind);});
       if(sp.containerMenu instanceof StationMenu)GuideProgress.usedStation(sp,kind);
     }
     return InteractionResult.sidedSuccess(l.isClientSide);

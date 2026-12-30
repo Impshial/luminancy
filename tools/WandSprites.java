@@ -38,14 +38,13 @@ class WandSprites {
     var p=new Path2D.Double();p.moveTo(pts[0],pts[1]);for(int i=2;i<pts.length;i+=2)p.lineTo(pts[i],pts[i+1]);g.draw(p);
   }
   static void rod(int[] a,float w,int... pts){
-    line(a[0],w+1.2f,pts);line(a[1],w,pts);
-    g.translate(-.45,-.4);line(a[2],w*.67f,pts);line(a[3],w*.23f,pts);g.translate(.45,.4);
+    line(a[0],w+1.3f,pts);line(a[2],w-.35f,pts);
   }
   static void bar(int[] a,int r,int t,int b){
     g.setColor(new Color(a[0]));g.fillRect(-r,t,r*2,b-t);
-    g.setPaint(new LinearGradientPaint(-r,t,r,t,new float[]{0,.26f,.39f,.70f,1},
-        new Color[]{new Color(a[1]),new Color(a[2]),new Color(a[3]),new Color(a[4]),new Color(a[1])}));
-    g.fillRect(-r,t,2*r,b-t-1);
+    g.setColor(new Color(a[1]));g.fillRect(1-r,t,2*r-2,b-t-1);
+    g.setColor(new Color(a[2]));g.fillRect(1-r,t,r-1,b-t-1);
+    if(r>3){g.setColor(new Color(a[3]));g.fillRect(1-r,t,2,Math.min(2,b-t-1));}
   }
   static void ring(int[] a,int y,int radius){
     for(int i=0;i<3;i++){
@@ -110,7 +109,6 @@ class WandSprites {
         for(int y=28;y<67;y+=10){
           poly(leather[0],-3,y,3,y+4,3,y+9,-3,y+5);
           poly(leather[2],-3,y,3,y+4,3,y+7,-3,y+4);
-          line(leather[3],1,-3,y,-1,y+2);
         }
       }
       case 2 -> {
@@ -139,7 +137,7 @@ class WandSprites {
       }
       case 6 -> bar(dark,3,24,69);
       case 7 -> {bar(iron,3,24,70);bar(steel,4,34,60);
-        for(int y=34;y<57;y+=6){line(steel[0],1,-3,y,3,y+6);line(steel[0],1,3,y,-3,y+6);}
+        for(int y=39;y<57;y+=8)line(steel[0],1,-3,y,3,y);
         bar(iron,4,32,35);bar(iron,4,59,62);}
     }
   }
@@ -176,7 +174,14 @@ class WandSprites {
     for(boolean light:new boolean[]{false,true}){
       String name=light?"glints":"crystal";
       start(64,a,40,1);gem(light,false);save("wand/"+name);
-      start(32,a,10,1.85);gem(light,false);save("parts/"+name);
+    }
+    // Rotate the same full-color point used by the loose item into the shared seat.
+    for(String color:new String[]{"red","orange","yellow","green","cyan","blue","violet"}){
+      String name=color+"_wand_crystal";
+      var prism=ImageIO.read(new File(root,name+".png"));
+      start(64,a,40,1);
+      g.drawImage(prism,-10,0,20,21,null);
+      save("wand/"+name);
     }
     start(64,a,40,1);runes(0xffffff);save("wand/runes");
     start(64,a,40,1);jewel(0xffffff);save("wand/jewel");

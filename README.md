@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.10.4 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.11.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -86,7 +86,7 @@ The violet Guide ribbon opens twelve chapter maps. Choose a chapter, drag the ma
 | Alchemy | Place an Alchemy Table |
 | Spells | Place a Wand Crafter |
 
-Guide history is stored per player in the overworld knowledge file. Equipment removal, death and the knowledge reset command leave construction milestones in place. Guilds share records as before. They grant no construction credit. The Catalog's gem filters select Spectra. A question mark shows presence until analysis measures SU. Alchemy notes remain saved while that bookmark is empty.
+Guide history is stored per player in the overworld knowledge file. Equipment removal, death and the knowledge reset command leave construction milestones in place. Guilds share records as before. They grant no construction credit. The Catalog's gem filters select Spectra. A question mark shows presence until analysis measures SU. The Alchemy bookmark lists successful reactions, including those shared by Guild members.
 
 On upgrade, the server checks personal crafting and mining statistics, existing records and current equipment. Returning readers can open a working station or use a formed Altar with a valid tool to recover missing construction history. If there is no reliable record, repeat the action. For example, craft an Oculus if the crafting statistic is missing. Carrying a station or visiting a base grants no bookmark.
 
@@ -130,9 +130,21 @@ Use the Artisan's Bench to upgrade an Altar with its predecessor in the center. 
 
 Craft thread at the Artisan's Bench. Select the up arrow at the Vestments Bench and supply a garment, the next thread and Lumina Cores. The Hat costs 3 thread and 1 core, Robes 5 and 2, Leggings 2 and 1, Boots 2 and 1. A full step costs 12 thread and 5 cores. Colors, names and an installed lens carry over.
 
-The Alchemy Table and Wand Crafter each accept 2,000 mB of Luminall. Click a mini-tank with a Transference Vial on the cursor to deposit or recover Spectra. Each of the seven tanks holds 100 SU. Duplicates combine for payments.
+The Alchemy Table and Wand Crafter each accept 2,000 mB of Luminall by pipe or container. Only the Wand Crafter uses seven 100 SU mini-tanks. Click one with a Transference Vial to deposit or recover Spectra. Duplicate colors combine for payments.
 
-**Alchemy Table** — Wear all four pieces. The lowest rank sets eligibility. A higher Hat reduces time, Robes reduce Luminall, Leggings reduce Spectra and Boots can yield an extra result. The Alchemy bookmark stays empty in this release. Saved notes remain in the world. The table accepts data pack recipes.
+**Alchemy Table** — In an Athanor, combine one Diamond, Amethyst Shard or Emerald with Sugar, Gunpowder, 100 mB of Luminall and 10 SU of a single Spectra. In five seconds you get its Transmutation Crystal with 256 durability. Each has its own cut. The Ignis crystal is the flame in the mist.
+
+Wear the four Vestments. Your lowest piece sets the maximum reaction rank. Insert one material stack in Source and one Transmutation Crystal in the mist. Hover over Transmute for requirements. Each click starts one batch. Leave the menu open until the result appears. A success records that direction under Alchemy for you and your Guild. Discover the reverse separately.
+
+| Minimum rank | Luminall (mB) | Crystal wear |
+|---|---:|---:|
+| Novice | 10 | 1 |
+| Apprentice | 25 | 2 |
+| Adept | 50 | 4 |
+| Expert | 100 | 8 |
+| Master | 200 | 16 |
+
+A batch takes 30 ticks before bonuses. The Hat shortens this time, Robes save Luminall, Leggings reduce wear and Boots reduce fracture risk. Time and fluid round up. Fractional wear stays on the crystal. Normal exhaustion still produces the result. A fracture destroys the crystal and spends the batch and fluid without a result or discovery. Base risk is 0.25% per batch, reduced to 0.20% by Master Boots at default settings.
 
 **Wand Crafter** — Craft assembles a crystal, housing, handle and cap. Alternatively, insert an existing wand on the left and supply only the replacements. Drag the preview to rotate it. Apply Changes returns each displaced part to your inventory. Leave enough room for all returns. Switching tabs or closing cancels pending changes.
 

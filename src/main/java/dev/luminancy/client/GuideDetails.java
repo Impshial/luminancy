@@ -43,7 +43,6 @@ final class GuideDetails {
     }
     switch(topic.id()){
       case "learn","cast" -> magic(Spell.MAGE_LIGHT.recipe(level));
-      case "brew" -> magic(MagicRecipe.all(level,MagicRecipe.Kind.ALCHEMY).stream().findFirst().orElse(null));
     }
   }
 
@@ -60,7 +59,10 @@ final class GuideDetails {
       for(var cost:ath.materials()){
         var stack=sample(cost.item());
         if(stack.isEmpty())return false;
-        costs.add(cost.count()+" x "+stack.getHoverName().getString());
+        String name=topic.id().equals("transmutation")
+            ? Arrays.stream(cost.item().getItems()).map(s->s.getHoverName().getString()).distinct().collect(Collectors.joining(" / "))
+            : stack.getHoverName().getString();
+        costs.add(cost.count()+" x "+name);
       }
       payment(ath.luminall(),ath.spectra(),ath.color());
       costs.add(text("time",MagicRecipe.seconds(ath.duration())));
@@ -102,14 +104,14 @@ final class GuideDetails {
   }
   private void magic(MagicRecipe r){
     if(r==null){
-      costs.add(text(topic.id().equals("brew")?"no_alchemy":"no_spell"));
+      costs.add(text("no_spell"));
       return;
     }
     if(r.kind()==MagicRecipe.Kind.LEARN){
       paragraphs.add(r.spell().title().getString()+" - "+r.spell().description().getString());
       costs.add(text("cast_time",r.lumina(),MagicRecipe.seconds(r.cooldown())));
       if(topic.id().equals("cast"))return;
-    }else if(r.kind()==MagicRecipe.Kind.ALCHEMY)costs.add(r.result().getCount()+" x "+r.result().getHoverName().getString());
+    }
     costs.add(r.rank().label().getString()+" / "+r.fluid()+" mB / "+r.timing());
     r.items().forEach((item,count)->costs.add(count+" x "+item.getDescription().getString()));
     r.spectra().forEach((color,count)->costs.add(count+" SU "+color.spectrumName().getString()));

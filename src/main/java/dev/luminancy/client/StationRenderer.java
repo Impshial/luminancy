@@ -119,50 +119,12 @@ final class StationRenderer implements BlockEntityRenderer<Station> {
     }
     void alchemy(Station s,float time){
       pose.translate(8,0,8);
-      int total=0;
-      for(int i=0;i<7;i++)total+=s.tanks.get(i).units();
-      if(total==0)return;
-      double y=20.82+1.10*total/700;
-      if(s.running()){
-        for(int i=0;i<5;i++){
-          double a=i*TAU/5+time*.05,h=1.05+.41*Math.sin(time*.51+i*2);
-          box(PLAIN,0x9627e9,FULL,.4*Math.cos(a),16.28+h/2,.4*Math.sin(a),.43,h,.43);
-        }
-        box(PLAIN,0xffbfff,FULL,0,17.1,0,.64,1.64,.64);
+      if(!s.running())return;
+      for(int i=0;i<6;i++){
+        double angle=time*.07+i*TAU/6;
+        double y=21.4+.55*Math.sin(time*.1+i);
+        box(PLAIN,0xbc70ff,FULL,1.5*Math.cos(angle),y,1.5*Math.sin(angle),.22,.22,.22);
       }
-      // A common horizontal surface with exact angular shares, even for repeated tank colors.
-      double rotation=time*.024,start=0;
-      for(var color:LibrumCatalog.COLORS){
-        int amount=s.tanks.total(color);
-        if(amount==0)continue;
-        int rgb=color==Optics.Color.CYAN?0x1eecce:color.rgb;
-        double sweep=TAU*amount/total;
-        int count=(int)Math.ceil(36d*amount/total);
-        for(int i=0;i<count;i++){
-          double a=start+sweep*i/count,b=start+sweep*(i+1)/count;
-          for(int ring=0;ring<3;ring++){
-            double inner=.74*ring,outer=inner+.74;
-            poolVertex(a,inner,y,rotation,rgb);
-            poolVertex(b,inner,y,rotation,rgb);
-            poolVertex(b,outer,y,rotation,rgb);
-            poolVertex(a,outer,y,rotation,rgb);
-          }
-        }
-        if(s.running()){
-          double u=time*.054+color.ordinal()*.37;
-          u-=Math.floor(u);
-          double a=rotation+start+sweep*.46,r=1.22+.3*Math.sin(time*.11);
-          double size=.38*(1-u)+.08;
-          box(PLAIN,brighten(rgb),FULL,Math.cos(a)*r,y+u*3.6,Math.sin(a)*r,size,size,size);
-        }
-        start+=sweep;
-      }
-    }
-    private void poolVertex(double angle,double radius,double y,double rotation,int rgb){
-      // One UV field for the whole mixture, including the shared center and sector seams.
-      double a=angle+radius*.32;
-      float u=(float)(.5+Math.cos(a)*radius/4.44),v=(float)(.5+Math.sin(a)*radius/4.44);
-      vertex(new Vec3(Math.cos(a+rotation)*radius,y,Math.sin(a+rotation)*radius),u,v,SWIRL,rgb,FULL);
     }
   }
 

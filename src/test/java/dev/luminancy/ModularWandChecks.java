@@ -53,11 +53,21 @@ public final class ModularWandChecks {
       check(a.items.getStackInSlot(6).isEmpty(),"early result");
       a.load(a.saveWithoutMetadata());
       Athanor.tick(world,pos,block,a);
-      check(a.items.getStackInSlot(6).is(gem) && a.contents().units()==10 && a.tank.getFluidAmount()==100,"infusion "+color);
+      check(ItemStack.isSameItemSameTags(a.items.getStackInSlot(6),gem) && a.contents().units()==10 && a.tank.getFluidAmount()==100,"infusion "+color);
       for(int i=0;i<100;i++)Athanor.tick(world,pos,block,a);
-      check(a.items.getStackInSlot(6).is(gem) && a.items.getStackInSlot(6).getCount()==2
+      check(ItemStack.isSameItemSameTags(a.items.getStackInSlot(6),gem) && a.items.getStackInSlot(6).getCount()==2
           && a.contents().units()==0 && a.items.getStackInSlot(0).isEmpty() && a.tank.getFluidAmount()==0,"batch "+color);
       a.items.setStackInSlot(6,ItemStack.EMPTY);
+      for(var base:List.of(Items.DIAMOND,Items.AMETHYST_SHARD,Items.EMERALD)){
+        a.items.setStackInSlot(0,new ItemStack(base));
+        a.items.setStackInSlot(1,new ItemStack(Items.SUGAR));
+        a.items.setStackInSlot(2,new ItemStack(Items.GUNPOWDER));
+        a.tank.setFluid(fuel(100));a.setContents(new SpectraContents(color,10));
+        for(int i=0;i<100;i++)Athanor.tick(world,pos,block,a);
+        check(ItemStack.matches(a.items.getStackInSlot(6),TransmutationCrystal.of(color))
+            &&a.tank.getFluidAmount()==0&&a.contents().units()==0,"transmutation "+color+" "+base);
+        a.items.setStackInSlot(6,ItemStack.EMPTY);
+      }
     }
     world.removeBlock(pos,false);
   }
@@ -94,7 +104,7 @@ public final class ModularWandChecks {
     for(var color:Color.values())if(color!=Color.WHITE)for(var rank:Rank.values())if(rank!=Rank.NOVICE){
       int n=rank.ordinal();
       p.getInventory().clearContent();
-      var r=(ArtisanRecipe)recipes.byKey(Luminancy.id("wand/"+color.id()+"_"+rank.id()+"_crystal")).orElseThrow();
+      var r=(ArtisanRecipe)recipes.byKey(Luminancy.id("wand/"+color.id()+"_wand_crystal_"+rank.id())).orElseThrow();
       int i=0;
       for(var ingredient:r.pattern().getIngredients())grid.setItem(i++,ingredient.getItems()[0].copyWithCount(1));
       check(recipes.getRecipeFor(RecipeType.CRAFTING,grid,world).isEmpty(),"free upgrade");
@@ -106,15 +116,24 @@ public final class ModularWandChecks {
       check(m.quickMoveStack(p,0).isEmpty(),"short SU");
       m.getSlot(10).set(vial(Color.BLUE,25*n));
       var original=grid.getItem(0);
-      check(original.is(WandParts.crystal(Rank.values()[n-1],color)),"rank input");
+      check(ItemStack.matches(original,WandParts.crystal(Rank.values()[n-1],color)),"rank input");
       grid.setItem(0,starter.copy());check(m.quickMoveStack(p,0).isEmpty(),"whole wand");
-      grid.setItem(0,new ItemStack(WandParts.crystal(Rank.MASTER,color)));
+      grid.setItem(0,WandParts.crystal(Rank.MASTER,color));
       check(m.quickMoveStack(p,0).isEmpty(),"invalid rank");
+      for(var invalid:List.of(TransmutationCrystal.of(color),new ItemStack(Luminancy.INFUSED_LUMITE.get()),
+          WandParts.crystal(Rank.values()[n-1],color==Color.RED?Color.BLUE:Color.RED))){
+        grid.setItem(0,invalid);
+        check(!r.pattern().matches(grid,world),"invalid upgrade "+invalid);
+      }
+      for(var wrong:Rank.values()){
+        grid.setItem(0,WandParts.crystal(wrong,color));
+        check(r.pattern().matches(grid,world)==(wrong.ordinal()==n-1),"rank gate "+color+" "+wrong+" to "+rank);
+      }
       grid.setItem(0,original);
       var last=grid.removeItem(i-1,1);
       check(m.quickMoveStack(p,0).isEmpty(),"missing ingredient");grid.setItem(i-1,last);
       var made=m.quickMoveStack(p,0);
-      check(made.is(WandParts.crystal(rank,color)) && made.getCount()==1 && grid.isEmpty()
+      check(ItemStack.matches(made,WandParts.crystal(rank,color)) && made.getCount()==1 && grid.isEmpty()
           && machine.tank.getFluidAmount()==0 && m.contents().units()==0 && m.quickMoveStack(p,0).isEmpty(),r.getId().toString());
     }
     m.removed(p);world.removeBlock(pos,false);p.getInventory().clearContent();
@@ -142,6 +161,20 @@ public final class ModularWandChecks {
       check(apply(m) && !apply(m) && WandParts.of(m.wand()).equals(body) && Lumina.charge(m.wand())==0,"assembly "+rank);
       s.inventory.clearContent();
     }
+    for(var color:Color.values())if(color!=Color.WHITE)for(var rank:Rank.values()){
+      p.getInventory().clearContent();
+      var parts=new WandParts(rank,color,0,0,0);
+      var installed=parts.fit(ItemStack.EMPTY);
+      check(WandParts.of(installed).equals(parts),"wand serialization");
+      s.inventory.setItem(0,installed);
+      var next=rank==Rank.MASTER?Rank.NOVICE:rank.next();
+      m.edit.setItem(0,WandParts.crystal(next,color));
+      check(apply(m)&&Rank.of(m.wand())==next,"change rank");
+      var returned=p.getInventory().getItem(0);
+      check(ItemStack.matches(returned,parts.part(0))&&returned.hasTag()==(rank!=Rank.NOVICE),"return "+rank);
+      s.inventory.clearContent();
+    }
+    p.getInventory().clearContent();
     var wand=new WandParts(Rank.MASTER,Color.VIOLET,0,1,0).fit(ItemStack.EMPTY);
     wand.getOrCreateTag().putInt("Other",17);
     Lumina.setWholeCharge(wand,1650);
@@ -160,7 +193,7 @@ public final class ModularWandChecks {
     check(apply(m) && !apply(m) && Spell.active(m.wand())==null && Spell.slot(m.wand(),0)==null
         && Spell.slot(m.wand(),9)==null && Spell.METEOR.known(m.wand()) && Lumina.charge(m.wand())==300,"shard");
     var crystal=p.getInventory().removeItem(0,1);
-    check(!crystal.hasTag() && crystal.is(WandParts.crystal(Rank.MASTER,Color.VIOLET)),"loose crystal");
+    check(crystal.hasTag() && ItemStack.matches(crystal,WandParts.crystal(Rank.MASTER,Color.VIOLET)),"loose crystal");
     m.edit.setItem(0,crystal);
     check(apply(m) && Spell.slot(m.wand(),0)==Spell.METEOR && Spell.slot(m.wand(),9)==Spell.values()[9]
         && m.wand().getTag().getInt("Other")==17 && Lumina.charge(m.wand())==300,"restore");

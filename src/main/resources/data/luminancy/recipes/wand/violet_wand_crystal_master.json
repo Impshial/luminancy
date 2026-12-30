@@ -1,0 +1,44 @@
+{
+  "type": "luminancy:artisan",
+  "ingredients": [
+    {
+      "type": "forge:nbt",
+      "item": "luminancy:violet_wand_crystal",
+      "count": 1,
+      "nbt": {
+        "luminancy:rank": 3
+      }
+    },
+    {
+      "item": "luminancy:lumina_core"
+    },
+    {
+      "item": "luminancy:lumina_core"
+    },
+    {
+      "item": "luminancy:lumina_core"
+    },
+    {
+      "item": "luminancy:lumina_core"
+    },
+    {
+      "item": "minecraft:netherite_ingot"
+    },
+    {
+      "item": "luminancy:astral_flux"
+    },
+    {
+      "item": "luminancy:celestial_thread"
+    }
+  ],
+  "luminall": 1000,
+  "spectra": "blue",
+  "units": 100,
+  "result": {
+    "item": "luminancy:violet_wand_crystal",
+    "count": 1,
+    "nbt": {
+      "luminancy:rank": 4
+    }
+  }
+}
