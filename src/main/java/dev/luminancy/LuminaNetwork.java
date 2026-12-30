@@ -17,13 +17,13 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      Luminancy.id("main"), () -> "16", "16"::equals, "16"::equals);
+      Luminancy.id("main"), () -> "18", "18"::equals, "18"::equals);
 
-  private record OpenWheel(long id,int slot,int item,int installed){}
+  private record OpenWheel(long id,int slot,int item,int installed,int count,int disabled){}
   private record SetWheel(long id,int disabled){}
   private record DismissWheel(long id){}
   public static void openWheel(long id,int slot,net.minecraft.world.item.ItemStack held){
-    CHANNEL.sendToServer(new OpenWheel(id,slot,net.minecraft.world.item.Item.getId(held.getItem()),WheelEntry.installed(held)));
+    CHANNEL.sendToServer(new OpenWheel(id,slot,net.minecraft.world.item.Item.getId(held.getItem()),WheelEntry.installed(held),held.getCount(),WheelEntry.disabled(held)));
   }
   public static void setWheel(long id,int disabled){CHANNEL.sendToServer(new SetWheel(id,disabled));}
   static void dismissWheel(ServerPlayer p,long id){
@@ -43,9 +43,9 @@ public final class LuminaNetwork {
     CHANNEL.sendToServer(new TakeAltarItem(altar.getLevel().dimension().location(),altar.getBlockPos(),altar.revision()));
   }
 
-  private record Choose(int menu,long session,long revision,int row){}
+  private record Choose(int menu,long session,long revision,String row){}
   public static void select(AltarMenu menu,long revision,Imbuement choice){
-    CHANNEL.sendToServer(new Choose(menu.containerId,menu.session,revision,choice.ordinal()));
+    CHANNEL.sendToServer(new Choose(menu.containerId,menu.session,revision,choice.id));
   }
   private record WandPulse(int slot) {}
   private record Pickup(int orb, int player) {}
@@ -96,14 +96,46 @@ public final class LuminaNetwork {
   private record GuildRequest(String action,String value){}
   private record MagicUpdate(String kind,net.minecraft.nbt.CompoundTag data){}
   public static void guild(String action,String value){CHANNEL.sendToServer(new GuildRequest(action,value));}
+  static void tracking(ServerLevel world,net.minecraft.core.BlockPos pos,String kind,net.minecraft.nbt.CompoundTag data){
+    CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(()->world.getChunkAt(pos)),new MagicUpdate(kind,data));
+  }
   static void update(ServerPlayer player,String kind,net.minecraft.nbt.CompoundTag data){
     CHANNEL.send(PacketDistributor.PLAYER.with(()->player),new MagicUpdate(kind,data.copy()));
+  }
+  private record CraftRequest(int menu,net.minecraft.world.item.ItemStack wand,List<net.minecraft.world.item.ItemStack> parts){}
+  public static void craftWand(StationMenu menu){
+    CHANNEL.sendToServer(new CraftRequest(menu.containerId,menu.wand().copy(),
+        java.util.stream.IntStream.range(0,4).mapToObj(i->menu.edit.getItem(i).copy()).toList()));
   }
   private record SpellRequest(int menu,StationMenu.Action action,int spell,int slot,net.minecraft.world.item.ItemStack wand){}
   public static void workstation(StationMenu menu,StationMenu.Action action,int spell,int slot){
     CHANNEL.sendToServer(new SpellRequest(menu.containerId,action,spell,slot,menu.wand().copy()));
   }
+  private record Motion(int key){}
+  public static void motion(int key){CHANNEL.sendToServer(new Motion(key));}
+  private record Bench(int menu,int shortcut){}
+  public static void bench(int menu,int shortcut){CHANNEL.sendToServer(new Bench(menu,shortcut));}
   static void init() {
+    CHANNEL.registerMessage(23,Bench.class,(m,b)->b.writeVarInt(m.menu).writeByte(m.shortcut),b->new Bench(b.readVarInt(),b.readUnsignedByte()),(m,c)->{
+      var ctx=c.get();var p=ctx.getSender();
+      if(p!=null)ctx.enqueueWork(()->WorkshopPowers.action(p,m.menu,m.shortcut));
+      ctx.setPacketHandled(true);
+    },Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    CHANNEL.registerMessage(22,Motion.class,(m,b)->b.writeByte(m.key),b->new Motion(b.readByte()),(m,c)->{
+      var ctx=c.get();var p=ctx.getSender();
+      if(p!=null)ctx.enqueueWork(()->WearablePowers.motion(p,m.key));
+      ctx.setPacketHandled(true);
+    },Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    CHANNEL.registerMessage(21,CraftRequest.class,(m,b)->{
+      b.writeVarInt(m.menu).writeItem(m.wand);
+      m.parts.forEach(b::writeItem);
+    },b->new CraftRequest(b.readVarInt(),b.readItem(),List.of(b.readItem(),b.readItem(),b.readItem(),b.readItem())),(m,c)->{
+      var ctx=c.get();var p=ctx.getSender();
+      if(p!=null)ctx.enqueueWork(()->{
+        if(p.containerMenu instanceof StationMenu menu && menu.containerId==m.menu)menu.craft(p,m.wand,m.parts);
+      });
+      ctx.setPacketHandled(true);
+    },Optional.of(NetworkDirection.PLAY_TO_SERVER));
     CHANNEL.registerMessage(20,SpellRequest.class,(m,b)->{
       b.writeVarInt(m.menu).writeEnum(m.action).writeInt(m.spell).writeInt(m.slot);
       b.writeItem(m.wand);
@@ -128,10 +160,10 @@ public final class LuminaNetwork {
           ctx.setPacketHandled(true);
         },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     CHANNEL.registerMessage(15,OpenWheel.class,
-        (m,b)->{b.writeLong(m.id).writeByte(m.slot);b.writeVarInt(m.item).writeVarInt(m.installed);},
-        b->new OpenWheel(b.readLong(),b.readUnsignedByte(),b.readVarInt(),b.readVarInt()),(m,c)->{
+        (m,b)->{b.writeLong(m.id).writeByte(m.slot);b.writeVarInt(m.item).writeVarInt(m.installed).writeVarInt(m.count).writeVarInt(m.disabled);},
+        b->new OpenWheel(b.readLong(),b.readUnsignedByte(),b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt()),(m,c)->{
           var ctx=c.get();var p=ctx.getSender();
-          if(p!=null)ctx.enqueueWork(()->WheelSession.open(p,m.id,m.slot,m.item,m.installed));
+          if(p!=null)ctx.enqueueWork(()->WheelSession.open(p,m.id,m.slot,m.item,m.installed,m.count,m.disabled));
           ctx.setPacketHandled(true);
         },Optional.of(NetworkDirection.PLAY_TO_SERVER));
     CHANNEL.registerMessage(16,SetWheel.class,
@@ -163,8 +195,8 @@ public final class LuminaNetwork {
           ctx.setPacketHandled(true);
         },Optional.of(NetworkDirection.PLAY_TO_SERVER));
     CHANNEL.registerMessage(12,Choose.class,
-        (m,b)->b.writeVarInt(m.menu).writeLong(m.session).writeLong(m.revision).writeByte(m.row),
-        b->new Choose(b.readVarInt(),b.readLong(),b.readLong(),b.readUnsignedByte()),(m,context)->{
+        (m,b)->{b.writeVarInt(m.menu).writeLong(m.session).writeLong(m.revision);b.writeUtf(m.row,100);},
+        b->new Choose(b.readVarInt(),b.readLong(),b.readLong(),b.readUtf(100)),(m,context)->{
           var ctx=context.get();var player=ctx.getSender();
           ctx.enqueueWork(()->{
             if(player!=null && player.containerMenu instanceof AltarMenu menu && menu.containerId==m.menu)

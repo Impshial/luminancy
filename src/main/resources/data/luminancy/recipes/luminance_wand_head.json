@@ -1,22 +1,18 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "NSN",
-    "ICI",
-    " N "
+    " S ",
+    "ICI"
   ],
   "key": {
-    "N": {
-      "item": "minecraft:gold_nugget"
-    },
     "S": {
       "item": "luminancy:infused_lumite_shard"
     },
-    "I": {
-      "item": "minecraft:gold_ingot"
-    },
     "C": {
       "item": "luminancy:lumina_core"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
     }
   },
   "result": {

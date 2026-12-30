@@ -3,24 +3,32 @@
   "pattern": [
     "  H",
     " SL",
-    "G  "
+    "I  "
   ],
   "key": {
     "H": {
       "item": "luminancy:luminance_wand_head"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
     },
     "S": {
       "item": "minecraft:stick"
     },
     "L": {
       "item": "minecraft:leather"
-    },
-    "G": {
-      "item": "minecraft:gold_ingot"
     }
   },
   "result": {
     "item": "luminancy:luminance_wand",
-    "count": 1
+    "count": 1,
+    "nbt": {
+      "luminancy:parts": {
+        "Color": "white",
+        "Part1": "pronged_housing",
+        "Part2": "wrapped_handle",
+        "Part3": "flat_cap"
+      }
+    }
   }
 }

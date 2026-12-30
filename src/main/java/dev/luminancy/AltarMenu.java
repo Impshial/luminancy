@@ -31,11 +31,11 @@ public final class AltarMenu extends AbstractContainerMenu {
     return level==p.level() && p.isAlive() && original!=null && altar()==original && (level.isClientSide ||
         p instanceof ServerPlayer player && target==original.stack() && !original.locked() && RitualAreas.mayUse(player,pos));
   }
-  void select(ServerPlayer player,long token,long revision,int row){
-    if(player.containerMenu!=this || token!=session || row<0 || row>=Imbuement.LEARNED.size()
+  void select(ServerPlayer player,long token,long revision,String id){
+    if(player.containerMenu!=this || token!=session
         || !stillValid(player) || revision!=original.revision() || !Imbuement.valid(target))return;
-    var choice=Imbuement.LEARNED.get(row);
-    if(!choice.applies(target))return;
+    var choice=Imbuement.find(id);
+    if(choice==null || !choice.applies(target))return;
     if(choice.installed(target)){RitualAreas.message(player,"duplicate");return;}
     if(!Rank.altar(original.getBlockState()).meets(Rank.required(choice))){
       RitualAreas.requireRank(player,Rank.required(choice),"altar");return;

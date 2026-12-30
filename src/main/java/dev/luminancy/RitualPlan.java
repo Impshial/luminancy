@@ -23,6 +23,14 @@ public record RitualPlan(Imbuement choice, int installed, Map<Color,Integer> ava
     var pos=center.offset(Ritual.OFFSETS.get(i));
     return level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof RitualEntity be && !be.isRemoved()?be:null;
   }
+  static int allocate(Map<Color,Integer> remaining,Color color,int units){
+    int debit=Math.min(remaining.getOrDefault(color,0),Math.max(0,units));
+    if(debit>0)remaining.put(color,remaining.get(color)-debit);
+    return debit;
+  }
+  static boolean underpaid(Map<Color,Integer> remaining){
+    return remaining.values().stream().anyMatch(n->n>0);
+  }
   public static RitualPlan quote(RitualEntity altar,Imbuement choice,boolean formed){
     var level=altar.getLevel();var center=altar.getBlockPos().below();
     var stack=altar.stack();
@@ -46,8 +54,7 @@ public record RitualPlan(Imbuement choice, int installed, Map<Color,Integer> ava
           if(color!=null && contents.units()<=LuminaConfig.RESERVOIR_SU.get() && remaining.containsKey(color)){
             colors[i-9]=color;
             available.merge(color,contents.units(),(a,b)->(int)Math.min(Integer.MAX_VALUE,(long)a+b));
-            debit=Math.min(remaining.get(color),contents.units());
-            remaining.put(color,remaining.get(color)-debit);
+            debit=allocate(remaining,color,contents.units());
           }
         }else if(catalyst<0 && be.stack().getCount()==1 && be.stack().is(choice.catalyst()))catalyst=i;
         if((debit>0 || catalyst==i) && !be.clear())clear=false;
@@ -59,7 +66,7 @@ public record RitualPlan(Imbuement choice, int installed, Map<Color,Integer> ava
         || !level.getBlockState(center.above(4)).isAir())clear=false;
     String failure=!formed?"incomplete":stack.isEmpty()?"empty":!Imbuement.valid(stack)?"target":
         choice==null?"select":!choice.applies(stack)?"target":choice.installed(stack)?"duplicate":!clear?"clearance":
-        remaining.values().stream().anyMatch(n->n>0)?"short":catalyst<0?"catalyst":null;
+        underpaid(remaining)?"short":catalyst<0?"catalyst":null;
     return new RitualPlan(choice,installed,Map.copyOf(available),List.copyOf(debits),catalyst,failure);
   }
 }

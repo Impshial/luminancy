@@ -70,8 +70,14 @@ public final class Athanor extends BlockEntity implements MenuProvider {
   void mark(){changed=true;setChanged();}
   String workStatus(){
     if(active!=null)return "Working "+progress+" / "+duration+" ticks";
-    for(var r:level.getRecipeManager().getAllRecipesFor(Industry.TYPE.get())){
-      if(r.plan(items::getStackInSlot)==null)continue;
+    AthanorRecipe match=null;
+    for(var candidate:level.getRecipeManager().getAllRecipesFor(Industry.TYPE.get())){
+      if(candidate.plan(items::getStackInSlot)==null)continue;
+      if(match==null)match=candidate;
+      if(candidate.color==spectra.color()){match=candidate;break;}
+    }
+    if(match!=null){
+      var r=match;
       if(tank.getFluidAmount()<r.fluid)return "Insufficient Luminall";
       if(spectra.color()!=r.color || spectra.units()<r.units)return "Needs "+r.units+" SU "+r.color.spectrumName().getString();
       if(!fits(r))return "Output blocked";

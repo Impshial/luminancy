@@ -24,7 +24,7 @@ public final class WheelChecks {
       var wheel=WheelLayout.fit(dimensions[0],dimensions[1],45);
       double x=wheel.x(),y=wheel.y(),r=wheel.radius();
       check(x>=r && y>=r && x+r<=dimensions[0] && y+r<=dimensions[1]-45+.001,"wheel clears HUD");
-      for(int n=1;n<=5;n++){
+      for(int n=1;n<=10;n++){
         for(int i=0;i<n;i++)for(double offset:new double[]{-.499,0,.499}){
           double angle=WheelLayout.TAU*(i+offset)/n;
           for(double dist:new double[]{.442,.7,.999})
@@ -37,6 +37,6 @@ public final class WheelChecks {
         }
       }
     }
-    System.out.println("Wheel checks passed for 1-5 sectors across 5 layouts.");
+    System.out.println("Wheel checks passed for 1-10 sectors across 5 layouts.");
   }
 }

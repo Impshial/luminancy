@@ -44,7 +44,6 @@ final class GuideDetails {
     switch(topic.id()){
       case "learn","cast" -> magic(Spell.MAGE_LIGHT.recipe(level));
       case "brew" -> magic(MagicRecipe.all(level,MagicRecipe.Kind.ALCHEMY).stream().findFirst().orElse(null));
-      case "upgrade_wand" -> magic(MagicRecipe.all(level,MagicRecipe.Kind.UPGRADE).stream().findFirst().orElse(null));
     }
   }
 
@@ -103,7 +102,7 @@ final class GuideDetails {
   }
   private void magic(MagicRecipe r){
     if(r==null){
-      costs.add(text(topic.id().equals("brew")?"no_alchemy":topic.id().equals("upgrade_wand")?"missing":"no_spell"));
+      costs.add(text(topic.id().equals("brew")?"no_alchemy":"no_spell"));
       return;
     }
     if(r.kind()==MagicRecipe.Kind.LEARN){

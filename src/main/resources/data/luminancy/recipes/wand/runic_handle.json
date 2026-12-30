@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:stick"
+    },
+    {
+      "item": "minecraft:dark_oak_planks"
+    },
+    {
+      "item": "luminancy:infused_lumite_shard"
+    }
+  ],
+  "result": {
+    "item": "luminancy:runic_handle",
+    "count": 1
+  }
+}

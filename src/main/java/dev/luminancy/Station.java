@@ -153,11 +153,8 @@ public final class Station extends BlockEntity implements MenuProvider {
       var wand=inventory.getItem(0);
       if(!wand.is(Luminancy.LUMINANCE_WAND.get())||wand.getCount()!=1)return "wand";
       var rank=Rank.of(wand);
-      if(r.spell()==null?rank!=r.rank():!rank.meets(r.rank()))return "rank";
-      if(r.spell()!=null){
-        var k=Knowledge.get(p.getServer());
-        if(k.knows(p.getUUID(),r,wand))return "known";
-      }
+      if(r.kind()!=MagicRecipe.Kind.LEARN || !rank.meets(r.rank()))return "rank";
+      if(Knowledge.get(p.getServer()).knows(p.getUUID(),r,wand))return "known";
     }
     return supplies(r,amount(),q.fluid,q.spectra);
   }
@@ -178,14 +175,15 @@ public final class Station extends BlockEntity implements MenuProvider {
   void cancel(){work="";owner=null;ticks=duration=cost=0;status="idle";setChanged();}
   private void process(){
     if(!busy())return;
+    if(owner==null){cancel();return;}
     var actor=level.getServer().getPlayerList().getPlayer(owner);
     if(actor==null||!actor.isAlive()||actor.isSpectator()){status="offline";return;}
     var found=level.getRecipeManager().byKey(new ResourceLocation(work)).orElse(null);
     if(!(found instanceof MagicRecipe r)||(kind==ALCHEMY_TABLE)!=(r.kind()==MagicRecipe.Kind.ALCHEMY)){cancel();return;}
     // An unloaded crafter must not restore cleared knowledge when its chunk returns.
     var knowledge=Knowledge.get(actor.server);
-    if(r.kind()!=MagicRecipe.Kind.UPGRADE && (researchRevision!=knowledge.revision(owner)
-        || r.kind()==MagicRecipe.Kind.LEARN && knowledge.knows(owner,r))){cancel();return;}
+    if(researchRevision!=knowledge.revision(owner)
+        || r.kind()==MagicRecipe.Kind.LEARN && knowledge.knows(owner,r)){cancel();return;}
     var q=price(actor,r);status=check(actor,r,q);
     if(!status.equals("running"))return;
     duration=q.time;cost=q.fluid;setChanged();
@@ -199,7 +197,7 @@ public final class Station extends BlockEntity implements MenuProvider {
       else if(!actor.addItem(result.copy()))actor.drop(result.copy(),false);
     }
     inventory.setItem(r.limit(),result);
-    if(r.kind()!=MagicRecipe.Kind.UPGRADE)Knowledge.get(actor.server).learn(owner,r.kind().name(),work,r.note());
+    Knowledge.get(actor.server).learn(owner,r.kind().name(),work,r.note());
     cancel();
   }
   void tick(){
@@ -250,7 +248,10 @@ public final class Station extends BlockEntity implements MenuProvider {
     }else if(kind!=ORRERY){
       tanks.write(tag);tag.putString("Work",work);tag.putBoolean("Owner",p.getUUID().equals(owner));
     }
-    if(kind==WAND_CRAFTER)tag.putInt("Learned",Knowledge.get(p.server).learned(p.getUUID()));
+    if(kind==WAND_CRAFTER){
+      tag.putInt("Learned",Knowledge.get(p.server).learned(p.getUUID()));
+      tag.putInt("Tab",menu.tab().ordinal());
+    }
     tag.putString("Status",status);tag.putInt("Ticks",ticks);tag.putInt("Duration",duration);
     tag.putInt("Cost",cost);tag.putInt("Paid",paid);
     return tag;
@@ -295,5 +296,9 @@ public final class Station extends BlockEntity implements MenuProvider {
     owner=n.hasUUID("Owner")?n.getUUID("Owner"):null;
     researchRevision=n.getLong("ResearchRevision");
     work=n.getString("Work");ticks=n.getInt("Progress");duration=n.getInt("Duration");
+    // Old upgrades paid only on completion. All inputs are still in their original slots.
+    if(kind==WAND_CRAFTER && work.startsWith("luminancy:magic/wand_")){
+      work="";owner=null;ticks=duration=cost=0;status="idle";
+    }
   }
 }

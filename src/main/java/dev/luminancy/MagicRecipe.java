@@ -15,7 +15,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 public record MagicRecipe(ResourceLocation id,Kind kind,Rank rank,Spell spell,Map<Item,Integer> items,
     Map<Optics.Color,Integer> spectra,int fluid,int ticks,int lumina,int cooldown,ItemStack result) implements Recipe<Container> {
-  public enum Kind { ALCHEMY, LEARN, UPGRADE }
+  public enum Kind { ALCHEMY, LEARN }
   @Override public boolean matches(Container c,Level l){return false;}
   @Override public boolean isSpecial(){return true;}
   @Override public boolean canCraftInDimensions(int w,int h){return false;}
@@ -53,7 +53,6 @@ public record MagicRecipe(ResourceLocation id,Kind kind,Rank rank,Spell spell,Ma
   public ItemStack output(ItemStack wand){
     return switch(kind){
       case ALCHEMY -> result.copy();
-      case UPGRADE -> rank.next().apply(wand);
       case LEARN -> spell.learn(wand);
     };
   }
@@ -81,7 +80,6 @@ public record MagicRecipe(ResourceLocation id,Kind kind,Rank rank,Spell spell,Ma
     @Override public MagicRecipe fromJson(ResourceLocation id,JsonObject j){
       var kind=Kind.valueOf(j.get("kind").getAsString().toUpperCase(Locale.ROOT));
       var rank=Rank.valueOf(j.get("rank").getAsString().toUpperCase(Locale.ROOT));
-      if(kind==Kind.UPGRADE&&rank==Rank.MASTER)throw new JsonSyntaxException("Master is the last rank");
       var spell=kind==Kind.LEARN?Spell.valueOf(j.get("spell").getAsString().toUpperCase(Locale.ROOT)):null;
       var items=new LinkedHashMap<Item,Integer>();
       j.getAsJsonObject("items").entrySet().forEach(e->items.put(item(e.getKey()),amount(e.getValue().getAsInt(),64)));

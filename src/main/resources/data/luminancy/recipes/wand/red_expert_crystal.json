@@ -1,0 +1,30 @@
+{
+  "type": "luminancy:artisan",
+  "ingredients": [
+    {
+      "item": "luminancy:red_adept_crystal"
+    },
+    {
+      "item": "luminancy:lumina_core"
+    },
+    {
+      "item": "luminancy:lumina_core"
+    },
+    {
+      "item": "luminancy:lumina_core"
+    },
+    {
+      "item": "minecraft:diamond_block"
+    },
+    {
+      "item": "luminancy:prismatic_thread"
+    }
+  ],
+  "luminall": 750,
+  "spectra": "blue",
+  "units": 75,
+  "result": {
+    "item": "luminancy:red_expert_crystal",
+    "count": 1
+  }
+}

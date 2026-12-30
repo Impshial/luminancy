@@ -1,0 +1,27 @@
+{
+  "type": "luminancy:artisan",
+  "ingredients": [
+    {
+      "item": "luminancy:yellow_apprentice_crystal"
+    },
+    {
+      "item": "luminancy:lumina_core"
+    },
+    {
+      "item": "luminancy:lumina_core"
+    },
+    {
+      "item": "minecraft:diamond"
+    },
+    {
+      "item": "minecraft:emerald"
+    }
+  ],
+  "luminall": 500,
+  "spectra": "blue",
+  "units": 50,
+  "result": {
+    "item": "luminancy:yellow_adept_crystal",
+    "count": 1
+  }
+}

@@ -64,14 +64,15 @@ final class ImbuementChecks {
     verify("minecraft:soul_soil",500,200,50,1,9249);
     if(!"minecraft:diamond".equals(Sifting.roll(table.get("minecraft:gravel"),754)))throw new AssertionError("gravel");
     var powers=EnumSet.noneOf(Imbuement.class);
+    int cases=0,pairs=0;
     for(var family:Imbuement.Family.values()){
-      if(family.choices.size()!=5 || new HashSet<>(family.choices).size()!=5)throw new AssertionError(family);
+      if(family.choices.size()<2 || family.choices.size()>5 || new HashSet<>(family.choices).size()!=family.choices.size() || family.choices.stream().map(i->i.accent).distinct().count()!=family.choices.size())throw new AssertionError(family);
       var order=family==Imbuement.Family.PICKAXE
           ?List.of(Imbuement.EXCAVATION,Imbuement.AUTO_SMELT,Imbuement.MAGNETISM,Imbuement.COMPRESSION,Imbuement.VEIN_MINING)
           :family.choices;
-      for(int subset=0;subset<32;subset++){
+      for(int subset=0;subset<(1<<order.size());subset++){
         var installed=new LinkedHashSet<Imbuement>();
-        for(int i=4;i>=0;i--)if((subset & 1<<i)!=0)installed.add(order.get(i));
+        for(int i=order.size()-1;i>=0;i--)if((subset & 1<<i)!=0)installed.add(order.get(i));
         if(!Imbuement.wheelOrder(family,installed).equals(order.stream().filter(installed::contains).toList()))
           throw new AssertionError("wheel order "+family+" "+subset);
       }
@@ -84,12 +85,37 @@ final class ImbuementChecks {
             || model.has("elements") || !model.get("parent").getAsString().equals("minecraft:item/generated"))
           throw new AssertionError(path);
         checkInlay(path,occupied);
-        for(var cost:power.costs)if(cost.units(0)!=cost.base() || cost.units(1)*2!=3*cost.base()
-            || cost.units(2)!=cost.base()*2 || cost.units(4)!=cost.base()*2)throw new AssertionError(power);
+        pairs++;
+        var low=power.costs.stream().min(Comparator.comparingInt(Imbuement.Cost::base)).orElseThrow();
+        for(int i=0;i<family.choices.size();i++){
+          int reservoirs=0;
+          for(var cost:power.costs){
+            int want=cost.base()+(cost==low && i>0?100<<(i-1):0);
+            if(cost.units(i)!=want)throw new AssertionError(power+" position "+i);
+            reservoirs+=(want+999)/1000;
+          }
+          for(var shortCost:power.costs){
+            var remaining=new EnumMap<Optics.Color,Integer>(Optics.Color.class);
+            for(var cost:power.costs){
+              int need=cost.units(i);
+              remaining.put(cost.color(),need);
+              int supply=need-(cost==shortCost?1:0);
+              while(supply>0){
+                int units=Math.min(supply,1000);
+                if(RitualPlan.allocate(remaining,cost.color(),units)!=units)throw new AssertionError("debit "+power);
+                supply-=units;
+              }
+            }
+            if(!RitualPlan.underpaid(remaining) || RitualPlan.allocate(remaining,shortCost.color(),1000)!=1
+                || RitualPlan.underpaid(remaining))throw new AssertionError("one SU short "+power);
+          }
+          if(reservoirs>7)throw new AssertionError("Capacity "+power);
+          cases++;
+        }
       }
     }
-    if(powers.size()!=19 || !SwordEffects.executes(2.99f,20) || SwordEffects.executes(3,20))
+    if(powers.size()!=223 || pairs!=279 || cases!=1041 || Imbuement.Family.values().length!=78 || !SwordEffects.executes(2.99f,20) || SwordEffects.executes(3,20))
       throw new AssertionError("compatibility or execution threshold");
-    System.out.println("25 tool combinations, 140000 Sifting rolls and execution threshold passed");
+    System.out.println("279 combinations, 1041 prices with one-SU shortfalls, 140000 Sifting rolls and execution threshold passed");
   }
 }

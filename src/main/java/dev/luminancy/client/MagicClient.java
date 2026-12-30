@@ -21,7 +21,8 @@ public final class MagicClient {
   @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
   public static final class Setup {
     @SubscribeEvent public static void stationScreens(FMLClientSetupEvent e){
-      e.enqueueWork(()->MenuScreens.register(Magic.MENU.get(),StationScreen::new));
+      e.enqueueWork(()->MenuScreens.<StationMenu,net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<StationMenu>>register(Magic.MENU.get(),(menu,inv,title)->menu.kind==Magic.Kind.WAND_CRAFTER
+          ?new WandScreen(menu,inv,title):new StationScreen(menu,inv,title)));
     }
     @SubscribeEvent public static void stationRenderers(EntityRenderersEvent.RegisterRenderers e){
       e.registerBlockEntityRenderer(MageLight.TYPE.get(),ctx->new MageLightRenderer());
@@ -39,6 +40,8 @@ public final class MagicClient {
   }
   static Component text(String key,Object... args){return Component.translatable("luminancy.magic."+key,args);}
   public static void receive(String kind,CompoundTag data){
+    if(PowerDisplay.receive(kind,data))return;
+    if(kind.equals("placed")){PlacedClient.sync(data);return;}
     var mc=Minecraft.getInstance();
     if(kind.equals("guide")){
       LibrumClient.progress(data);

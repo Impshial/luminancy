@@ -58,6 +58,7 @@ final class GuideProgress {
       if(Rank.of(s)!=Rank.NOVICE)mark(p,"upgrade_clothes");
       if(Rank.outfit(p)!=null)mark(p,"outfit");
     }
+    if(s.getItem() instanceof WandParts.Crystal)mark(p,"wand_crystal");
     if(id.equals("luminance_wand")){
       if(Lumina.charge(s)>0)mark(p,"charge");
       if(!Spell.prepared(s).isEmpty())mark(p,"prepare");

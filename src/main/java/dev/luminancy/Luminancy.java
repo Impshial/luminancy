@@ -122,6 +122,7 @@ public final class Luminancy {
     SpectraEquipment.register(bus);
     Fabric.register();
     VestmentsBench.register();
+    WandParts.register();
     Magic.register(bus);
     Industry.register(bus);
     Afterimage.register(bus);

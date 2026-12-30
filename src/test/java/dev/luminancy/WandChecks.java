@@ -13,7 +13,7 @@ public final class WandChecks {
 
   private static void workstationChecks() throws IOException {
     check(java.util.Arrays.equals(java.util.Arrays.stream(Rank.values()).mapToInt(r->r.slots).toArray(),
-        new int[]{2,3,4,6,8}),"Prepared slot limits");
+        new int[]{3,5,6,9,10}),"Prepared slot limits");
     String[] original={"SIGHT","LIFT","RAIN","CLEAR","BOLT","FLOAT","SHATTER","STORM","CREATE"};
     for (int i=0;i<original.length;i++)check(Spell.values()[i].name().equals(original[i]),"Saved spell "+i);
     check(Spell.legacy("Night Sight")==Spell.SIGHT&&Spell.legacy("Arcane Shield")==Spell.SHIELD

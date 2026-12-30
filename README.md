@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.9.3 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.10.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -102,7 +102,7 @@ Single-color Spectra beams are one texture pixel narrower than the white source 
 
 ## Orrery and Guilds
 
-Use matching 0.9.3 builds on client and server. Back up the world before upgrading. The server stores personal discoveries, analysis jobs, Guilds and notes in the overworld's `data/luminancy_knowledge.dat`. Keep this file with the world. On first login, old Oculus records retain their discoveries. Only an explicit completed analysis unlocks the recorded amounts. Older scans lack timestamps, so their initial backlog uses registry key order. New scans use discovery order.
+Use matching 0.10.0 builds on client and server. Back up the world before upgrading. The server stores personal discoveries, analysis jobs, Guilds and notes in the overworld's `data/luminancy_knowledge.dat`. Keep this file with the world. On first login, old Oculus records retain their discoveries. Only an explicit completed analysis unlocks the recorded amounts. Older scans lack timestamps, so their initial backlog uses registry key order. New scans use discovery order.
 
 Craft the Orrery at the Artisan's Bench using 100 mB Luminall and 25 SU Essentia. Use an empty tank.
 
@@ -122,11 +122,11 @@ Use the Artisan's Bench to upgrade an Altar with its predecessor in the center. 
 
 | Rank | New abilities | Prepared spells | Thread for clothing |
 |---|---|---:|---|
-| Novice | Barkcraft, Pathfinding, Cultivation | 2 | Base craft |
-| Apprentice | Magnetism, Replanting, Harvest, Siphon, Frostbind | 3 | Infused |
-| Adept | Auto Smelt, Compression, Resowing, Pollination | 4 | Gilded |
-| Expert | Tree Felling, Excavation, Sifting, Execution | 6 | Prismatic |
-| Master | Vein Mining, Afterimage, Chain Lightning | 8 | Celestial |
+| Novice | Barkcraft, Pathfinding, Cultivation | 3 | Base craft |
+| Apprentice | Magnetism, Replanting, Harvest, Siphon, Frostbind | 5 | Infused |
+| Adept | Auto Smelt, Compression, Resowing, Pollination | 6 | Gilded |
+| Expert | Tree Felling, Excavation, Sifting, Execution | 9 | Prismatic |
+| Master | Vein Mining, Afterimage, Chain Lightning | 10 | Celestial |
 
 Craft thread at the Artisan's Bench. Select the up arrow at the Vestments Bench and supply a garment, the next thread and Lumina Cores. The Hat costs 3 thread and 1 core, Robes 5 and 2, Leggings 2 and 1, Boots 2 and 1. A full step costs 12 thread and 5 cores. Colors, names and an installed lens carry over.
 
@@ -134,7 +134,11 @@ The Alchemy Table and Wand Crafter each accept 2,000 mB of Luminall. Click a min
 
 **Alchemy Table** — Wear all four pieces. The lowest rank sets eligibility. A higher Hat reduces time, Robes reduce Luminall, Leggings reduce Spectra and Boots can yield an extra result. The Alchemy bookmark stays empty in this release. Saved notes remain in the world. The table accepts data pack recipes.
 
-**Wand Crafter** — Insert the Wand. Learn shows eligible spells and their costs. Select a spell, supply the materials and take the result. In Prepare, select a slot and a learned spell, then press Prepare. Clear Slot removes only the highlighted assignment. Upgrade uses the next rank's recipe, also available in JEI. Charge, prepared slots and learned spells travel with the Wand. Hold **V** and click a prepared spell to select it. Release **V** and right-click to cast. Click the active spell again to clear it. Sneak and scroll retains Automatons mode selection.
+**Wand Crafter** — Craft assembles a crystal, housing, handle and cap. Alternatively, insert an existing wand on the left and supply only the replacements. Drag the preview to rotate it. Apply Changes returns each displaced part to your inventory. Leave enough room for all returns. Switching tabs or closing cancels pending changes.
+
+The Infused Lumite Shard is the basic crystal. In the Athanor, use 100 mB of Luminall and 10 SU of one Spectra to color a loose shard in five seconds. Upgrade a colored crystal one rank at a time at the Artisan's Bench with the listed materials, Luminall and a Spatium vial. Fit the upgraded crystal directly, or swap in a spare shard first to free the crystal you want to upgrade. Only the installed crystal determines rank. Housing, handle, cap and color are cosmetic. Lowering rank caps the charge and leaves unavailable assignments dormant until the crystal supports them again.
+
+**Learn** shows eligible spells and their costs. Insert the ingredients, supply Spectra and Luminall, select Learn and take the finished wand. **Attune** assigns a learned spell to a slot. Clear Slot removes that assignment. Hold **V** and click a prepared spell to select it. Release **V** and right-click to cast. Click the active spell again to clear it. Sneak and scroll retains Automatons mode selection.
 
 ### Costs and timing
 
@@ -185,11 +189,13 @@ Craft eight Stone Bricks around Infused Glowstone Dust nine times for 81 Ritual 
 
 Place the Imbuement Altar in the center, eight Ring Foundations around it, and Pylons in positions three and seven along each edge. White ghosts mark missing components, red marks an obstruction, and green briefly confirms placement. Hold an Altar, Ring Foundation, Pylon or Luminance Wand to see the guide again. Three dim purple rings appear when the structure is complete.
 
-Place a tool or sword on the Altar. Right-click the Altar with an empty hand, choose a tab and click **Select**. Installed tabs still show their details. To retrieve a tool, right-click the floating item or Shift-right-click the Altar with an empty hand. Shift-right-click a Pylon with an empty hand to retrieve its attachment.
+Place a compatible item or block on the Altar. Right-click the Altar with an empty hand, choose a tab and click **Select**. Installed tabs still show their details. To retrieve an item, right-click the floating item or Shift-right-click the Altar with an empty hand. Shift-right-click a Pylon with an empty hand to retrieve its attachment.
 
 Mount Reservoirs and one matching finished Catalyst on the Pylons. Keep three blocks above the Altar and two above each attachment clear. Spectra Conduits can refill mounted Reservoirs while idle. Right-click a Reservoir with another to pour into it. An empty held Reservoir draws instead. Shift-right-click to draw into a partially full Reservoir. Transfers stop at capacity and never mix Spectra. Active rituals lock their supplies.
 
 Mounted Catalysts float and rotate above the Pylon. Aim at the Catalyst to identify it in Jade. Aim at the Pylon to see its attachment and any stored Spectra. Shift-right-click the floating Catalyst with an empty hand to retrieve it.
+
+The [playtest checklist](PLAYTEST.md) lists the 279 combinations, their commands and controls across 78 families. The original five families are listed below.
 
 | Item | Available Imbuements |
 | --- | --- |
@@ -199,13 +205,13 @@ Mounted Catalysts float and rotate above the Pylon. Aim at the Catalyst to ident
 | Hoe | Cultivation, Harvest, Resowing, Pollination, Magnetism |
 | Sword | Afterimage, Siphon, Frostbind, Chain Lightning, Execution |
 
-The Altar shows all five choices. The Altar and the Wand used to start the ritual must each meet the selected rank. Each ritual installs one ability on that item. The first costs the base SU, the second costs 1.5 times the base and the rest cost twice the base. Each requires one Catalyst. Amber rings indicate missing requirements. The selected name rotates above the item. When the rings turn white, right-click the Altar once with a Luminance Wand without sneaking.
+The Altar shows two to five choices for the current target. Each installation requires a Wand and Altar of the listed rank or higher and one matching finished Catalyst. For installations one through five, add 0, 100, 200, 400 or 800 SU to the smallest positive base amount. Break ties in the order Impetus, Ignis, Lux, Vita, Nexus, Spatium, Essentia. Disabled abilities count. Split larger amounts across multiple Reservoirs. A stack of identical arrows, spectral arrows or firework rockets takes one payment for up to 64. Other targets take one unit per ritual. Amber rings indicate missing requirements. The selected name rotates above the item. When the rings turn white, right-click the Altar once with a Luminance Wand without sneaking.
 
 ### Luminancy Wheel
 
-Hold **V** with an imbued tool or sword in your main hand. Hover for a description and left-click a sector to switch that ability on or off. **Enable All** and **Disable All** affect only the held item. Release the key or press Escape to close. You can change or clear the binding under Options → Controls → Key Binds → Luminancy.
+Hold **V** with the imbued item selected. For a placed block, empty your main hand and aim directly at it. Hover for a description and left-click a sector to switch that ability on or off. **Enable All** and **Disable All** affect only this target. Release the key or press Escape to close. You can change or clear the binding under Options → Controls → Key Binds → Luminancy.
 
-The item keeps its settings when dropped, traded or stored. Disabled abilities stay installed and still count toward ritual costs. New Imbuements start enabled. Each enabled ability adds a small solid-color inlay inside the tool outline.
+The item keeps its settings when dropped, traded or stored. Disabled abilities stay installed and still count toward ritual costs. New Imbuements start enabled. Each enabled ability adds a small solid-color inlay on supported models.
 
 Pathfinding clears low plants, flowers, grass and bushes from grass blocks along the path. Aim at the plant or the ground. Solid obstacles and protected plants stop the path. Sneak to flatten just one block.
 
@@ -221,7 +227,7 @@ Point a hopper into the side of a Platform or connect a Forge item pipe to its s
 
 ## Luminance Wand
 
-Craft a Luminance Wand Head using an Infused Lumite Shard, a Lumina Core, two gold ingots and three gold nuggets. In the crafting table, put the head at the upper right, a stick in the center, leather at the middle right and a gold ingot at the lower left.
+Craft the Novice Wand Head with an Infused Lumite Shard above a Lumina Core and one iron ingot on either side of the core. Put the head at the upper right, a stick in the center, leather at the middle right and an iron ingot at the lower left. The empty Novice wand starts with the shard, Pronged Housing, Wrapped Handle and Flat Cap.
 
 Sneak and right-click a Platform, Reservoir, Infusing Pedestal, Tank, Collector, Drain or Lantern to pack it. A click confirms pickup. The item goes into your inventory or drops at the block if your inventory is full. Fluid, Collector stand items and infusion progress travel with the equipment. The Creative Luminall Tank requires Creative mode. Wrench actions are free even when the wand is empty.
 
@@ -231,7 +237,7 @@ Harvest natural logs, mature crops or other eligible plants. Orbs seek the neare
 
 Only the selected wand can supply an Infusing Pedestal within the donor range (four blocks by default). A pedestal can also draw from authorized loaded Tanks or Collectors within eight blocks. Right-click an ordinary Tank containing Luminall with the selected wand to charge it immediately. Right-click a Lumina Collector with a wand to place it on the stand. It charges as Luminall becomes available. Right-click again to retrieve it at any time. Each whole mB supplies one Lumina. No other wand receives the charge.
 
-The gauge appears only while a wand is selected. In the client config, under `[wandHud]`, set `position` to `BOTTOM_LEFT` (default) or `BOTTOM_RIGHT`. Set `orientation` independently to `HORIZONTAL` (default) or `VERTICAL`.
+The gauge shows the selected wand with its fitted parts and crystal color. In the client config, under `[wandHud]`, set `position` to `BOTTOM_LEFT` (default) or `BOTTOM_RIGHT`. Set `orientation` independently to `HORIZONTAL` (default) or `VERTICAL`.
 
 Wrench is the standalone wand's only mode. Sneak-scroll moves through the hotbar. With Automatons 0.23.6 installed, sneak-scroll selects Assign, Protect, Revoke or Wrench.
 
@@ -276,12 +282,12 @@ Use `/luminancy` as a player with operator level 2 or higher. A single-player wo
 
 | Command after `/luminancy` | Result |
 | --- | --- |
-| `imbue <id>` | Add an enabled Imbuement compatible with the tool. The Librum lists compatible tools on each Imbuement page. |
+| `imbue <id or all>` | Add one or all missing compatible Imbuements to the selected item. With an empty main hand, aim at a placed block within reach. Existing disabled settings are preserved. Hover over a target icon in the Librum to read its controls. |
 | `unimbue <id or all>` | Remove installed Imbuements, including disabled ones. |
 | `rank <rank>` | Set a Wand, Vestment or Altar rank. Lowering a Wand's rank caps its charge and restricts prepared spells. |
 | `charge <amount, full or empty>` | Set whole Lumina on the Wand. |
 | `learn <spell or all>` | Learn eligible spells without preparing them. Guild members share the results. |
-| `prepare <spell> <slot>` | Assign a learned spell to a slot starting at 1. |
+| `prepare <spell> <slot>` | Assign a learned spell to a slot from 1 to the wand's limit (10 at Master). |
 | `cooldown clear` | Clear the player's active spell timers. |
 | `spectra <type> <amount>` | Set total SU in a connected Spectra Tank group. |
 | `fluid <type> <amount>` | Set total mB in a connected ordinary Tank group. Empty the group before changing type. |
@@ -304,7 +310,7 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 
 The production JAR is `build/libs/luminancy-0.6.0.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.9.3`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.9.3`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.10.0`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.10.0`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 

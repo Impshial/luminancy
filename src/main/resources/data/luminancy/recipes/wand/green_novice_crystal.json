@@ -1,0 +1,19 @@
+{
+  "type": "luminancy:athanor",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "luminancy:infused_lumite_shard"
+      },
+      "count": 1
+    }
+  ],
+  "luminall": 100,
+  "spectra": "green",
+  "units": 10,
+  "ticks": 100,
+  "result": {
+    "item": "luminancy:green_novice_crystal",
+    "count": 1
+  }
+}

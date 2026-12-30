@@ -109,7 +109,9 @@ final class GuideBook {
   private static final Topic PREPARE=new Topic("prepare","luminance_wand",null,"prepare");
   private static final Topic SELECT=new Topic("select","minecraft:compass",null,"select");
   private static final Topic CAST=new Topic("cast","minecraft:glowstone_dust",null,"cast");
-  private static final Topic UPGRADE_WAND=new Topic("upgrade_wand","lumina_core",null,"upgrade_wand");
+  private static final Topic CRYSTAL=new Topic("wand_crystal","cyan_novice_crystal","wand/cyan_novice_crystal","wand_crystal");
+  private static final Topic CUSTOM=new Topic("custom_wand","pronged_housing","wand/pronged_housing","custom_wand");
+  private static final Topic UPGRADE_WAND=new Topic("upgrade_wand","cyan_apprentice_crystal","wand/cyan_apprentice_crystal","upgrade_wand");
   private static final Topic OUTFIT=new Topic("outfit","robes",null,"outfit");
   private static final Topic BREW=new Topic("brew","minecraft:brewing_stand",null,"brew");
   private static final Topic GUILD=new Topic("guild","minecraft:purple_banner",null,"guild");
@@ -223,7 +225,9 @@ final class GuideBook {
           step(SUPPLY,1,0,"wand_crafter"),
           step(LUMINANCE_WAND,1,-1,"wand_crafter"),
           step(LEARN,2,0,"supply","luminance_wand"),
-          step(UPGRADE_WAND,2,-1,"luminance_wand"),
+          step(CRYSTAL,2,-1,"luminance_wand"),
+          step(UPGRADE_WAND,3,-1,"wand_crystal"),
+          step(CUSTOM,4,-1,"luminance_wand"),
           step(PREPARE,3,0,"learn"),
           step(SELECT,4,0,"prepare"),
           step(CAST,5,0,"select"))),

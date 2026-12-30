@@ -34,12 +34,14 @@ public final class TestingCommands {
     var root=literal("luminancy").requires(TestingCommands::operator);
     for(boolean remove:new boolean[]{false,true}){
       root.then(literal(remove?"unimbue":"imbue")
+          .then(literal("all").requires(s->s.getEntity() instanceof ServerPlayer p && !options(p,remove).isEmpty())
+              .executes(c->imbue(player(c),"all",remove)))
           .then(argument("imbuement",ResourceLocationArgument.id())
               .suggests((c,b)->{
-                var held=held(player(c));
                 var choices=new Choices(b);
-                if(remove)choices.add("all",Component.literal("All installed Imbuements"));
-                for(var i:remove?Imbuement.installedOn(held):Imbuement.choices(held))choices.mod(i.path,i.title());
+                var powers=options(player(c),remove);
+                if(!powers.isEmpty())choices.add("all",Component.literal(remove?"Remove all":"Add missing Imbuements"));
+                for(var i:powers)choices.mod(i.path,i.title());
                 return choices.result();
               }).executes(c->imbue(player(c),input(c,"imbuement"),remove))));
     }
@@ -161,30 +163,42 @@ public final class TestingCommands {
     if(p.containerMenu!=p.inventoryMenu)p.containerMenu.broadcastChanges();
     return report(p,message);
   }
+  private static List<Imbuement> options(ServerPlayer p,boolean remove){
+    ItemStack s=held(p);
+    if(s.isEmpty()){
+      var target=PlacedPowers.target(p);
+      if(target==null)return List.of();
+      s=target.stack();
+    }
+    if(!Imbuement.valid(s))return List.of();
+    var result=new ArrayList<Imbuement>();
+    for(var power:Imbuement.choices(s))if(power.installed(s)==remove)result.add(power);
+    return result;
+  }
   private static int imbue(ServerPlayer p,String id,boolean remove)throws CommandSyntaxException{
-    var stack=selected(p);
+    var held=held(p);
+    var target=held.isEmpty()?PlacedPowers.target(p):null;
+    if(held.isEmpty() && target==null)throw error("Hold an item or aim at an accessible block within reach.");
+    var stack=target==null?held:target.stack();
     var name=stack.getHoverName().getString();
+    if(!Imbuement.eligible(stack))throw error(name+" cannot be imbued.");
+    if(!Imbuement.valid(stack))throw error("Invalid Imbuement data on "+name+".");
+    var power=id.equals("all")?null:Imbuement.find(Luminancy.MOD_ID+":"+shortName(id));
+    if(power==null && !id.equals("all"))throw error("Unknown Imbuement "+id+".");
+    if(power!=null && !power.applies(stack))throw error(name+" is incompatible with "+power.title().getString()+".");
     var result=stack.copy();
-    if(remove && id.equals("all")){
-      var installed=Imbuement.installedOn(stack);
-      if(installed.isEmpty())throw error(name+" has no Imbuements to remove.");
-      if(!Imbuement.valid(stack))throw error("Select one imbuable tool.");
-      for(var ability:installed)ability.remove(result);
-      return commit(p,result,"Removed "+installed.size()+" Imbuements from "+name+".");
+    int changed=0;
+    for(var ability:Imbuement.choices(stack)){
+      if(power!=null && power!=ability || ability.installed(stack)!=remove)continue;
+      if(remove)ability.remove(result);else ability.append(result);
+      changed++;
     }
-    var power=Imbuement.find(Luminancy.MOD_ID+":"+shortName(id));
-    if(power==null)throw error("Unknown Imbuement "+id+".");
-    var title=power.title().getString();
-    if(!power.applies(stack))throw error(name+" is incompatible with "+title+".");
-    if(!Imbuement.valid(stack))throw error("Select one tool with valid Imbuement data.");
-    if(remove){
-      if(!power.installed(stack))throw error(name+" does not have "+title+".");
-      power.remove(result);
-      return commit(p,result,"Removed "+title+" from "+name+".");
-    }
-    if(power.installed(stack))throw error(name+" already has "+title+".");
-    power.append(result);
-    return commit(p,result,"Added "+title+" to "+name+".");
+    if(changed==0)throw error(name+(remove?" has no matching Imbuements.":" already has the requested Imbuements."));
+    String message=(remove?"Removed ":"Added ")+(power==null?changed+" Imbuements":power.title().getString())
+        +(remove?" from ":" to ")+name+". Installed "+Imbuement.count(result)+".";
+    if(target==null)return commit(p,result,message);
+    PlacedPowers.put(p.serverLevel(),target.pos(),result,p.getUUID());
+    return report(p,message);
   }
 
   static Rank altar(ItemStack stack){
@@ -214,10 +228,9 @@ public final class TestingCommands {
     }else result=next.apply(stack);
     if(WheelEntry.wand(stack)){
       Lumina.clampStored(result);
-      int removed=Spell.reconcileRank(result,p.level());
+      Spell.reconcileRank(result,p.level());
       message+=" Slots "+old.slots+" -> "+next.slots+". "+chargeText(result);
       if(Lumina.charge(stack)!=Lumina.charge(result) || Lumina.fraction(stack)!=Lumina.fraction(result))message+=" Charge capped.";
-      if(removed>0)message+=" Locked spells cleared from visible slots "+removed+".";
       if(Spell.active(stack)!=null && Spell.active(result)==null)message+=" Active selection cleared.";
     }
     return commit(p,result,message);

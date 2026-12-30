@@ -148,6 +148,7 @@ public final class ClientLighting {
     var active=new HashMap<Object,LightSources.Moving>();
     if(LightingConfig.MOVING.get()){
       HeldLanterns.collect(world,active);
+      dev.luminancy.client.PowerDisplay.lights(world,active);
       if(!LanternTerrain.supported)dev.luminancy.client.OpticalEffects.beamLights(world,active);
       dev.luminancy.client.OpticalEffects.lights(world,active);
     }

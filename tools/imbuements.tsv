@@ -1,0 +1,279 @@
+PICKAXE	diamond_pickaxe	excavation	EXPERT	Spatium	EXPANSION	1200,0,0,0,0,2400,0	Head reinforcement	-
+PICKAXE	diamond_pickaxe	auto_smelt	ADEPT	Ignis	COMBUSTION	0,2400,0,0,0,0,0	Cutting edges	-
+PICKAXE	diamond_pickaxe	vein_mining	MASTER	Essentia	PROPAGATION	0,0,0,0,1440,960,2400	Handle inlays	-
+PICKAXE	diamond_pickaxe	magnetism	APPRENTICE	Nexus	ATTRACTION	800,0,0,0,0,400,0	Pommel	-
+PICKAXE	diamond_pickaxe	compression	ADEPT	Lux	COMPACTION	400,0,1200,0,0,400,0	Pickaxe point	-
+AXE	diamond_axe	tree_felling	EXPERT	Spatium	EXPANSION	900,0,0,500,0,2200,0	Head collar	-
+AXE	diamond_axe	replanting	APPRENTICE	Vita	GROWTH	0,0,200,800,200,0,0	Lower grip inlay	-
+AXE	diamond_axe	auto_smelt	ADEPT	Ignis	COMBUSTION	0,2400,0,0,0,0,0	Cutting edge	-
+AXE	diamond_axe	barkcraft	NOVICE	Essentia	SEPARATION	200,0,0,200,0,0,400	Upper haft bands	-
+AXE	diamond_axe	magnetism	APPRENTICE	Nexus	ATTRACTION	800,0,0,0,0,400,0	Pommel	-
+SHOVEL	diamond_shovel	excavation	EXPERT	Spatium	EXPANSION	1200,0,0,0,0,2400,0	Blade socket	-
+SHOVEL	diamond_shovel	pathfinding	NOVICE	Vita	PASSAGE	200,0,0,400,0,200,0	Grip inlays	-
+SHOVEL	diamond_shovel	auto_smelt	ADEPT	Ignis	COMBUSTION	0,2400,0,0,0,0,0	Digging edge	-
+SHOVEL	diamond_shovel	magnetism	APPRENTICE	Nexus	ATTRACTION	800,0,0,0,0,400,0	Pommel	-
+SHOVEL	diamond_shovel	sifting	EXPERT	Essentia	SEPARATION	900,0,0,0,500,0,2200	Blade center flecks	-
+HOE	diamond_hoe	cultivation	NOVICE	Spatium	EXPANSION	200,0,0,200,0,400,0	Head collar	-
+HOE	diamond_hoe	harvest	APPRENTICE	Impetus	SWEEP	800,0,0,200,0,200,0	Cutting tip	-
+HOE	diamond_hoe	resowing	ADEPT	Vita	GROWTH	0,0,0,1200,400,400,0	Grip inlays	-
+HOE	diamond_hoe	pollination	ADEPT	Lux	DIFFUSION	0,0,1200,400,0,400,0	Blade spine	-
+HOE	diamond_hoe	magnetism	APPRENTICE	Nexus	ATTRACTION	800,0,0,0,0,400,0	Pommel	-
+SHEARS	shears	hedge_trimming	NOVICE	Spatium	EXPANSION	200,0,0,200,0,400,0	Upper blade tip	c4
+SHEARS	shears	flock_shearing	APPRENTICE	Impetus	SWEEP	800,0,0,200,0,200,0	Lower blade edge	b8
+SHEARS	shears	unraveling	APPRENTICE	Essentia	SEPARATION	0,0,0,200,200,0,800	Pivot	78
+FISHING_ROD	fishing_rod	auto_smelt	ADEPT	Ignis	COMBUSTION	0,2400,0,0,0,0,0	Hook	9e
+FISHING_ROD	fishing_rod	tide_sense	NOVICE	Lux	PERCEPTION	0,0,400,200,200,0,0	Bobber band	9a
+FISHING_ROD	fishing_rod	haul	APPRENTICE	Impetus	TRACTION	800,0,0,0,200,200,0	Reel hub	55
+BRUSH	brush	haste	NOVICE	Impetus	ACCELERATION	400,0,200,0,0,200,0	Bristle tips	c3
+BRUSH	brush	revelation	EXPERT	Essentia	INSIGHT	0,0,900,0,0,500,2200	Copper ferrule	98
+BRUSH	brush	restoration	MASTER	Vita	RENEWAL	0,0,1120,2800,0,0,1680	Handle spiral	4c
+FLINT_AND_STEEL	flint_and_steel	auto_smelt	ADEPT	Ignis	COMBUSTION	0,2400,0,0,0,0,0	Striker face	34
+FLINT_AND_STEEL	flint_and_steel	extinguish	APPRENTICE	Vita	QUENCHING	0,200,0,800,0,200,0	Inner arc	75
+FLINT_AND_STEEL	flint_and_steel	soulfire	ADEPT	Essentia	SOUL BINDING	0,400,0,0,400,0,1200	Flint point	b9
+SWORD	diamond_sword	afterimage	MASTER	Spatium	DISPLACEMENT	0,0,1120,0,1680,2800,0	Crossguard ends	-
+SWORD	diamond_sword	siphon	APPRENTICE	Vita	ABSORPTION	0,0,0,800,200,0,200	Pommel	-
+SWORD	diamond_sword	frostbind	APPRENTICE	Ignis	QUENCHING	200,800,0,0,200,0,0	Blade edge	-
+SWORD	diamond_sword	chain_lightning	MASTER	Lux	CONDUCTION	1200,0,3000,0,1800,0,0	Blade center inlay	-
+SWORD	diamond_sword	execution	EXPERT	Impetus	RUPTURE	2200,0,0,0,500,0,900	Blade tip	-
+BOW	bow	guiding_light	NOVICE	Lux	DIFFUSION	0,200,400,0,0,200,0	Upper nock	b2
+BOW	bow	frostbind	APPRENTICE	Ignis	QUENCHING	200,800,0,0,200,0,0	Lower limb	2c
+BOW	bow	multishot	ADEPT	Impetus	PROPAGATION	1200,0,0,0,400,400,0	Grip rings	68
+BOW	bow	homing	EXPERT	Essentia	INSIGHT	0,0,0,0,900,500,2200	Arrow rest	88
+CROSSBOW	crossbow	illuminate	NOVICE	Lux	DIFFUSION	200,200,400,0,0,0,0	Front sight	a5
+CROSSBOW	crossbow	frostbind	APPRENTICE	Ignis	QUENCHING	200,800,0,0,200,0,0	Left limb	46
+CROSSBOW	crossbow	stasis	ADEPT	Nexus	TRACTION	400,0,0,0,1200,400,0	String catch	98
+CROSSBOW	crossbow	ricochet	ADEPT	Spatium	DISPLACEMENT	400,0,0,0,400,1200,0	Right limb	ab
+CROSSBOW	crossbow	homing	EXPERT	Essentia	INSIGHT	0,0,0,0,900,500,2200	Stock inlay	4c
+TRIDENT	trident	undertow	APPRENTICE	Impetus	TRACTION	800,0,0,0,200,200,0	Outer barbs	b4
+TRIDENT	trident	frostbind	APPRENTICE	Ignis	QUENCHING	200,800,0,0,200,0,0	Center tine edge	e1
+TRIDENT	trident	sounding	NOVICE	Lux	PERCEPTION	0,0,400,200,0,200,0	Neck ring	97
+TRIDENT	trident	breakwater	ADEPT	Spatium	EXPANSION	400,0,0,0,400,1200,0	Haft grooves	6a
+TRIDENT	trident	storm_wake	MASTER	Essentia	PROPAGATION	0,0,1120,1680,0,0,2800	Heel stud	1e
+SHIELD	shield	brace	NOVICE	Impetus	TRACTION	400,0,0,0,200,200,0	Lower rim	7d
+SHIELD	shield	reprisal	APPRENTICE	Ignis	COMBUSTION	200,800,200,0,0,0,0	Upper rim	72
+SHIELD	shield	interception	ADEPT	Nexus	ATTRACTION	0,0,0,400,1200,400,0	Center boss	77
+SHIELD	shield	parry	EXPERT	Spatium	DISPLACEMENT	900,0,500,0,0,2200,0	Side studs	37
+SHIELD	shield	last_stand	MASTER	Vita	RENEWAL	0,0,0,2800,1120,0,1680	Inner cross	99
+ARROW	arrow	whistler	NOVICE	Lux	PERCEPTION	200,0,400,0,200,0,0	Nock	2c
+ARROW	arrow	snare	APPRENTICE	Nexus	TRACTION	200,0,0,200,800,0,0	Shaft binding	78
+ARROW	arrow	shatterpoint	ADEPT	Impetus	RUPTURE	1200,0,400,0,0,400,0	Arrowhead	d2
+SPECTRAL_ARROW	spectral_arrow	witness	NOVICE	Lux	PERCEPTION	0,0,400,0,200,0,200	Fletching tips	2c
+SPECTRAL_ARROW	spectral_arrow	beacon_shot	APPRENTICE	Nexus	CONDUCTION	0,0,200,0,800,200,0	Shaft stripe	78
+SPECTRAL_ARROW	spectral_arrow	contagion	ADEPT	Essentia	DIFFUSION	0,0,400,400,0,0,1200	Head core	d2
+HELMET	diamond_helmet	lamplighter	NOVICE	Lux	DIFFUSION	0,200,400,0,0,200,0	Brow stud	76
+HELMET	diamond_helmet	echo_sense	APPRENTICE	Nexus	PERCEPTION	200,0,0,0,800,200,0	Ear guards	49
+HELMET	diamond_helmet	clarity	ADEPT	Essentia	INSIGHT	0,0,400,400,0,0,1200	Visor slit	ab
+HELMET	diamond_helmet	surveyor	EXPERT	Spatium	EXPANSION	500,0,900,0,0,2200,0	Crown stripe	73
+CHESTPLATE	diamond_chestplate	safe_keeping	APPRENTICE	Nexus	ATTRACTION	200,0,0,200,800,0,0	Belt clasp	7c
+CHESTPLATE	diamond_chestplate	heat_sink	ADEPT	Ignis	ABSORPTION	0,1200,0,400,400,0,0	Collar	73
+CHESTPLATE	diamond_chestplate	aegis	EXPERT	Spatium	EXPANSION	500,0,0,0,900,2200,0	Shoulder plates	42
+CHESTPLATE	diamond_chestplate	second_wind	MASTER	Vita	RENEWAL	0,0,0,2800,1120,0,1680	Chest emblem	78
+LEGGINGS	diamond_leggings	sure_stride	NOVICE	Impetus	PASSAGE	400,0,0,200,0,200,0	Knee guards	59
+LEGGINGS	diamond_leggings	trailblazer	APPRENTICE	Vita	PASSAGE	200,0,0,800,0,200,0	Ankle cuffs	5d
+LEGGINGS	diamond_leggings	sidestep	ADEPT	Spatium	DISPLACEMENT	400,0,0,0,400,1200,0	Outer seams	b8
+LEGGINGS	diamond_leggings	reserve	EXPERT	Essentia	ABSORPTION	0,0,0,500,900,0,2200	Waist cord	73
+BOOTS	diamond_boots	high_step	NOVICE	Impetus	PASSAGE	400,0,0,200,0,200,0	Toe plates	4a
+BOOTS	diamond_boots	soft_landing	APPRENTICE	Vita	QUENCHING	200,0,0,800,0,200,0	Heel pads	8b
+BOOTS	diamond_boots	anchor	APPRENTICE	Nexus	TRACTION	200,0,0,0,800,200,0	Ankle buckles	68
+BOOTS	diamond_boots	air_step	EXPERT	Spatium	EXPANSION	900,0,0,500,0,2200,0	Wing inlays	94
+BOOTS	diamond_boots	backtrack	MASTER	Essentia	DISPLACEMENT	0,0,0,1680,0,1120,2800	Sole rune	6d
+ELYTRA	elytra	windsock	NOVICE	Lux	PERCEPTION	200,0,400,0,0,200,0	Wing tips	3c
+ELYTRA	elytra	air_brake	APPRENTICE	Impetus	TRACTION	800,0,0,0,200,200,0	Tail corners	cc
+ELYTRA	elytra	thermal	ADEPT	Ignis	ACCELERATION	400,1200,0,0,0,400,0	Leading edges	46
+ELYTRA	elytra	flare	EXPERT	Spatium	DISPLACEMENT	500,0,0,900,0,2200,0	Wing roots	74
+TURTLE_SHELL	turtle_helmet	air_gauge	NOVICE	Lux	PERCEPTION	0,0,400,200,0,200,0	Front scute	77
+TURTLE_SHELL	turtle_helmet	air_share	ADEPT	Nexus	DIFFUSION	0,0,400,400,1200,0,0	Side scutes	48
+TURTLE_SHELL	turtle_helmet	deep_renewal	EXPERT	Vita	RENEWAL	0,0,0,2200,900,0,500	Shell crest	74
+HORSE_ARMOR	diamond_horse_armor	reins	NOVICE	Nexus	TRACTION	200,0,0,200,400,0,0	Bridle studs	b5
+HORSE_ARMOR	diamond_horse_armor	vault	APPRENTICE	Impetus	ACCELERATION	800,0,0,200,0,200,0	Flank bars	48
+HORSE_ARMOR	diamond_horse_armor	recovery	ADEPT	Vita	RENEWAL	0,0,0,1200,400,0,400	Saddle skirt	89
+HORSE_ARMOR	diamond_horse_armor	water_stride	EXPERT	Spatium	PASSAGE	0,0,0,900,500,2200,0	Chest band	95
+COMPASS	compass	bearing	NOVICE	Lux	PERCEPTION	0,0,400,0,200,200,0	Dial ticks	94
+COMPASS	compass	waymark	APPRENTICE	Nexus	CONDUCTION	0,0,200,0,800,200,0	Needle hub	77
+COMPASS	compass	trail_memory	ADEPT	Spatium	PASSAGE	0,0,400,0,0,1200,400	Outer bezel	3a
+CLOCK	clock	chime	NOVICE	Lux	PERCEPTION	200,0,400,0,200,0,0	Dial rim	73
+CLOCK	clock	forecast	APPRENTICE	Vita	INSIGHT	0,0,200,800,0,200,0	Cloud inlay	58
+CLOCK	clock	stopwatch	APPRENTICE	Impetus	ACCELERATION	800,0,0,0,200,200,0	Hand pivot	77
+SPYGLASS	spyglass	rangefinder	NOVICE	Spatium	PERCEPTION	200,0,200,0,0,400,0	Lens rim	b4
+SPYGLASS	spyglass	appraisal	APPRENTICE	Essentia	INSIGHT	0,0,200,200,0,0,800	Grip ring	79
+SPYGLASS	spyglass	signal	ADEPT	Nexus	CONDUCTION	0,0,400,0,1200,400,0	Eyepiece	3c
+SPYGLASS	spyglass	nightglass	ADEPT	Lux	DIFFUSION	0,400,1200,400,0,0,0	Front lens	d2
+BUCKET	bucket	skimmer	NOVICE	Spatium	PASSAGE	200,0,200,0,0,400,0	Lip	74
+BUCKET	bucket	tempering	APPRENTICE	Ignis	QUENCHING	200,800,0,200,0,0,0	Base ring	7d
+BUCKET	bucket	decant	ADEPT	Nexus	CONDUCTION	400,0,0,0,1200,400,0	Bail joints	47
+BUCKET	bucket	cistern	EXPERT	Essentia	EXPANSION	0,0,900,0,500,0,2200	Side bands	a8
+SADDLE	saddle	whistle	APPRENTICE	Nexus	ATTRACTION	200,0,0,200,800,0,0	Front buckle	55
+SADDLE	saddle	canter	APPRENTICE	Impetus	ACCELERATION	800,0,0,200,0,200,0	Stirrups	8b
+SADDLE	saddle	safe_dismount	ADEPT	Spatium	PASSAGE	0,0,400,400,0,1200,0	Seat stitching	97
+RECOVERY_COMPASS	recovery_compass	last_light	NOVICE	Lux	PERCEPTION	0,0,400,0,200,200,0	Needle tip	64
+RECOVERY_COMPASS	recovery_compass	salvage	ADEPT	Nexus	ATTRACTION	0,0,0,0,1200,400,400	Center jewel	77
+RECOVERY_COMPASS	recovery_compass	remembrance	EXPERT	Essentia	INSIGHT	0,0,0,0,900,500,2200	Rim runes	c9
+MAP	map	contour	NOVICE	Lux	PERCEPTION	0,0,400,200,0,200,0	Upper border	73
+MAP	map	landmarks	APPRENTICE	Nexus	CONDUCTION	0,0,200,0,800,200,0	Compass rose	58
+MAP	map	survey_sweep	EXPERT	Spatium	EXPANSION	500,0,900,0,0,2200,0	Lower border	8d
+LEAD	lead	slack	NOVICE	Spatium	EXPANSION	200,0,0,0,200,400,0	Loop edge	c4
+LEAD	lead	herding	ADEPT	Nexus	ATTRACTION	400,0,0,400,1200,0,0	Knot	88
+LEAD	lead	gentle_tug	APPRENTICE	Vita	TRACTION	200,0,0,800,0,200,0	Cord weave	5b
+NAME_TAG	name_tag	callsign	NOVICE	Lux	PERCEPTION	0,0,400,0,200,0,200	Name line	88
+NAME_TAG	name_tag	homebound	ADEPT	Nexus	PASSAGE	0,0,0,400,1200,400,0	Cord eye	44
+NAME_TAG	name_tag	pulse	APPRENTICE	Vita	CONDUCTION	0,0,0,800,200,0,200	Bottom corner	4c
+TOTEM_OF_UNDYING	totem_of_undying	rally	ADEPT	Vita	RENEWAL	0,0,400,1200,400,0,0	Wing tips	3a
+TOTEM_OF_UNDYING	totem_of_undying	sanctuary	EXPERT	Spatium	DISPLACEMENT	900,0,0,0,500,2200,0	Feet	7c
+TOTEM_OF_UNDYING	totem_of_undying	reckoning	MASTER	Essentia	RUPTURE	1680,0,1120,0,0,0,2800	Eye inlays	76
+GOAT_HORN	goat_horn	echo	NOVICE	Lux	DIFFUSION	0,0,400,0,200,200,0	Mouthpiece	4b
+GOAT_HORN	goat_horn	muster	APPRENTICE	Nexus	ATTRACTION	200,0,0,200,800,0,0	Tip band	c3
+GOAT_HORN	goat_horn	scatter	ADEPT	Impetus	SWEEP	1200,0,400,0,0,400,0	Outer ridge	77
+FIREWORK_ROCKET	firework_rocket	signal_flare	NOVICE	Lux	DIFFUSION	0,200,400,0,0,200,0	Star cap	b2
+FIREWORK_ROCKET	firework_rocket	lift	APPRENTICE	Impetus	ACCELERATION	800,200,0,0,0,200,0	Tail fins	3d
+FIREWORK_ROCKET	firework_rocket	starfall	ADEPT	Spatium	EXPANSION	0,0,400,0,0,1200,400	Body stripe	77
+CHEST	chest	inventory_glance	NOVICE	Lux	PERCEPTION	0,0,400,0,200,0,200	Latch face	77
+CHEST	chest	stack_sort	APPRENTICE	Essentia	COMPACTION	0,0,0,0,200,200,800	Lid seam	75
+CHEST	chest	intake	ADEPT	Nexus	ATTRACTION	400,0,0,0,1200,400,0	Lower corners	3d
+CHEST	chest	overflow	EXPERT	Spatium	DISPLACEMENT	500,0,0,0,900,2200,0	Side braces	48
+BARREL	barrel	inventory_glance	NOVICE	Lux	PERCEPTION	0,0,400,0,200,0,200	Bung	77
+BARREL	barrel	reserve_stock	APPRENTICE	Essentia	SEPARATION	0,0,0,200,200,0,800	Top hoop	73
+BARREL	barrel	intake	ADEPT	Nexus	ATTRACTION	400,0,0,0,1200,400,0	Bottom hoop	7c
+HOPPER	hopper	sieve	APPRENTICE	Essentia	SEPARATION	200,0,0,0,200,0,800	Rim notches	73
+HOPPER	hopper	quick_feed	APPRENTICE	Impetus	ACCELERATION	800,0,0,0,200,200,0	Spout ring	7e
+HOPPER	hopper	steady_flow	ADEPT	Nexus	CONDUCTION	400,0,0,0,1200,400,0	Neck stripe	7b
+HOPPER	hopper	wide_mouth	EXPERT	Spatium	EXPANSION	500,0,0,0,900,2200,0	Upper corners	43
+SHULKER_BOX	shulker_box	inventory_glance	NOVICE	Lux	PERCEPTION	0,0,400,0,200,0,200	Lid eye	75
+SHULKER_BOX	shulker_box	stack_sort	APPRENTICE	Essentia	COMPACTION	0,0,0,0,200,200,800	Shell seam	78
+SHULKER_BOX	shulker_box	packing	ADEPT	Nexus	ATTRACTION	400,0,0,0,1200,400,0	Base band	7d
+SHULKER_BOX	shulker_box	unpack	EXPERT	Spatium	DISPLACEMENT	900,0,0,0,500,2200,0	Lid corners	33
+ENDER_CHEST	ender_chest	inventory_glance	NOVICE	Lux	PERCEPTION	0,0,400,0,200,0,200	Latch eye	77
+ENDER_CHEST	ender_chest	stack_sort	APPRENTICE	Essentia	COMPACTION	0,0,0,0,200,200,800	Lid seam	75
+ENDER_CHEST	ender_chest	emergency_cache	MASTER	Spatium	DISPLACEMENT	0,0,0,0,1680,2800,1120	Obsidian corners	3d
+BOAT	oak_boat	mooring	NOVICE	Nexus	TRACTION	200,0,0,0,400,200,0	Bow cleat	c7
+BOAT	oak_boat	wake_rider	APPRENTICE	Impetus	ACCELERATION	800,0,0,200,0,200,0	Oar blades	5a
+BOAT	oak_boat	portage	ADEPT	Spatium	PASSAGE	400,0,0,400,0,1200,0	Keel stripe	8b
+BOAT_WITH_CHEST	oak_chest_boat	mooring	NOVICE	Nexus	TRACTION	200,0,0,0,400,200,0	Bow cleat	c7
+BOAT_WITH_CHEST	oak_chest_boat	wake_rider	APPRENTICE	Impetus	ACCELERATION	800,0,0,200,0,200,0	Oar blades	5a
+BOAT_WITH_CHEST	oak_chest_boat	trawl	ADEPT	Spatium	SWEEP	400,0,400,0,0,1200,0	Hull band	8b
+BOAT_WITH_CHEST	oak_chest_boat	inventory_glance	NOVICE	Lux	PERCEPTION	0,0,400,0,200,0,200	Chest latch	86
+MINECART	minecart	brake	NOVICE	Nexus	TRACTION	200,0,0,0,400,200,0	Front axle	5b
+MINECART	minecart	flywheel	APPRENTICE	Impetus	ACCELERATION	800,0,0,0,200,200,0	Wheel hubs	ab
+MINECART	minecart	safe_dismount	ADEPT	Spatium	PASSAGE	0,0,400,400,0,1200,0	Seat edge	76
+MINECART_WITH_CHEST	chest_minecart	inventory_glance	NOVICE	Lux	PERCEPTION	0,0,400,0,200,0,200	Chest latch	77
+MINECART_WITH_CHEST	chest_minecart	flywheel	APPRENTICE	Impetus	ACCELERATION	800,0,0,0,200,200,0	Wheel hubs	ab
+MINECART_WITH_CHEST	chest_minecart	freight_stop	ADEPT	Nexus	TRACTION	400,0,0,0,1200,400,0	Front bumper	6b
+MINECART_WITH_CHEST	chest_minecart	stack_sort	APPRENTICE	Essentia	COMPACTION	0,0,0,0,200,200,800	Chest seam	75
+MINECART_WITH_HOPPER	hopper_minecart	sieve	APPRENTICE	Essentia	SEPARATION	200,0,0,0,200,0,800	Rim notches	75
+MINECART_WITH_HOPPER	hopper_minecart	flywheel	APPRENTICE	Impetus	ACCELERATION	800,0,0,0,200,200,0	Wheel hubs	ab
+MINECART_WITH_HOPPER	hopper_minecart	wide_mouth	EXPERT	Spatium	EXPANSION	500,0,0,0,900,2200,0	Hopper corners	55
+MINECART_WITH_HOPPER	hopper_minecart	freight_stop	ADEPT	Nexus	TRACTION	400,0,0,0,1200,400,0	Front bumper	7c
+FURNACE	furnace	quickfire	APPRENTICE	Impetus	ACCELERATION	800,200,0,0,200,0,0	Firebox lip	79
+FURNACE	furnace	momentum	EXPERT	Nexus	CONDUCTION	500,900,0,0,2200,0,0	Side channels	3a
+FURNACE	furnace	banked_heat	ADEPT	Ignis	ABSORPTION	0,1200,0,400,0,0,400	Coal bed	7c
+FURNACE	furnace	batch_gauge	NOVICE	Lux	PERCEPTION	0,0,400,0,200,0,200	Top vent	73
+FURNACE	furnace	reclamation	MASTER	Essentia	SEPARATION	1120,0,0,1680,0,0,2800	Upper arch	76
+CRAFTING_TABLE	crafting_table	recipe_memory	NOVICE	Essentia	INSIGHT	0,0,200,0,200,0,400	Grid center	77
+CRAFTING_TABLE	crafting_table	restock	APPRENTICE	Nexus	ATTRACTION	200,0,0,0,800,200,0	Side hooks	48
+CRAFTING_TABLE	crafting_table	bulk_order	ADEPT	Impetus	ACCELERATION	1200,0,0,0,400,400,0	Front edge	7c
+CRAFTING_TABLE	crafting_table	shared_bench	EXPERT	Spatium	EXPANSION	0,0,0,0,900,2200,500	Corner joints	33
+ANVIL	anvil	proofread	NOVICE	Lux	INSIGHT	0,0,400,0,200,0,200	Horn tip	33
+ANVIL	anvil	fine_repair	APPRENTICE	Vita	RENEWAL	200,0,0,800,0,0,200	Hammer face	73
+ANVIL	anvil	temper	ADEPT	Ignis	QUENCHING	400,1200,0,400,0,0,0	Heel band	ad
+ANVIL	anvil	reforge	MASTER	Essentia	SEPARATION	0,0,0,0,1680,1120,2800	Base rune	7c
+BREWING_STAND	brewing_stand	quickfire	APPRENTICE	Impetus	ACCELERATION	800,200,0,0,200,0,0	Burner rim	7b
+BREWING_STAND	brewing_stand	momentum	EXPERT	Nexus	CONDUCTION	500,900,0,0,2200,0,0	Central stem	77
+BREWING_STAND	brewing_stand	dosing	ADEPT	Essentia	SEPARATION	0,0,0,0,400,400,1200	Bottle brackets	4a
+BREWING_STAND	brewing_stand	batch_gauge	NOVICE	Lux	PERCEPTION	0,0,400,0,200,0,200	Top cap	73
+BLAST_FURNACE	blast_furnace	quickfire	APPRENTICE	Impetus	ACCELERATION	800,200,0,0,200,0,0	Firebox lip	79
+BLAST_FURNACE	blast_furnace	momentum	EXPERT	Nexus	CONDUCTION	500,900,0,0,2200,0,0	Side channels	3a
+BLAST_FURNACE	blast_furnace	banked_heat	ADEPT	Ignis	ABSORPTION	0,1200,0,400,0,0,400	Lower grate	7c
+BLAST_FURNACE	blast_furnace	reclamation	MASTER	Essentia	SEPARATION	1120,0,0,1680,0,0,2800	Upper rivets	35
+SMOKER	smoker	quickfire	APPRENTICE	Impetus	ACCELERATION	800,200,0,0,200,0,0	Firebox lip	79
+SMOKER	smoker	momentum	EXPERT	Nexus	CONDUCTION	500,900,0,0,2200,0,0	Flue bands	74
+SMOKER	smoker	banked_heat	ADEPT	Ignis	ABSORPTION	0,1200,0,400,0,0,400	Coal bed	7c
+SMOKER	smoker	hearty_meal	ADEPT	Vita	GROWTH	0,0,400,1200,0,0,400	Lid grain	72
+ENCHANTING_TABLE	enchanting_table	read_ahead	NOVICE	Lux	PERCEPTION	200,0,400,0,0,0,200	Book corners	54
+ENCHANTING_TABLE	enchanting_table	bookshelf_sense	APPRENTICE	Nexus	CONDUCTION	0,0,200,0,800,200,0	Table band	79
+ENCHANTING_TABLE	enchanting_table	full_disclosure	EXPERT	Essentia	INSIGHT	0,0,900,0,500,0,2200	Page glyphs	74
+ENCHANTING_TABLE	enchanting_table	new_leaf	MASTER	Spatium	DISPLACEMENT	0,0,0,1120,0,2800,1680	Obsidian base	7c
+SMITHING_TABLE	smithing_table	pattern_guide	NOVICE	Lux	PERCEPTION	0,0,400,0,200,0,200	Pattern plate	76
+SMITHING_TABLE	smithing_table	trim_lifter	APPRENTICE	Essentia	SEPARATION	200,0,0,200,0,0,800	Tongs	49
+SMITHING_TABLE	smithing_table	restock	APPRENTICE	Nexus	ATTRACTION	200,0,0,0,800,200,0	Tool rack	95
+GRINDSTONE	grindstone	assay	NOVICE	Lux	PERCEPTION	0,0,400,0,200,0,200	Axle center	78
+GRINDSTONE	grindstone	salvage_edge	ADEPT	Vita	RENEWAL	400,0,0,1200,0,0,400	Stone rim	75
+GRINDSTONE	grindstone	selective_grinding	EXPERT	Essentia	SEPARATION	0,0,500,0,900,0,2200	Support bands	5b
+STONECUTTER	stonecutter	blueprint	NOVICE	Essentia	INSIGHT	0,0,200,0,200,0,400	Blade hub	75
+STONECUTTER	stonecutter	bulk_order	ADEPT	Impetus	ACCELERATION	1200,0,0,0,400,400,0	Blade teeth	73
+STONECUTTER	stonecutter	offcut_recovery	EXPERT	Nexus	COMPACTION	500,0,0,0,2200,900,0	Tray corners	3b
+COMPOSTER	composter	quickfire	APPRENTICE	Impetus	ACCELERATION	800,200,0,0,200,0,0	Top rim	73
+COMPOSTER	composter	momentum	EXPERT	Nexus	CONDUCTION	500,900,0,0,2200,0,0	Side hoops	48
+COMPOSTER	composter	mulch	APPRENTICE	Vita	GROWTH	0,0,200,800,0,0,200	Lower slats	7a
+COMPOSTER	composter	top_dressing	ADEPT	Essentia	DIFFUSION	0,0,0,400,0,400,1200	Base vents	7c
+CAULDRON	cauldron	measure	NOVICE	Lux	PERCEPTION	0,0,400,0,200,0,200	Rim ticks	74
+CAULDRON	cauldron	catchment	APPRENTICE	Spatium	EXPANSION	0,0,0,200,200,800,0	Corner studs	35
+CAULDRON	cauldron	condense	ADEPT	Ignis	QUENCHING	0,1200,0,400,0,400,0	Basin underside	7b
+CAMPFIRE	campfire	quickfire	APPRENTICE	Impetus	ACCELERATION	800,200,0,0,200,0,0	Front log ends	5c
+CAMPFIRE	campfire	momentum	EXPERT	Nexus	CONDUCTION	500,900,0,0,2200,0,0	Rear log ends	b8
+CAMPFIRE	campfire	smoke_signal	NOVICE	Lux	DIFFUSION	0,0,400,0,200,200,0	Ember flecks	75
+CAMPFIRE	campfire	hearty_meal	ADEPT	Vita	GROWTH	0,0,400,1200,0,0,400	Upper log bands	56
+BEACON	beacon	boundary	NOVICE	Lux	PERCEPTION	0,0,400,0,200,200,0	Glass corners	35
+BEACON	beacon	harmonics	ADEPT	Nexus	CONDUCTION	0,0,400,0,1200,0,400	Lower band	7c
+BEACON	beacon	long_reach	EXPERT	Spatium	EXPANSION	0,0,900,0,0,2200,500	Beam collar	75
+BEACON	beacon	resurgence	MASTER	Vita	RENEWAL	0,0,0,2800,1680,0,1120	Core star	77
+LANTERN	lantern	dusk_light	NOVICE	Lux	PERCEPTION	200,200,400,0,0,0,0	Top loop	73
+LANTERN	lantern	watchlight	APPRENTICE	Nexus	CONDUCTION	0,0,200,200,800,0,0	Base studs	7c
+LANTERN	lantern	far_glow	ADEPT	Spatium	DIFFUSION	0,0,400,0,400,1200,0	Side rails	5a
+DOOR	oak_door	paired_opening	NOVICE	Nexus	CONDUCTION	200,0,0,0,400,200,0	Hinge pins	36
+DOOR	oak_door	self_closing	APPRENTICE	Impetus	TRACTION	800,0,0,0,200,200,0	Handle ring	c8
+DOOR	oak_door	threshold	ADEPT	Essentia	SOUL BINDING	0,0,400,0,400,0,1200	Upper panel	76
+TRAPDOOR	oak_trapdoor	paired_opening	NOVICE	Nexus	CONDUCTION	200,0,0,0,400,200,0	Hinge pins	46
+TRAPDOOR	oak_trapdoor	self_closing	APPRENTICE	Impetus	TRACTION	800,0,0,0,200,200,0	Pull ring	78
+TRAPDOOR	oak_trapdoor	soft_drop	ADEPT	Vita	QUENCHING	400,0,0,1200,0,400,0	Center panel	98
+FENCE_GATE	oak_fence_gate	paired_opening	NOVICE	Nexus	CONDUCTION	200,0,0,0,400,200,0	Latch	78
+FENCE_GATE	oak_fence_gate	self_closing	APPRENTICE	Impetus	TRACTION	800,0,0,0,200,200,0	End caps	38
+FENCE_GATE	oak_fence_gate	stock_guard	ADEPT	Vita	PASSAGE	0,0,0,1200,400,0,400	Lower rail	7c
+BED	red_bed	night_watch	NOVICE	Lux	PERCEPTION	0,0,400,0,200,0,200	Pillow seam	74
+BED	red_bed	restful_sleep	APPRENTICE	Vita	RENEWAL	0,0,0,800,200,0,200	Blanket hem	7b
+BED	red_bed	bedside_cache	ADEPT	Nexus	ATTRACTION	400,0,0,0,1200,400,0	Footboard	8b
+BELL	bell	roll_call	NOVICE	Lux	PERCEPTION	0,0,400,200,200,0,0	Bell lip	7a
+BELL	bell	rally_point	APPRENTICE	Nexus	ATTRACTION	0,0,0,200,800,200,0	Clapper	7c
+BELL	bell	repulse	EXPERT	Impetus	SWEEP	2200,0,500,0,0,900,0	Side braces	47
+CONDUIT	conduit	depth_finder	NOVICE	Lux	PERCEPTION	0,0,400,200,0,200,0	Prism tip	74
+CONDUIT	conduit	tidal_reach	EXPERT	Spatium	EXPANSION	0,0,0,900,500,2200,0	Shell band	78
+CONDUIT	conduit	shoal_ward	ADEPT	Nexus	TRACTION	400,0,0,400,1200,0,0	Eye rim	57
+CONDUIT	conduit	mending_current	MASTER	Vita	RENEWAL	0,0,0,2800,1120,0,1680	Core spiral	89
+RESPAWN_ANCHOR	respawn_anchor	charge_sight	NOVICE	Lux	PERCEPTION	0,0,400,0,200,0,200	Front dial	77
+RESPAWN_ANCHOR	respawn_anchor	refuel	APPRENTICE	Nexus	ATTRACTION	200,200,0,0,800,0,0	Side grooves	48
+RESPAWN_ANCHOR	respawn_anchor	safe_arrival	ADEPT	Spatium	PASSAGE	0,0,400,400,0,1200,0	Top border	73
+TORCH	torch	trail_sign	NOVICE	Lux	PERCEPTION	0,0,400,0,200,200,0	Upper wrap	76
+TORCH	torch	recall	APPRENTICE	Nexus	ATTRACTION	200,0,0,0,800,200,0	Stem band	7a
+CANDLE	candle	wax_timer	NOVICE	Impetus	ACCELERATION	400,0,200,0,200,0,0	Wick	74
+CANDLE	candle	vigil	APPRENTICE	Lux	PERCEPTION	0,0,800,0,200,0,200	Wax flecks	78
+CANDLE	candle	hearth	ADEPT	Vita	RENEWAL	0,400,400,1200,0,0,0	Base ring	7d
+DISPENSER	dispenser	sequence	NOVICE	Essentia	SEPARATION	200,0,0,0,200,0,400	Upper slot marks	75
+DISPENSER	dispenser	burst	APPRENTICE	Impetus	ACCELERATION	800,200,0,0,200,0,0	Muzzle rim	78
+DISPENSER	dispenser	aim	ADEPT	Lux	PERCEPTION	0,0,1200,0,400,400,0	Sight notch	76
+DISPENSER	dispenser	rearm	ADEPT	Nexus	ATTRACTION	400,0,0,0,1200,400,0	Rear latch	8b
+DROPPER	dropper	sequence	NOVICE	Essentia	SEPARATION	200,0,0,0,200,0,400	Upper slot marks	75
+DROPPER	dropper	burst	APPRENTICE	Impetus	ACCELERATION	800,200,0,0,200,0,0	Mouth rim	78
+DROPPER	dropper	long_toss	APPRENTICE	Spatium	DISPLACEMENT	200,0,0,0,200,800,0	Lower lip	7b
+PISTON	piston	load_gauge	NOVICE	Lux	PERCEPTION	200,0,400,0,200,0,0	Head studs	33
+PISTON	piston	heavy_lift	ADEPT	Impetus	EXPANSION	1200,0,0,0,400,400,0	Head band	75
+PISTON	piston	stroke_delay	APPRENTICE	Nexus	CONDUCTION	0,0,0,0,800,200,200	Base contacts	7d
+STICKY_PISTON	sticky_piston	load_gauge	NOVICE	Lux	PERCEPTION	200,0,400,0,200,0,0	Head studs	33
+STICKY_PISTON	sticky_piston	heavy_lift	ADEPT	Impetus	EXPANSION	1200,0,0,0,400,400,0	Head band	75
+STICKY_PISTON	sticky_piston	stroke_delay	APPRENTICE	Nexus	CONDUCTION	0,0,0,0,800,200,200	Base contacts	7d
+STICKY_PISTON	sticky_piston	release	ADEPT	Essentia	SEPARATION	400,0,0,0,0,400,1200	Slime corners	b4
+OBSERVER	observer	pulse_length	NOVICE	Impetus	CONDUCTION	400,0,0,0,200,200,0	Rear dot	77
+OBSERVER	observer	state_filter	APPRENTICE	Essentia	SEPARATION	0,0,200,0,200,0,800	Face grooves	48
+OBSERVER	observer	distant_eye	ADEPT	Spatium	EXPANSION	0,0,400,0,400,1200,0	Eye rims	56
+OBSERVER	observer	rate_limit	APPRENTICE	Nexus	TRACTION	200,0,0,0,800,200,0	Top trace	74
+REDSTONE_LAMP	redstone_lamp	dimmer	NOVICE	Lux	DIFFUSION	200,0,400,0,200,0,0	Glass center	77
+REDSTONE_LAMP	redstone_lamp	afterglow	APPRENTICE	Ignis	ABSORPTION	0,800,200,0,0,200,0	Corner filaments	45
+REDSTONE_LAMP	redstone_lamp	light_link	ADEPT	Nexus	CONDUCTION	0,0,400,0,1200,400,0	Frame joints	38
+DAYLIGHT_DETECTOR	daylight_detector	set_point	NOVICE	Lux	PERCEPTION	0,0,400,0,200,0,200	Center tile	77
+DAYLIGHT_DETECTOR	daylight_detector	debounce	APPRENTICE	Nexus	TRACTION	200,0,200,0,800,0,0	Outer contacts	38
+DAYLIGHT_DETECTOR	daylight_detector	sun_clock	ADEPT	Essentia	INSIGHT	0,0,400,0,0,400,1200	Dial ring	65
+PRESSURE_PLATE	stone_pressure_plate	selective_step	APPRENTICE	Essentia	SEPARATION	0,0,0,200,200,0,800	Inset border	56
+PRESSURE_PLATE	stone_pressure_plate	hold_time	NOVICE	Impetus	CONDUCTION	400,0,0,0,200,200,0	Rear studs	65
+PRESSURE_PLATE	stone_pressure_plate	wide_step	ADEPT	Spatium	EXPANSION	400,0,0,0,400,1200,0	Edge arrows	a6
+BUTTON	stone_button	pulse_length	NOVICE	Impetus	CONDUCTION	400,0,0,0,200,200,0	End caps	58
+BUTTON	stone_button	double_tap	APPRENTICE	Nexus	TRACTION	0,0,200,0,800,0,200	Center notch	88
+LEVER	lever	pilot_light	NOVICE	Lux	DIFFUSION	200,200,400,0,0,0,0	Handle tip	55
+LEVER	lever	regulator	APPRENTICE	Essentia	SEPARATION	0,0,0,0,200,200,800	Pivot marks	87
+LEVER	lever	remote_pair	ADEPT	Nexus	CONDUCTION	0,0,400,0,1200,400,0	Base corners	5b

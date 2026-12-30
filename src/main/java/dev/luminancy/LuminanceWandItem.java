@@ -119,6 +119,9 @@ public final class LuminanceWandItem extends Item {
     lines.add(Component.literal(Lumina.formatThirds(Lumina.charge(stack)+Lumina.fraction(stack))+" / "+Lumina.capacity(stack)+" Lumina"));
     var active=Spell.active(Spell.accessible(null,stack));
     if(active!=null)lines.add(active.title());
+    var parts=WandParts.of(stack);
+    for(int i=0;i<4;i++)lines.add(Component.literal("  ").append(parts.part(i).getHoverName())
+        .withStyle(net.minecraft.ChatFormatting.GRAY));
     if (modes != null) modes.appendHoverText(stack, level, lines, flag);
     if (modes == null || modes.isWrench(stack)) lines.add(Component.translatable("tooltip.luminancy.wand.pickup"));
   }

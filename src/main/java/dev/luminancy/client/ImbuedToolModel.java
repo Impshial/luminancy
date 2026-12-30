@@ -21,11 +21,12 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
 public final class ImbuedToolModel extends BakedModelWrapper<BakedModel> {
+  private final Imbuement.Family family;
   private final Map<Imbuement,Mask> masks;
-  private ImbuedToolModel(BakedModel base,Map<Imbuement,Mask> masks){
-    super(base);this.masks=masks;
+  private ImbuedToolModel(BakedModel base,Imbuement.Family family,Map<Imbuement,Mask> masks){
+    super(base);this.family=family;this.masks=masks;
   }
-  private static ResourceLocation mask(Imbuement.Family family,Imbuement power){
+  static ResourceLocation mask(Imbuement.Family family,Imbuement power){
     String folder=family==Imbuement.Family.PICKAXE?"":family.path()+"/";
     return Luminancy.id("item/imbuement/"+folder+power.path);
   }
@@ -55,10 +56,9 @@ public final class ImbuedToolModel extends BakedModelWrapper<BakedModel> {
       if(sprite.width()!=16 || sprite.height()!=16)continue;
       var id=ResourceLocation.fromNamespaceAndPath(key.getNamespace(),key.getPath());
       var item=net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(id);
-      if(!(item instanceof TieredItem) && !(key.getPath().endsWith("_axe") || key.getPath().endsWith("_pickaxe")
-          || key.getPath().endsWith("_hoe") || key.getPath().endsWith("_shovel") || key.getPath().endsWith("_sword")))continue;
       if(item==null)continue;
-      var masks=layers.get(Imbuement.family(new ItemStack(item)));
+      var family=Imbuement.family(new ItemStack(item));
+      var masks=layers.get(family);
       if(masks==null)continue;
       // Resource packs can keep the vanilla name while changing the silhouette.
       var compatible=new EnumMap<Imbuement,Mask>(Imbuement.class);
@@ -78,29 +78,31 @@ public final class ImbuedToolModel extends BakedModelWrapper<BakedModel> {
           if(!overlay.isTransparent(0,x,y) && sprite.isTransparent(0,x,y))return;
         compatible.put(power,model);
       });
-      if(!compatible.isEmpty())entry.setValue(new ImbuedToolModel(base,compatible));
+      if(!compatible.isEmpty())entry.setValue(new ImbuedToolModel(base,family,compatible));
     }
   }
   // Resolve each stack independently. Include the masks in the base pass as
   // Creative inventory copies and item renderers may only use that pass.
-  private final Map<Integer,BakedModel> variants=new HashMap<>();
+  private final Map<BakedModel,Map<Integer,BakedModel>> variants=new IdentityHashMap<>();
   private final ItemOverrides overrides=new ItemOverrides(){
     @Override public BakedModel resolve(BakedModel model,ItemStack stack,
         net.minecraft.client.multiplayer.ClientLevel level,net.minecraft.world.entity.LivingEntity entity,int seed){
       BakedModel base=originalModel.getOverrides().resolve(originalModel,stack,level,entity,seed);
-      if(base!=originalModel || !stack.hasTag())return base;
+      if(base==null || !stack.hasTag() || base.isGui3d() || base.isCustomRenderer())return base;
       int enabled=0;
-      for(var power:masks.keySet())if(power.enabled(stack))enabled|=power.bit();
-      return enabled==0?base:variants.computeIfAbsent(enabled,ImbuedToolModel.this::compose);
+      for(var power:masks.keySet())if(power.enabled(stack))enabled|=power.bit(family);
+      if(enabled==0)return base;
+      var byMask=variants.computeIfAbsent(base,k->new HashMap<>());
+      return byMask.computeIfAbsent(enabled,bits->compose(base,bits));
     }
   };
   @Override public ItemOverrides getOverrides(){return overrides;}
 
-  private BakedModel compose(int enabled){
-    var quads=new ArrayList<>(originalModel.getQuads(null,null,RandomSource.create(0)));
-    masks.forEach((power,mask)->{if((power.bit()&enabled)!=0)quads.addAll(mask.faces);});
+  private BakedModel compose(BakedModel base,int enabled){
+    var quads=new ArrayList<>(base.getQuads(null,null,RandomSource.create(0)));
+    masks.forEach((power,mask)->{if((power.bit(family)&enabled)!=0)quads.addAll(mask.faces);});
     var all=List.copyOf(quads);
-    return new BakedModelWrapper<BakedModel>(originalModel){
+    return new BakedModelWrapper<BakedModel>(base){
       @Override public BakedModel applyTransform(ItemDisplayContext context,PoseStack pose,boolean left){
         var model=super.applyTransform(context,pose,left);
         return model==originalModel?this:model;

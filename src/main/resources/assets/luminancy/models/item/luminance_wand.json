@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/handheld",
   "textures": {
-    "layer0": "luminancy:item/luminance_wand"
+    "layer0": "luminancy:item/wand/basic"
   },
   "display": {
     "firstperson_righthand": {

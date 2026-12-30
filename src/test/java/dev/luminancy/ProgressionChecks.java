@@ -41,8 +41,8 @@ final class ProgressionChecks {
     }
     int[] counts=new int[5];
     for(var i:Imbuement.LEARNED)counts[Rank.required(i).ordinal()]++;
-    require(Arrays.equals(counts,new int[]{3,5,4,4,3}),"cumulative altar tiers");
-    require(Arrays.equals(Arrays.stream(Rank.values()).mapToInt(r->r.slots).toArray(),new int[]{2,3,4,6,8}),"prepared slots");
+    require(Arrays.equals(counts,new int[]{56,62,61,29,15}),"cumulative altar tiers");
+    require(Arrays.equals(Arrays.stream(Rank.values()).mapToInt(r->r.slots).toArray(),new int[]{3,5,6,9,10}),"prepared slots");
     System.out.println("Progression checks passed for verified scans, packets, payments, mini-tanks and ranks.");
   }
 }

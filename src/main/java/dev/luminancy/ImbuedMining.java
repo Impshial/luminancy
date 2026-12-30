@@ -76,7 +76,7 @@ public final class ImbuedMining {
     }
     if(crop && w.isEmptyBlock(pos))ToolUse.plant(p,pos,block.asItem());
     if(secondary || !p.gameMode.isSurvival() || !p.mayBuild() || !p.canReach(pos,0))return;
-    if(!EXCAVATION.enabled(tool) && !VEIN_MINING.enabled(tool) && !TREE_FELLING.enabled(tool)
+    if(!HEDGE_TRIMMING.enabled(tool) && !EXCAVATION.enabled(tool) && !VEIN_MINING.enabled(tool) && !TREE_FELLING.enabled(tool)
         && !REPLANTING.enabled(tool) && !HARVEST.enabled(tool))return;
     var held=p.getMainHandItem();
     if(held.isEmpty() || !held.is(tool.getItem()) || !ItemStack.isSameItemSameTags(undamaged(held),undamaged(tool)))return;
@@ -90,6 +90,9 @@ public final class ImbuedMining {
           && strike.held==held && w.getGameTime()-strike.tick<=1200)
         for(int u=-1;u<=1;u++)for(int v=-1;v<=1;v++)targets.add(neighbor(pos,strike.face,u,v));
     }
+    if(!single && HEDGE_TRIMMING.enabled(tool) && strike!=null && strike.held==held && strike.pos.equals(pos)
+        && (state.is(BlockTags.LEAVES)||state.is(BlockTags.WOOL)))
+      for(int u=-1;u<=1;u++)for(int v=-1;v<=1;v++)targets.add(neighbor(pos,strike.face,u,v));
     if(!single && HARVEST.enabled(tool) && ToolUse.mature(state))targets.addAll(square(pos));
     boolean fell=!single && TREE_FELLING.enabled(tool);
     var tree=family==Family.AXE && (fell || REPLANTING.enabled(tool))
@@ -105,7 +108,9 @@ public final class ImbuedMining {
         var adjacent=w.getBlockState(next);
         if(adjacent.isAir() || !adjacent.getFluidState().isEmpty() || adjacent.hasBlockEntity()
             || adjacent.getDestroySpeed(w,next)<0 || !adjacent.canHarvestBlock(w,next,p))continue;
-        if(family==Family.HOE){
+        if(family==Family.SHEARS){
+          if(!adjacent.is(state.getBlock()))continue;
+        }else if(family==Family.HOE){
           if(!ToolUse.mature(adjacent))continue;
         }else if(family==Family.AXE){
           if(!adjacent.is(state.getBlock()) || !held.isCorrectToolForDrops(adjacent))continue;
@@ -131,6 +136,9 @@ public final class ImbuedMining {
   }
   public static List<ItemStack> convert(List<ItemStack> drops,BlockState state,ServerLevel level,BlockPos pos,
       BlockEntity blockEntity,Entity entity,ItemStack tool){
+    PlacedPowers.drops(drops,level,pos,state);
+    if(state.is(BlockTags.WOOL) && UNRAVELING.enabled(tool))
+      return FieldTools.unravel(drops);
     var h=loot.get();
     if(h==null || h.player!=entity || h.state!=state || h.level!=level || !h.pos.equals(pos) || h.tool!=tool
         || blockEntity instanceof net.minecraft.world.Container

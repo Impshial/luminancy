@@ -61,6 +61,9 @@ public final class CommandChecks {
     check(names.equals(Set.of("imbue","unimbue","rank","charge","learn","prepare","cooldown","spectra",
         "fluid","analyze","inspect","reset")),"command tree "+names);
     reject(other.createCommandSourceStack(),"reset knowledge");
+    other.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.DIAMOND_SHOVEL));
+    reject(other.createCommandSourceStack(),"imbue all");
+    check(installedOn(other.getMainHandItem()).isEmpty(),"non-operator Imbuement");
     reject(other.createCommandSourceStack().withPermission(4),"reset knowledge");
     reject(p.server.createCommandSourceStack(),"reset knowledge");
     reject(p.createCommandSourceStack().withPermission(1),"reset knowledge");
@@ -74,11 +77,158 @@ public final class CommandChecks {
     run("reset knowledge");
     p.setGameMode(GameType.SURVIVAL);
     tools();
+    catalog();
+    operations();
+    automation();
     ranks();
     spells();
     check(Lumina.charge(p.getOffhandItem())==0,"modified offhand");
     research();
     tanks();
+  }
+  private void automation(){
+    var q=pos;
+    for(var block:List.of(Blocks.BARREL,Blocks.HOPPER)){
+      level.setBlock(q,block.defaultBlockState(),18);
+      var s=new ItemStack(block);for(var power:choices(s))power.append(s);
+      PlacedPowers.put(level,q,s,p.getUUID());
+      Container inv=(Container)level.getBlockEntity(q);
+      var handler=StoragePowers.handler(level,q,Direction.UP);
+      check(handler!=null,"missing Forge inventory");
+      if(block==Blocks.BARREL){
+        inv.setItem(0,new ItemStack(Items.DIRT,6));
+        check(handler.extractItem(0,64,true).getCount()==5 && inv.getItem(0).getCount()==6,"simulated reserve");
+        check(handler.extractItem(0,64,false).getCount()==5 && inv.getItem(0).getCount()==1,"reserve");
+        check(handler.extractItem(0,1,false).isEmpty(),"last item");
+        setDisabled(s,RESERVE_STOCK.bit(family(s)));
+        check(handler.extractItem(0,1,false).is(Items.DIRT),"released stock");
+      }else{
+        var filters=new net.minecraft.nbt.ListTag();
+        filters.add(new ItemStack(Items.DIRT).save(new CompoundTag()));
+        s.getTag().put(SIEVE.id,filters);
+        check(handler.insertItem(0,new ItemStack(Items.APPLE),true).is(Items.APPLE),"simulated sieve");
+        check(handler.insertItem(0,new ItemStack(Items.APPLE),false).is(Items.APPLE) && inv.isEmpty(),"sieve");
+        check(handler.insertItem(0,new ItemStack(Items.DIRT),false).isEmpty(),"sieve match");
+        SIEVE.remove(s);
+        check(handler.insertItem(1,new ItemStack(Items.APPLE),false).isEmpty(),"removed sieve");
+      }
+      inv.clearContent();PlacedPowers.put(level,q,ItemStack.EMPTY,null);level.removeBlock(q,false);
+    }
+    var lever=Blocks.LEVER.defaultBlockState().setValue(LeverBlock.POWERED,true)
+        .setValue(LeverBlock.FACE,net.minecraft.world.level.block.state.properties.AttachFace.FLOOR);
+    level.setBlock(q,lever,18);
+    var control=new ItemStack(Items.LEVER);for(var power:choices(control))power.append(control);
+    CircuitPowers.data(control).putInt("Level",6);PlacedPowers.put(level,q,control,p.getUUID());
+    check(lever.getSignal(level,q,Direction.DOWN)==6,"regulator");
+    setDisabled(control,REGULATOR.bit(family(control)));
+    check(lever.getSignal(level,q,Direction.DOWN)==15,"disabled regulator");
+    PlacedPowers.put(level,q,ItemStack.EMPTY,null);level.removeBlock(q,false);
+    System.out.println("WAND_PASS Forge barrel reserve, hopper sieve, lever strength, simulation and disabled controls");
+  }
+
+  private void operations()throws Exception{
+    var q=pos;
+    for(var block:List.of(Blocks.FURNACE,Blocks.BLAST_FURNACE,Blocks.SMOKER)){
+      for(int mode=0;mode<4;mode++){
+        level.setBlock(q,block.defaultBlockState(),18);
+        var be=(net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity)level.getBlockEntity(q);
+        var s=new ItemStack(block);for(var i:choices(s))i.append(s);
+        int disabled=((mode&1)==0?QUICKFIRE.bit(family(s)):0)|((mode&2)==0?MOMENTUM.bit(family(s)):0);
+        setDisabled(s,disabled);PlacedPowers.put(level,q,s,p.getUUID());
+        be.setItem(0,new ItemStack(block==Blocks.SMOKER?Items.BEEF:Items.RAW_IRON,6));
+        be.setItem(1,new ItemStack(Items.COAL,3));
+        for(int batch=0;batch<6;batch++){
+          int ticks=TimedPowers.duration(block==Blocks.FURNACE?200:100,(mode&1)!=0,(mode&2)!=0&&batch>=3);
+          int input=be.getItem(0).getCount();
+          for(int t=1;t<=ticks;t++){
+            net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.serverTick(level,q,level.getBlockState(q),be);
+            if(be.getItem(0).getCount()!=input-(t==ticks?1:0))
+              throw new AssertionError(block+" mode "+mode+" batch "+batch+" tick "+t+" expected "+ticks+" actual "+be.saveWithoutMetadata());
+          }
+        }
+        check(be.getItem(2).getCount()==(block==Blocks.SMOKER?6:7),"bonus "+be.getItem(2));
+        if(block==Blocks.SMOKER)check(be.getItem(2).getTag().getBoolean(HEARTY_MEAL.id),"hearty");
+        int burn=be.saveWithoutMetadata().getInt("BurnTime");
+        net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.serverTick(level,q,level.getBlockState(q),be);
+        check(be.saveWithoutMetadata().getInt("BurnTime")==burn,"banked heat");
+        var drops=Block.getDrops(level.getBlockState(q),level,q,be,p,new ItemStack(Items.DIAMOND_PICKAXE));
+        check(drops.stream().anyMatch(a->a.is(block.asItem())&&disabledMask(a)==disabled && count(a)==count(s)),"block drop "+drops);
+        be.clearContent();PlacedPowers.put(level,q,ItemStack.EMPTY,null);level.removeBlock(q,false);
+      }
+    }
+    level.setBlock(q,Blocks.CAMPFIRE.defaultBlockState(),18);
+    var fire=(net.minecraft.world.level.block.entity.CampfireBlockEntity)level.getBlockEntity(q);
+    var camp=new ItemStack(Items.CAMPFIRE);QUICKFIRE.append(camp);MOMENTUM.append(camp);PlacedPowers.put(level,q,camp,p.getUUID());
+    for(int k=0;k<4;k++){
+      int time=k<3?480:300;
+      fire.placeFood(p,new ItemStack(Items.BEEF),600);
+      for(int i=0;i<time;i++){
+        net.minecraft.world.level.block.entity.CampfireBlockEntity.cookTick(level,q,level.getBlockState(q),fire);
+        check(fire.getItems().get(0).isEmpty()==(i==time-1),"campfire "+i);
+      }
+    }
+    PlacedPowers.put(level,q,ItemStack.EMPTY,null);level.removeBlock(q,false);
+    level.setBlock(q,Blocks.BREWING_STAND.defaultBlockState(),18);
+    var stand=(net.minecraft.world.level.block.entity.BrewingStandBlockEntity)level.getBlockEntity(q);
+    var brew=new ItemStack(Items.BREWING_STAND);for(var i:choices(brew))i.append(brew);
+    Powers.state(brew,DOSING).putInt("Mask",1);PlacedPowers.put(level,q,brew,p.getUUID());
+    stand.setItem(3,new ItemStack(Items.NETHER_WART,4));stand.setItem(4,new ItemStack(Items.BLAZE_POWDER));
+    for(int k=0;k<4;k++){
+      int duration=k<3?320:200;
+      for(int slot=0;slot<2;slot++)stand.setItem(slot,net.minecraft.world.item.alchemy.PotionUtils.setPotion(new ItemStack(Items.POTION),net.minecraft.world.item.alchemy.Potions.WATER));
+      for(int i=0;i<=duration;i++){
+        net.minecraft.world.level.block.entity.BrewingStandBlockEntity.serverTick(level,q,level.getBlockState(q),stand);
+        check(stand.getItem(3).getCount()==4-k-(i==duration?1:0),"brew "+i);
+      }
+      check(net.minecraft.world.item.alchemy.PotionUtils.getPotion(stand.getItem(1))==net.minecraft.world.item.alchemy.Potions.WATER,"dosing");
+    }
+    stand.clearContent();PlacedPowers.put(level,q,ItemStack.EMPTY,null);level.removeBlock(q,false);
+    System.out.println("WAND_PASS Furnace, Blast Furnace, Smoker, Campfire and Brewing Stand timing, heat, rewards and drops");
+  }
+  private void catalog()throws Exception{
+    for(var f:Family.values()){
+      var sample=new ItemStack(f.item());
+      sample.setCount(sample.getMaxStackSize());
+      sample.getOrCreateTag().putString("Test","preserve");
+      give(sample.copy());
+      check(family(hand())==f,"family "+f);
+      for(var i:f.choices){
+        run("imbue "+i.path);
+        check(i.enabled(hand()) && !tab("imbue ").contains(i.path),"installed "+f+" "+i);
+        run("unimbue luminancy:"+i.path);
+        check(ItemStack.matches(sample,hand()),"roundtrip "+f+" "+i);
+      }
+      var first=f.choices.get(0);
+      run("imbue "+first.path);
+      check(setDisabled(hand(),first.bit(f)),"disable "+f);
+      run("imbue all");
+      check(count(hand())==f.choices.size() && disabledMask(hand())==first.bit(f),"bulk "+f);
+      var copy=ItemStack.of(hand().save(new CompoundTag()));
+      check(ItemStack.matches(hand(),copy),"save "+f);
+      for(var power:f.choices){
+        var disabled=power.bit(f);
+        check(setDisabled(copy,disabled),"disable "+power);
+        var loaded=ItemStack.of(copy.save(new CompoundTag()));
+        for(var candidate:f.choices)check(candidate.enabled(loaded)==(power!=candidate),"enabled "+candidate+" on "+f);
+        check(count(loaded)==f.choices.size(),"disabled price count "+f);
+        power.remove(loaded);
+        check(!power.installed(loaded) && count(loaded)==f.choices.size()-1 && disabledMask(loaded)==0,"removed "+power);
+      }
+      reject("imbue all");
+      run("unimbue all");
+      check(ItemStack.matches(sample,hand()),"bulk roundtrip "+f);
+    }
+    give(ItemStack.EMPTY);
+    aim(180,22);
+    level.setBlockAndUpdate(pos,Blocks.FURNACE.defaultBlockState());
+    reject("imbue vein_mining");
+    for(var step:List.of("imbue quickfire","imbue all","unimbue momentum","unimbue all")){
+      run(step);
+      int wanted=switch(step){case "imbue quickfire"->1;case "imbue all"->5;case "unimbue momentum"->4;default->0;};
+      check(count(PlacedPowers.at(level,pos))==wanted,"placed furnace "+step);
+    }
+    level.removeBlock(pos,false);
+    System.out.println("Catalog commands passed for 78 families, 279 pairings and placed furnace");
   }
   private void tools()throws Exception{
     give(new ItemStack(Items.DIAMOND_PICKAXE));
@@ -95,6 +245,7 @@ public final class CommandChecks {
     reject("imbue vein_mining");
     give(new ItemStack(Items.STICK));
     reject("imbue vein_mining");
+    reject("imbue all");
     p.getInventory().selected=slot;
     reject("imbue no_such_power");
     run("imbue luminancy:vein_mining");
@@ -104,7 +255,7 @@ public final class CommandChecks {
     level.setBlock(pos.east(),Blocks.COAL_ORE.defaultBlockState(),18);
     check(p.gameMode.destroyBlock(pos) && level.isEmptyBlock(pos.east()),"Vein Mining effect");
     give(pick);
-    Imbuement.setDisabled(hand(),VEIN_MINING.bit());
+    Imbuement.setDisabled(hand(),VEIN_MINING.bit(family(hand())));
     reject("imbue vein_mining");
     run("imbue auto_smelt");
     check(!VEIN_MINING.enabled(hand()) && AUTO_SMELT.enabled(hand()),"settings overwritten");
@@ -122,6 +273,15 @@ public final class CommandChecks {
     run("unimbue all");
     check(ItemStack.matches(original,hand()),"unrelated data changed");
     reject("unimbue all");
+    check(tab("imbue ").contains("all"),"bulk Imbuement suggestion");
+    run("imbue vein_mining");
+    Imbuement.setDisabled(hand(),VEIN_MINING.bit(family(hand())));
+    run("imbue all");
+    check(installedOn(hand()).containsAll(choices(hand())) && !VEIN_MINING.enabled(hand())
+        && AUTO_SMELT.enabled(hand()),"bulk install or disabled flag");
+    reject("imbue all");
+    run("unimbue all");
+    check(ItemStack.matches(original,hand()),"bulk install changed unrelated data");
     run("imbue auto_smelt");
     p.getInventory().setItem(14,hand().copy());
     reject("rank master");
@@ -172,11 +332,11 @@ public final class CommandChecks {
     reject("prepare mage_light 1");
     run("learn mage_light");
     run("learn mage_light");
-    check(tab("prepare ").contains("mage_light") && tab("prepare mage_light ").equals(List.of("1","2")),"slot suggestions");
+    check(tab("prepare ").contains("mage_light") && tab("prepare mage_light ").equals(List.of("1","2","3")),"slot suggestions");
     run("learn all");
     check(Spell.prepared(hand()).isEmpty() && !Spell.METEOR.known(hand()),"learn all bypass");
     reject("prepare mage_light 0");
-    reject("prepare mage_light 3");
+    reject("prepare mage_light 4");
     run("prepare mage_light 2");
     run("prepare mage_light 1");
     check(Spell.slot(hand(),1)==null && Spell.select(hand(),Spell.MAGE_LIGHT.bit()),"duplicate or selection");
@@ -186,18 +346,18 @@ public final class CommandChecks {
     run("learn all");
     run("learn all");
     check(tab("learn ").equals(List.of("all")) && Spell.active(hand())==Spell.MAGE_LIGHT,"master Learn All");
-    run("prepare meteor 8");
+    run("prepare meteor 10");
     run("prepare meteor 2");
-    run("prepare bolt 8");
+    run("prepare bolt 10");
     check(Spell.select(hand(),Spell.METEOR.bit()),"active meteor");
     run("charge full");
     check(Lumina.charge(hand())==6000,"master max");
     run("rank novice");
     check(Spell.active(hand())==null && Spell.METEOR.known(hand()) && Spell.slot(hand(),1)==null &&
-        Spell.slot(hand(),0)==Spell.MAGE_LIGHT && Spell.slot(hand(),7)==null && Lumina.charge(hand())==300,"downgrade");
+        Spell.slot(hand(),0)==Spell.MAGE_LIGHT && Spell.slot(hand(),9)==null && Lumina.charge(hand())==300,"downgrade");
     reject("prepare meteor 1");
     run("rank master");
-    check(Spell.slot(hand(),7)==Spell.BOLT,"hidden slot lost");
+    check(Spell.slot(hand(),9)==Spell.BOLT && Spell.slot(hand(),1)==Spell.METEOR,"hidden slot lost");
     var timers=Knowledge.section(p.getPersistentData(),Spell.COOLDOWNS);
     long until=level.getGameTime()+600;
     for(var s:Spell.values())timers.putLong(s.name(),until);

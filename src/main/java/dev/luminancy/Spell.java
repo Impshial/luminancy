@@ -73,19 +73,20 @@ public enum Spell {
     return view;
   }
 
-  // Keep assignments beyond the visible slots. Clear a locked spell that would
-  // otherwise appear in a visible slot and never leave an invalid active bit.
-  static int reconcileRank(ItemStack wand,Level level){
-    var tag=data(wand);
-    int removed=0;
-    for(int i=0;i<Rank.of(wand).slots;i++){
-      var spell=slot(wand,i);
-      if(spell==null)continue;
-      var recipe=spell.recipe(level);
-      if(recipe==null || !Rank.of(wand).meets(recipe.rank())){tag.remove("Slot"+i);removed++;}
-    }
-    if(active(wand)==null)tag.remove("Active");
-    return removed;
+  // Assignments are permanent until explicitly cleared or moved. Rank gates access only.
+  public Rank minimum(){
+    return switch(this){
+      case SIGHT,LIFT,CREATE,KINDLE,MAGE_LIGHT -> Rank.NOVICE;
+      case CLEAR,RAIN,FLOAT,FEATHER_FALL,SHATTER -> Rank.APPRENTICE;
+      case BOLT,FLOURISH,FROSTWALK,REPULSION,SHIELD -> Rank.ADEPT;
+      case STORM,CONJURE_BRIDGE,GRAVITY_WELL,MASS_LEVITATION,SANCTUARY -> Rank.EXPERT;
+      default -> Rank.MASTER;
+    };
+  }
+  static void reconcileRank(ItemStack wand,Level level){
+    var active=active(wand);
+    var recipe=active==null?null:active.recipe(level);
+    if(recipe==null || !Rank.of(wand).meets(recipe.rank()))data(wand).remove("Active");
   }
 
   private static final String KEY="luminancy:spells";
@@ -96,7 +97,7 @@ public enum Spell {
   }
   public static Spell slot(ItemStack wand,int i){
     int n=data(wand).getInt("Slot"+i);
-    return i>=0&&i<Rank.of(wand).slots&&n>0&&n<=values().length&&values()[n-1].known(wand)?values()[n-1]:null;
+    return i>=0&&i<Rank.of(wand).slots&&n>0&&n<=values().length&&Rank.of(wand).meets(values()[n-1].minimum())&&values()[n-1].known(wand)?values()[n-1]:null;
   }
   static void prepare(ItemStack wand,int slot,Spell choice){
     if(slot<0||slot>=Rank.of(wand).slots)return;

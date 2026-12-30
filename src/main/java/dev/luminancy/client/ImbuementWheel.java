@@ -56,7 +56,7 @@ public final class ImbuementWheel extends Screen {
     if(mc.screen!=null || mc.getOverlay()!=null || mc.player==null || mc.level==null || !mc.isWindowActive()
         || !mc.player.isAlive() || mc.player.isSpectator() || LuminancyKeys.WHEEL.isUnbound()
         || !LuminancyKeys.WHEEL.isActiveAndMatches(key))return false;
-    var stack=Spell.accessible(mc.player,mc.player.getMainHandItem());
+    var stack=PlacedClient.target(mc);
     var entries=WheelEntry.entries(stack);
     if(entries.isEmpty()&&!WheelEntry.wand(stack))return false;
     var screen=new ImbuementWheel(mc.player.getInventory().selected,stack,entries);
@@ -82,9 +82,9 @@ public final class ImbuementWheel extends Screen {
     var p=minecraft.player;
     if(p==null || minecraft.level==null || !p.isAlive() || p.isSpectator() || !minecraft.isWindowActive()
         || p.getInventory().selected!=slot || minecraft.getOverlay()!=null)return false;
-    var held=Spell.accessible(p,p.getMainHandItem());
+    var held=PlacedClient.target(minecraft);
     // Inventory sync may replace the client stack after each accepted change.
-    return held.is(preview.getItem()) && held.getCount()==1 && WheelEntry.installed(held)==installed;
+    return held.is(preview.getItem()) && held.getCount()==preview.getCount() && WheelEntry.installed(held)==installed;
   }
   @Override public void tick(){if(!current())onClose();}
   @Override public boolean keyReleased(int key,int scan,int mods){

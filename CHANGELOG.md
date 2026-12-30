@@ -1,0 +1,11 @@
+# Luminancy 0.10.0
+
+- Craft a Novice wand using iron. Customize the crystal, housing, handle and cap in the Wand Crafter. The Lumina gauge shows the selected wand.
+- Color an Infused Lumite Shard in the Athanor. Upgrade the loose crystal at the Artisan's Bench with Luminall, Spatium and materials for the next rank.
+- Use Learn to study spells and Attune to assign them. Novice through Master have 3, 5, 6, 9 and 10 slots. Lower ranks cap charge and suspend assignments that exceed the current rank.
+- Old wands keep their rank and spell data. Existing higher ranks use Essentia for their default crystal. Interrupted complete-wand upgrades stop with inputs still in the station.
+- Added 254 Imbuement combinations across tools, combat, wearables, exploration, storage, workstations, environmental blocks and redstone. See [playtest cases and controls](PLAYTEST.md).
+- Use the V wheel on a selected item or with an empty main hand aimed at an imbued block. Saved IDs stay compatible with older items.
+- Each installation adds 0, 100, 200, 400 or 800 SU to the lowest positive base cost. Identical arrows and rockets can be imbued by the stack.
+- Operators can use `/luminancy imbue all` and `/luminancy unimbue all` or replace `all` with one compatible ID. Adding missing abilities preserves disabled settings.
+- Use matching 0.10.0 clients and servers. Back up existing worlds before updating.

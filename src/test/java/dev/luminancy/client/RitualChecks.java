@@ -39,9 +39,9 @@ public final class RitualChecks {
     bolt.lights(49,lights);
     check(lights.isEmpty() && bolt.expired(49),"no lingering lightning");
     var m=Imbuement.MAGNETISM;var x=Imbuement.EXCAVATION;var s=Imbuement.AUTO_SMELT;
-    order(m,x,s,160,224,256);order(m,s,x,192,288,192);
-    order(x,m,s,160,176,256);order(x,s,m,192,192,192);
-    order(s,m,x,224,304,128);order(s,x,m,224,256,128);
+    order(m,x,s,2100,2800,2600);order(m,s,x,2200,2800,2500);
+    order(x,m,s,2000,2900,2600);order(x,s,m,2000,3000,2500);
+    order(s,m,x,2200,2900,2400);order(s,x,m,2100,3000,2400);
     var pose=new org.joml.Matrix4f().rotateX(.4f).translate(0,1,-4);
     check(!nameFacesAway(pose),"front of rotating Imbuement title");
     pose.rotateY((float)Math.PI);

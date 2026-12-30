@@ -1,0 +1,24 @@
+{
+  "type": "luminancy:artisan",
+  "ingredients": [
+    {
+      "item": "luminancy:violet_novice_crystal"
+    },
+    {
+      "item": "luminancy:lumina_core"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:amethyst_shard"
+    }
+  ],
+  "luminall": 250,
+  "spectra": "blue",
+  "units": 25,
+  "result": {
+    "item": "luminancy:violet_apprentice_crystal",
+    "count": 1
+  }
+}
