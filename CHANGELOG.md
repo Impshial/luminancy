@@ -1,3 +1,10 @@
+# Luminancy 0.13.0
+
+- Added 25 wand spells and their Learn recipes. Each rank now has ten spells. Wand slot and charge limits stay the same.
+- Hold V for the spell wheel. Click once to toggle a spell or twice to select it. Tap V to cycle forward and Shift + V to cycle backward.
+- Added per-wand rotations, cooldown countdowns, the active spell name above the wand bar, and Rank and Spectra sorting in the Librum.
+- Updated Guild sharing, Wand Crafter, server commands and cooldowns to use namespaced spell IDs. Old numeric assignments need to be attuned again. Update clients and servers together.
+
 # Luminancy 0.12.4
 
 - Added the Mortar and Pestle. Each uncharged Lumite Shard yields 2 Lumite Dust in either crafting grid. The tool lasts 256 uses and keeps its wear and name when placed and recovered.

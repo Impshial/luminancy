@@ -1,0 +1,19 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "novice",
+  "spell": "luminancy:shepherd",
+  "items": {
+    "minecraft:wheat": 4,
+    "minecraft:carrot": 4,
+    "minecraft:lead": 1
+  },
+  "spectra": {
+    "green": 35,
+    "cyan": 10
+  },
+  "luminall": 125,
+  "ticks": 80,
+  "lumina": 20,
+  "cooldown": 300
+}

@@ -1,0 +1,22 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "master",
+  "spell": "luminancy:eruption",
+  "items": {
+    "minecraft:magma_block": 8,
+    "minecraft:blaze_rod": 4,
+    "minecraft:basalt": 12,
+    "minecraft:fire_charge": 6,
+    "minecraft:obsidian": 4
+  },
+  "spectra": {
+    "orange": 250,
+    "red": 150,
+    "blue": 100
+  },
+  "luminall": 1000,
+  "ticks": 360,
+  "lumina": 250,
+  "cooldown": 1200
+}

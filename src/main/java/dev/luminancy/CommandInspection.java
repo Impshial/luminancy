@@ -51,7 +51,7 @@ final class CommandInspection {
       var timers=p.getPersistentData().getCompound(Spell.COOLDOWNS);
       var cooling=new ArrayList<String>();
       for(var s:Spell.values()){
-        long left=timers.getLong(s.name())-p.level().getGameTime();
+        long left=timers.getLong(s.id)-p.level().getGameTime();
         if(left>0)cooling.add(spell(s)+" "+left+" ticks");
       }
       out.add("Cooldowns · "+list(cooling));

@@ -1,0 +1,19 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "adept",
+  "spell": "luminancy:fireball",
+  "items": {
+    "minecraft:fire_charge": 3,
+    "minecraft:blaze_powder": 4,
+    "minecraft:gunpowder": 4
+  },
+  "spectra": {
+    "orange": 110,
+    "red": 50
+  },
+  "luminall": 350,
+  "ticks": 160,
+  "lumina": 60,
+  "cooldown": 100
+}

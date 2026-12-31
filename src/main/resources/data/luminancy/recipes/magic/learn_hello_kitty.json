@@ -1,0 +1,19 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "novice",
+  "spell": "luminancy:hello_kitty",
+  "items": {
+    "minecraft:cod": 3,
+    "minecraft:salmon": 3,
+    "minecraft:string": 2
+  },
+  "spectra": {
+    "green": 40,
+    "violet": 10
+  },
+  "luminall": 150,
+  "ticks": 80,
+  "lumina": 50,
+  "cooldown": 2400
+}

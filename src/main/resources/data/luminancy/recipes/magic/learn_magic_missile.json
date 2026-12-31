@@ -1,0 +1,18 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "novice",
+  "spell": "luminancy:magic_missile",
+  "items": {
+    "minecraft:arrow": 4,
+    "minecraft:glowstone_dust": 2
+  },
+  "spectra": {
+    "yellow": 30,
+    "red": 10
+  },
+  "luminall": 100,
+  "ticks": 60,
+  "lumina": 10,
+  "cooldown": 10
+}

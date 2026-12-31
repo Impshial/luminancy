@@ -1,0 +1,22 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "master",
+  "spell": "luminancy:dark_hand",
+  "items": {
+    "minecraft:black_concrete": 5,
+    "minecraft:soul_sand": 8,
+    "minecraft:bone_block": 4,
+    "minecraft:crying_obsidian": 4,
+    "minecraft:ghast_tear": 1
+  },
+  "spectra": {
+    "violet": 250,
+    "red": 150,
+    "cyan": 100
+  },
+  "luminall": 1100,
+  "ticks": 380,
+  "lumina": 300,
+  "cooldown": 1800
+}

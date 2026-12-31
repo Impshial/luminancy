@@ -45,7 +45,7 @@ final class LibrumScreen extends Screen {
   private record Saved(String query,int page,boolean descending,String selected){}
   static final class Position {
     Section section=Section.GUIDE;
-    int chapter;
+    int chapter,spellSort;
     final java.util.Map<String,GuideMap> maps=new java.util.HashMap<>();
     final java.util.Map<Section,Saved> pages=new java.util.EnumMap<>(Section.class);
     Optics.Color color;
@@ -54,8 +54,9 @@ final class LibrumScreen extends Screen {
   private final LibrumGuide guide=new LibrumGuide(position);
   private Section section=Section.GUIDE;
   private record Page(Component title,ItemStack icon,List<Component> lines,LibrumImbuement imbuement,
-                      net.minecraft.nbt.CompoundTag reaction){
-    Page(Component title,ItemStack icon,List<Component> lines,LibrumImbuement imbuement){this(title,icon,lines,imbuement,null);}
+                      net.minecraft.nbt.CompoundTag reaction,MagicRecipe spell){
+    String key(){return spell==null?title.getString():spell.spell().id;}
+    Page(Component title,ItemStack icon,List<Component> lines,LibrumImbuement imbuement){this(title,icon,lines,imbuement,null,null);}
     String search(){
       return title.getString()+(reaction==null?"":" "+material(reaction,"Result").getHoverName().getString()
           +" "+reaction.getString("Source")+" "+reaction.getString("Result")+" "+reaction.getString("Rank"));
@@ -122,7 +123,7 @@ final class LibrumScreen extends Screen {
     if(section==Section.GUIDE)return;
     position.color=color;
     position.pages.put(section,new Saved(detail?detailQuery:catalogQuery,detail?detailPage:spread,descending,
-        !detail?selectedKey:selectedItem==null?null:selectedItem.title.getString()));
+        !detail?selectedKey:selectedItem==null?null:selectedItem.key()));
   }
   private void open(Section next){
     section=next;detail=section.details();
@@ -141,7 +142,7 @@ final class LibrumScreen extends Screen {
     initSearch();
   }
   private void restoreDetails(String title,int page){
-    for(var entry:pages)if(entry.title.getString().equals(title)){selectedItem=entry;break;}
+    for(var entry:pages)if(entry.key().equals(title)){selectedItem=entry;break;}
     detailPage=Math.min(page,lastDetailsPage());
   }
   void recipesChanged(){guide.invalidate();refreshNotes();}
@@ -172,7 +173,7 @@ final class LibrumScreen extends Screen {
 
   void refreshNotes(){
     if(!detail)return;
-    String title=selectedItem==null?null:selectedItem.title.getString();
+    String title=selectedItem==null?null:selectedItem.key();
     int page=detailPage;
     updateDetails();restoreDetails(title,page);
   }
@@ -206,22 +207,27 @@ final class LibrumScreen extends Screen {
         var color=Optics.Color.stored(row.getString("Color"));
         var source=material(row,"Source");
         if(color==null||source.isEmpty()||material(row,"Result").isEmpty())continue;
-        choices.add(new Page(source.getHoverName().copy().append(" · ").append(color.spectrumName()),source,List.of(),null,row));
+        choices.add(new Page(source.getHoverName().copy().append(" · ").append(color.spectrumName()),source,List.of(),null,row,null));
       }
     }
     if(section==Section.SPELLS)for(var r:MagicRecipe.all(minecraft.level,MagicRecipe.Kind.LEARN)){
       var lines=new java.util.ArrayList<Component>();
-      lines.add(r.rank().label());
+      lines.add(r.rank().label().copy().append(" · ").append(r.spell().color.spectrumName()));
       lines.add(MagicClient.text("cast_cost",r.lumina()));
       lines.add(MagicClient.text("cooldown",MagicRecipe.seconds(r.cooldown())));
       lines.add(MagicClient.text("study",r.timing()));
       lines.add(r.spell().description());lines.add(label("cast",Component.keybind("key.luminancy.imbuement_wheel"),Component.keybind("key.use")));
-      if(MagicClient.notes.getCompound("LEARN").contains(r.id().toString()))lines.add(label("learned"));
-      choices.add(new Page(r.spell().title(),new ItemStack(Luminancy.LUMINANCE_WAND.get()),lines,null));
+      if(MagicClient.notes.getCompound("LEARN").contains(r.spell().id))lines.add(label("learned"));
+      choices.add(new Page(r.spell().title(),SpellIcons.of(r.spell()),lines,null,null,r));
     }
     var order=java.util.Comparator.comparing((Page entry)->entry.title.getString(),String.CASE_INSENSITIVE_ORDER);
+    if(section==Section.SPELLS){
+      order=order.thenComparing(Page::key);
+      if(position.spellSort==2)order=java.util.Comparator.comparing((Page p)->p.spell.rank()).thenComparing(order);
+      if(position.spellSort==3)order=java.util.Comparator.comparingInt((Page p)->LibrumCatalog.COLORS.indexOf(p.spell.spell().color)).thenComparing(order);
+    }
     pages=choices.stream().filter(p->p.search().toLowerCase(java.util.Locale.ROOT).contains(detailQuery.toLowerCase(java.util.Locale.ROOT)))
-        .sorted(descending?order.reversed():order).toList();
+        .sorted((section==Section.SPELLS?position.spellSort==1:descending)?order.reversed():order).toList();
     detailPage=0;selectedItem=pages.isEmpty()?null:pages.get(0);
   }
 
@@ -312,7 +318,7 @@ final class LibrumScreen extends Screen {
     g.pose().popPose();
     Rect filter = layout.filter(detail);
     art.button(filter,NEUTRAL,filter.contains(mx,my));
-    art.text(label(descending?"descending":"ascending"),filter.cx(),filter.cy(),filter.w()-12,1.6f,INK,true);
+    art.text(label(section==Section.SPELLS?switch(position.spellSort){case 1->"descending";case 2->"sort_rank";case 3->"sort_spectra";default->"ascending";}:descending?"descending":"ascending"),filter.cx(),filter.cy(),filter.w()-12,1.6f,INK,true);
   }
 
   private void drawCatalog(GuiGraphics g, LibrumArt art, int mx, int my) {
@@ -470,7 +476,15 @@ final class LibrumScreen extends Screen {
     }
     if (button != 0) return false;
     if(layout.filter(detail).contains(x,y)){
-      press();descending=!descending;
+      press();
+      if(section==Section.SPELLS){
+        String selected=selectedItem==null?null:selectedItem.key();
+        position.spellSort=(position.spellSort+1)%4;
+        updateDetails();restoreDetails(selected,0);
+        if(selectedItem!=null)detailPage=pages.indexOf(selectedItem)/layout.rows();
+        return true;
+      }
+      descending=!descending;
       if(detail)updateDetails();else updateCatalog();return true;
     }
     for (int i=0;i<2;i++) {

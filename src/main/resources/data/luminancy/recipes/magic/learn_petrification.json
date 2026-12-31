@@ -1,0 +1,22 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "master",
+  "spell": "luminancy:petrification",
+  "items": {
+    "minecraft:stone": 16,
+    "minecraft:calcite": 8,
+    "minecraft:obsidian": 4,
+    "minecraft:diamond": 2,
+    "minecraft:ghast_tear": 1
+  },
+  "spectra": {
+    "violet": 250,
+    "red": 150,
+    "green": 100
+  },
+  "luminall": 1000,
+  "ticks": 360,
+  "lumina": 250,
+  "cooldown": 1800
+}

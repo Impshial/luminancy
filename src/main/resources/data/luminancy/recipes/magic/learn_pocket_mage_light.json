@@ -1,0 +1,19 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "apprentice",
+  "spell": "luminancy:pocket_mage_light",
+  "items": {
+    "minecraft:glowstone_dust": 4,
+    "minecraft:lantern": 1,
+    "minecraft:feather": 2
+  },
+  "spectra": {
+    "yellow": 70,
+    "blue": 20
+  },
+  "luminall": 225,
+  "ticks": 100,
+  "lumina": 40,
+  "cooldown": 200
+}

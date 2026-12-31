@@ -17,7 +17,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      Luminancy.id("main"), () -> "18", "18"::equals, "18"::equals);
+      Luminancy.id("main"), () -> "19", "19"::equals, "19"::equals);
 
   private record OpenWheel(long id,int slot,int item,int installed,int count,int disabled){}
   private record SetWheel(long id,int disabled){}
@@ -107,8 +107,12 @@ public final class LuminaNetwork {
     CHANNEL.sendToServer(new CraftRequest(menu.containerId,menu.wand().copy(),
         java.util.stream.IntStream.range(0,4).mapToObj(i->menu.edit.getItem(i).copy()).toList()));
   }
-  private record SpellRequest(int menu,StationMenu.Action action,int spell,int slot,net.minecraft.world.item.ItemStack wand){}
-  public static void workstation(StationMenu menu,StationMenu.Action action,int spell,int slot){
+  private record RotateSpell(int slot,UUID wand,SpellRotation.Action action,String id,boolean skip){}
+  public static void rotateSpell(int slot,UUID wand,SpellRotation.Action action,Spell spell,boolean skip){
+    CHANNEL.sendToServer(new RotateSpell(slot,wand,action,spell==null?"":spell.id,skip));
+  }
+  private record SpellRequest(int menu,StationMenu.Action action,String spell,int slot,net.minecraft.world.item.ItemStack wand){}
+  public static void workstation(StationMenu menu,StationMenu.Action action,String spell,int slot){
     CHANNEL.sendToServer(new SpellRequest(menu.containerId,action,spell,slot,menu.wand().copy()));
   }
   private record Motion(int key){}
@@ -116,6 +120,13 @@ public final class LuminaNetwork {
   private record Bench(int menu,int shortcut){}
   public static void bench(int menu,int shortcut){CHANNEL.sendToServer(new Bench(menu,shortcut));}
   static void init() {
+    CHANNEL.registerMessage(24,RotateSpell.class,(m,b)->{
+      b.writeByte(m.slot);b.writeUUID(m.wand).writeEnum(m.action).writeUtf(m.id,128).writeBoolean(m.skip);
+    },b->new RotateSpell(b.readUnsignedByte(),b.readUUID(),b.readEnum(SpellRotation.Action.class),b.readUtf(128),b.readBoolean()),(m,c)->{
+      var ctx=c.get();var p=ctx.getSender();
+      if(p!=null)ctx.enqueueWork(()->SpellRotation.handle(p,m.slot,m.wand,m.action,m.id,m.skip));
+      ctx.setPacketHandled(true);
+    },Optional.of(NetworkDirection.PLAY_TO_SERVER));
     CHANNEL.registerMessage(23,Bench.class,(m,b)->b.writeVarInt(m.menu).writeByte(m.shortcut),b->new Bench(b.readVarInt(),b.readUnsignedByte()),(m,c)->{
       var ctx=c.get();var p=ctx.getSender();
       if(p!=null)ctx.enqueueWork(()->WorkshopPowers.action(p,m.menu,m.shortcut));
@@ -137,9 +148,9 @@ public final class LuminaNetwork {
       ctx.setPacketHandled(true);
     },Optional.of(NetworkDirection.PLAY_TO_SERVER));
     CHANNEL.registerMessage(20,SpellRequest.class,(m,b)->{
-      b.writeVarInt(m.menu).writeEnum(m.action).writeInt(m.spell).writeInt(m.slot);
+      b.writeVarInt(m.menu).writeEnum(m.action).writeUtf(m.spell,128).writeInt(m.slot);
       b.writeItem(m.wand);
-    },b->new SpellRequest(b.readVarInt(),b.readEnum(StationMenu.Action.class),b.readInt(),b.readInt(),b.readItem()),(m,c)->{
+    },b->new SpellRequest(b.readVarInt(),b.readEnum(StationMenu.Action.class),b.readUtf(128),b.readInt(),b.readItem()),(m,c)->{
       var ctx=c.get();var p=ctx.getSender();
       if(p!=null)ctx.enqueueWork(()->{
         if(p.containerMenu instanceof StationMenu menu&&menu.containerId==m.menu)menu.request(p,m.action,m.spell,m.slot,m.wand);

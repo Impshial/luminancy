@@ -1,0 +1,22 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "master",
+  "spell": "luminancy:singularity",
+  "items": {
+    "minecraft:obsidian": 12,
+    "minecraft:ender_pearl": 8,
+    "minecraft:crying_obsidian": 4,
+    "minecraft:end_crystal": 1,
+    "minecraft:netherite_scrap": 1
+  },
+  "spectra": {
+    "blue": 300,
+    "violet": 200,
+    "red": 150
+  },
+  "luminall": 1250,
+  "ticks": 420,
+  "lumina": 400,
+  "cooldown": 3600
+}

@@ -313,6 +313,56 @@ public final class CommandChecks {
     run("rank novice");
     check(hand().is(Ritual.ALTAR.get().asItem()),"recovered altar downgrade");
   }
+  public void spellCatalog()throws Exception{
+    reject(other.createCommandSourceStack(),"learn all");
+    reject(other.createCommandSourceStack(),"prepare the_jericho 1");
+    run("reset knowledge");
+    var wand=new ItemStack(Luminancy.LUMINANCE_WAND.get());
+    int count=0;
+    for(var rank:Rank.values()){
+      give(rank.apply(wand));count+=10;
+      var choices=tab("learn ").stream().filter(s->!s.equals("all")).toList();
+      check(choices.size()==count&&new HashSet<>(choices).size()==count,"eligible "+rank+" "+choices);
+    }
+    reject("prepare the_jericho 1");reject("learn other:the_jericho");
+    run("learn all");
+    check(tab("prepare ").size()==50&&Spell.prepared(hand()).isEmpty(),"master knowledge");
+    run("reset knowledge");
+    for(var r:TestingCommands.definitions(p)){
+      run("learn "+r.spell().id);
+      run("prepare "+r.spell().path+" 1");
+      check(Spell.slot(hand(),0)==r.spell(),"individual "+r.spell().id);
+    }
+    run("prepare luminancy:the_jericho 10");
+    reject("prepare the_jericho 11");
+    run("learn luminancy:magic/learn_the_jericho");
+    Spell.prepare(hand(),0,Spell.SIGHT);Spell.prepare(hand(),4,Spell.MOB_MAGNET);
+    check(Spell.slot(hand(),9)==Spell.THE_JERICHO&&Spell.slot(hand(),0)==Spell.SIGHT
+        &&Spell.slot(hand(),4)==Spell.MOB_MAGNET,"ID collision");
+    for(int i=0;i<10;i++)Spell.prepare(hand(),i,null);
+    var order=List.of(Spell.SIGHT,Spell.MOB_MAGNET,Spell.THE_JERICHO,Spell.LAUNCH,Spell.SHIELD,
+        Spell.GRAVITY,Spell.SPEED,Spell.METEOR,Spell.ERUPTION,Spell.FIREBALL);
+    for(int i=0;i<10;i++)Spell.prepare(hand(),i,order.get(i));
+    for(int size:new int[]{0,1,4,5,10}){
+      SpellRotation.apply(p,hand(),SpellRotation.Action.NONE,null,x->false);
+      for(int i=0;i<size;i++)SpellRotation.apply(p,hand(),SpellRotation.Action.TOGGLE,order.get(i),x->false);
+      var saved=ItemStack.of(hand().save(new CompoundTag()));
+      check(Spell.prepared(saved).equals(order)&&Spell.active(saved)==null,"save slots");
+      for(int i=0;i<=size;i++){
+        SpellRotation.apply(p,saved,SpellRotation.Action.NEXT,null,x->false);
+        check(Spell.active(saved)==(size==0?null:order.get(i%size)),"forward "+size);
+      }
+      SpellRotation.apply(p,saved,SpellRotation.Action.PREVIOUS,null,x->false);
+      check(Spell.active(saved)==(size==0?null:order.get(size-1)),"reverse "+size);
+    }
+    SpellRotation.apply(p,hand(),SpellRotation.Action.NEXT,null,x->x==Spell.SIGHT);
+    check(Spell.active(hand())==Spell.MOB_MAGNET,"skip cooling");
+    SpellRotation.apply(p,hand(),SpellRotation.Action.NEXT,null,x->true);
+    check(Spell.active(hand())==Spell.MOB_MAGNET,"no eligible spell");
+    run("reset knowledge");
+    spells();
+    run("reset knowledge");
+  }
   private void spells()throws Exception{
     give(new ItemStack(Luminancy.LUMINANCE_WAND.get()));
     check(tab("rank ").equals(Arrays.stream(Rank.values()).map(Rank::id).toList()),"rank order "+tab("rank "));
@@ -334,12 +384,12 @@ public final class CommandChecks {
     run("learn mage_light");
     check(tab("prepare ").contains("mage_light") && tab("prepare mage_light ").equals(List.of("1","2","3")),"slot suggestions");
     run("learn all");
-    check(Spell.prepared(hand()).isEmpty() && !Spell.METEOR.known(hand()),"learn all bypass");
+    check(Spell.prepared(hand()).isEmpty() && !Knowledge.get(p.server).learned(p.getUUID()).contains(Spell.METEOR.id),"learn all bypass");
     reject("prepare mage_light 0");
     reject("prepare mage_light 4");
     run("prepare mage_light 2");
     run("prepare mage_light 1");
-    check(Spell.slot(hand(),1)==null && Spell.select(hand(),Spell.MAGE_LIGHT.bit()),"duplicate or selection");
+    check(Spell.slot(hand(),1)==null && Spell.select(hand(),Spell.MAGE_LIGHT),"duplicate or selection");
     run("rank master");
     check(Lumina.charge(hand())==225 && Spell.active(hand())==Spell.MAGE_LIGHT,"upgrade changed selection or charge");
     run("learn meteor");
@@ -349,30 +399,30 @@ public final class CommandChecks {
     run("prepare meteor 10");
     run("prepare meteor 2");
     run("prepare bolt 10");
-    check(Spell.select(hand(),Spell.METEOR.bit()),"active meteor");
+    check(Spell.select(hand(),Spell.METEOR),"active meteor");
     run("charge full");
     check(Lumina.charge(hand())==6000,"master max");
     run("rank novice");
-    check(Spell.active(hand())==null && Spell.METEOR.known(hand()) && Spell.slot(hand(),1)==null &&
+    check(Spell.active(hand())==null && Knowledge.get(p.server).learned(p.getUUID()).contains(Spell.METEOR.id) && Spell.slot(hand(),1)==null &&
         Spell.slot(hand(),0)==Spell.MAGE_LIGHT && Spell.slot(hand(),9)==null && Lumina.charge(hand())==300,"downgrade");
     reject("prepare meteor 1");
     run("rank master");
     check(Spell.slot(hand(),9)==Spell.BOLT && Spell.slot(hand(),1)==Spell.METEOR,"hidden slot lost");
     var timers=Knowledge.section(p.getPersistentData(),Spell.COOLDOWNS);
     long until=level.getGameTime()+600;
-    for(var s:Spell.values())timers.putLong(s.name(),until);
+    for(var s:Spell.values())timers.putLong(s.id,until);
     timers.putLong("Other",until);
     var second=Knowledge.section(other.getPersistentData(),Spell.COOLDOWNS);
-    second.putLong("BOLT",until);
+    second.putLong(Spell.BOLT.id,until);
     p.getCooldowns().addCooldown(Items.STICK,50);
     run("inspect");
     var wand=hand();
     give(ItemStack.EMPTY);
     run("cooldown clear");
-    check(timers.size()==1 && timers.contains("Other") && second.getLong("BOLT")==until
+    check(timers.size()==1 && timers.contains("Other") && second.getLong(Spell.BOLT.id)==until
         && p.getCooldowns().isOnCooldown(Items.STICK),"cooldown scope");
     give(wand);
-    check(Spell.select(wand,Spell.MAGE_LIGHT.bit()),"active selection");
+    check(Spell.select(wand,Spell.MAGE_LIGHT),"active selection");
   }
   private void research()throws Exception{
     var knowledge=Knowledge.get(p.server);
@@ -410,7 +460,7 @@ public final class CommandChecks {
     run("reset knowledge");
     check(knowledge.members(id).contains(other.getUUID()) && knowledge.records(id).getCompound(key).getBoolean("Analyzed")
         && knowledge.records(other.getUUID()).getCompound(key).getBoolean("Analyzed")
-        && knowledge.learned(id)==Spell.MAGE_LIGHT.bit() && knowledge.learned(other.getUUID())==Spell.MAGE_LIGHT.bit()
+        && knowledge.learned(id).equals(Set.of(Spell.MAGE_LIGHT.id)) && knowledge.learned(other.getUUID()).equals(Set.of(Spell.MAGE_LIGHT.id))
         && Spell.active(Spell.accessible(p,hand()))==Spell.MAGE_LIGHT,"guild reset");
     run("charge 75");
     p.getInventory().setItem(15,hand().copy());

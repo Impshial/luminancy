@@ -1,0 +1,19 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "apprentice",
+  "spell": "luminancy:mob_magnet",
+  "items": {
+    "minecraft:iron_ingot": 4,
+    "minecraft:redstone": 4,
+    "minecraft:slime_ball": 2
+  },
+  "spectra": {
+    "cyan": 80,
+    "red": 30
+  },
+  "luminall": 275,
+  "ticks": 120,
+  "lumina": 75,
+  "cooldown": 700
+}

@@ -53,6 +53,9 @@ public final class LuminanceWandItem extends Item {
     var level = context.getLevel();
     var pos = context.getClickedPos();
     if (!player.isShiftKeyDown()) {
+      if(context.getHand()==InteractionHand.MAIN_HAND&&level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.CHEST)
+          &&Spell.active(Spell.accessible(player,stack))==Spell.LUGGAGE)
+        return player instanceof ServerPlayer p?Spell.LUGGAGE.cast(p):InteractionResult.SUCCESS;
       if (level.getBlockEntity(pos) instanceof Line line && wrench(stack))
         return line.configure(player,context.getClickLocation(),context.getClickedFace());
       return InteractionResult.PASS;
@@ -86,8 +89,7 @@ public final class LuminanceWandItem extends Item {
       return InteractionResult.PASS;
     var spell=Spell.active(Spell.accessible(player,player.getMainHandItem()));
     if (spell==null) return InteractionResult.PASS;
-    if (player instanceof ServerPlayer server && player.containerMenu==player.inventoryMenu)
-      spell.cast(server);
+    invoke(player,spell);
     return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
   }
 
@@ -99,7 +101,7 @@ public final class LuminanceWandItem extends Item {
     }
     var active=Spell.active(Spell.accessible(player,stack));
     if(hand==InteractionHand.MAIN_HAND&&!player.isShiftKeyDown()&&active!=null)
-      return player instanceof ServerPlayer sp?active.cast(sp):InteractionResult.SUCCESS;
+      return invoke(player,active);
     return InteractionResult.PASS;
   }
 
@@ -109,12 +111,29 @@ public final class LuminanceWandItem extends Item {
       var stack=player.getMainHandItem();var spell=Spell.active(Spell.accessible(player,stack));
       if(spell!=null){
         if(player.containerMenu!=player.inventoryMenu)return InteractionResultHolder.fail(stack);
-        return new InteractionResultHolder<>(player instanceof ServerPlayer sp?spell.cast(sp):InteractionResult.SUCCESS,stack);
+        return new InteractionResultHolder<>(invoke(player,spell),stack);
       }
     }
     return modes == null ? super.use(level, player, hand) : modes.use(level, player, hand);
   }
 
+  private InteractionResult invoke(Player player,Spell spell){
+    if(player.containerMenu!=player.inventoryMenu)return InteractionResult.FAIL;
+    var result=player instanceof ServerPlayer sp?spell.cast(sp):InteractionResult.SUCCESS;
+    if(spell==Spell.MAGIC_MISSILE&&result.consumesAction())player.startUsingItem(InteractionHand.MAIN_HAND);
+    return result;
+  }
+  @Override public int getUseDuration(ItemStack stack){return 72000;}
+  @Override public boolean canContinueUsing(ItemStack oldStack,ItemStack newStack){
+    // Permit a charge sync during sustained fire, but never continue onto a different wand.
+    return oldStack.is(this)&&newStack.is(this)&&Spell.identity(oldStack).equals(Spell.identity(newStack))
+        &&Spell.active(oldStack)==Spell.MAGIC_MISSILE&&Spell.active(newStack)==Spell.MAGIC_MISSILE;
+  }
+  @Override public void onUseTick(Level level,LivingEntity entity,ItemStack stack,int left){
+    if(!(entity instanceof Player p))return;
+    if(stack!=p.getMainHandItem()||Spell.active(Spell.accessible(p,stack))!=Spell.MAGIC_MISSILE){p.stopUsingItem();return;}
+    if(entity instanceof ServerPlayer sp&&left<72000&&left%10==0&&!Spell.MAGIC_MISSILE.cast(sp).consumesAction())p.stopUsingItem();
+  }
   @Override public Component getName(ItemStack stack){
     return Component.translatable("item.luminancy.luminance_wand."+Rank.of(stack).id());
   }

@@ -4,7 +4,7 @@ import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class LightingConfig {
   public static final ForgeConfigSpec SPEC;
-  public static final ForgeConfigSpec.BooleanValue STATIC, VANILLA, MOVING;
+  public static final ForgeConfigSpec.BooleanValue SKIP_COOLING, STATIC, VANILLA, MOVING;
   public static final ForgeConfigSpec.DoubleValue STRENGTH;
   public static final ForgeConfigSpec.IntValue BUDGET;
   public enum Position { BOTTOM_LEFT, BOTTOM_RIGHT }
@@ -20,6 +20,7 @@ public final class LightingConfig {
     STRENGTH=b.defineInRange("Tint strength",.62,0,1);
     BUDGET=b.defineInRange("Section rebuild budget",6,1,64);
     b.push("wandHud");
+    SKIP_COOLING = b.define("skipCoolingSpells",false);
     WAND_POSITION = b.defineEnum("position", Position.BOTTOM_LEFT);
     WAND_ORIENTATION = b.defineEnum("orientation", Orientation.HORIZONTAL);
     b.pop();

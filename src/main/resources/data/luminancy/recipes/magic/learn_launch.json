@@ -1,0 +1,21 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "expert",
+  "spell": "luminancy:launch",
+  "items": {
+    "minecraft:fire_charge": 4,
+    "minecraft:gunpowder": 8,
+    "minecraft:feather": 8,
+    "minecraft:piston": 2
+  },
+  "spectra": {
+    "red": 150,
+    "blue": 100,
+    "orange": 50
+  },
+  "luminall": 500,
+  "ticks": 200,
+  "lumina": 150,
+  "cooldown": 900
+}

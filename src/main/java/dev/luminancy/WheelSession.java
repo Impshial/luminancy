@@ -22,7 +22,7 @@ public final class WheelSession {
       }else if(held!=p.getMainHandItem())return false;
       return p.isAlive() && !p.isSpectator() && p.containerMenu==p.inventoryMenu
           && p.getInventory().selected==slot
-          && held.getCount()==count && (installed!=0||WheelEntry.wand(held)) && WheelEntry.installed(Spell.accessible(p,held))==installed;
+          && held.getCount()==count && installed!=0 && WheelEntry.installed(Spell.accessible(p,held))==installed;
     }
   }
   private static final Map<ServerPlayer,Target> active=new WeakHashMap<>();
@@ -63,11 +63,12 @@ public final class WheelSession {
   }
   @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent e){
     if(e.phase!=TickEvent.Phase.END || !(e.player instanceof ServerPlayer p))return;
+    if(!SpellRotation.open(p))SpellRotation.close(p);
     var target=active.get(p);
     if(target!=null && !target.current(p)){
       active.remove(p);
       LuminaNetwork.dismissWheel(p,target.session);
     }
   }
-  @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){active.remove(e.getEntity());}
+  @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){active.remove(e.getEntity());if(e.getEntity() instanceof ServerPlayer p)SpellRotation.close(p);}
 }

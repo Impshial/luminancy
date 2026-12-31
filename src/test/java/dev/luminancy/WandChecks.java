@@ -14,28 +14,30 @@ public final class WandChecks {
   private static void workstationChecks() throws IOException {
     check(java.util.Arrays.equals(java.util.Arrays.stream(Rank.values()).mapToInt(r->r.slots).toArray(),
         new int[]{3,5,6,9,10}),"Prepared slot limits");
-    String[] original={"SIGHT","LIFT","RAIN","CLEAR","BOLT","FLOAT","SHATTER","STORM","CREATE"};
-    for (int i=0;i<original.length;i++)check(Spell.values()[i].name().equals(original[i]),"Saved spell "+i);
-    check(Spell.legacy("Night Sight")==Spell.SIGHT&&Spell.legacy("Arcane Shield")==Spell.SHIELD
-        &&Spell.legacy("Thunderstorm")==Spell.STORM,"Spell aliases");
+    check(Spell.byId("wrong:the_jericho")==null&&Spell.byId("999")==null,"unknown spell");
+    var keys=new java.util.HashSet<String>();
+    var primary=new java.util.EnumMap<Optics.Color,Integer>(Optics.Color.class);
     check(Station.analysisTicks(0)==6&&Station.analysisTicks(25)==106&&Station.analysisTicks(26)==108
         &&Station.analysisTicks(400)==406&&Station.analysisTicks(10000)==1200,"Orrery duration");
     var counts=new int[5];
     for(var spell:Spell.values()){
-      String name=spell.name().toLowerCase(java.util.Locale.ROOT);
+      String name=spell.path;
+      primary.merge(spell.color,1,Integer::sum);
+      check(keys.add(spell.id)&&Spell.byId(spell.id)==spell,"stable ID "+spell.id);
       try(var stream=WandChecks.class.getResourceAsStream("/data/luminancy/recipes/magic/learn_"+name+".json")){
         check(stream!=null,"Missing recipe "+name);
         var r=JsonParser.parseReader(new InputStreamReader(stream,StandardCharsets.UTF_8)).getAsJsonObject();
         Rank rank=Rank.valueOf(r.get("rank").getAsString().toUpperCase(java.util.Locale.ROOT));
         counts[rank.ordinal()]++;
         int cells=r.getAsJsonObject("spectra").entrySet().stream().mapToInt(e->(e.getValue().getAsInt()+99)/100).sum();
-        check(r.get("spell").getAsString().equals(name)&&r.get("kind").getAsString().equals("learn")
+        check(Spell.byId(r.get("spell").getAsString())==spell&&r.get("kind").getAsString().equals("learn")
             &&r.get("lumina").getAsInt()<=rank.capacity&&r.get("cooldown").getAsInt()==spell.defaultCooldown
             &&r.get("luminall").getAsInt()<=Station.CAPACITY&&r.getAsJsonObject("items").size()<=6&&cells<=7,
             "Learn recipe must fit the station and its minimum Wand rank: "+name);
       }
     }
-    for(int n:counts)check(n==5,"Five spells per rank");
+    for(int n:counts)check(n==10,"Ten spells per rank");
+    for(var color:LibrumCatalog.COLORS)check(primary.get(color)==(color==Optics.Color.VIOLET?8:7),"primary "+color);
     for(var rank:Rank.values()){
       var name=(rank==Rank.NOVICE?"":rank.id()+"_")+"imbuement_altar";
       try(var top=WandChecks.class.getResourceAsStream("/assets/luminancy/textures/block/altar_top_"+rank.id()+".png");
@@ -51,7 +53,7 @@ public final class WandChecks {
               .get("parent").getAsString().equals("luminancy:block/"+name),"Altar lid and inventory model "+rank);
       }
     }
-    System.out.println("All 25 spell recipes, legacy ordinals, Orrery timings and five Altar lids passed.");
+    System.out.println("All 50 spell recipes, stable IDs, Orrery timings and five Altar lids passed.");
   }
 
   public static void run() {

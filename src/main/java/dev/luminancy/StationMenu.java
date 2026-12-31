@@ -184,11 +184,11 @@ public final class StationMenu extends AbstractContainerMenu {
   public Spell prepared(int slot){return Spell.slot(Spell.accessible(player,wand()),slot);}
   public List<MagicRecipe> options(){
     if(edit==null||tab==Tab.CRAFT||!wand().is(Luminancy.LUMINANCE_WAND.get()))return List.of();
-    var view=Spell.accessible(player,wand());
     var rank=Rank.of(wand());
-    int shared=player instanceof ServerPlayer sp?Knowledge.get(sp.server).learned(sp.getUUID()):state.getInt("Learned");
+    var shared=player instanceof ServerPlayer sp?Knowledge.get(sp.server).learned(sp.getUUID()):
+        state.getList("Learned",Tag.TAG_STRING).stream().map(Tag::getAsString).collect(java.util.stream.Collectors.toSet());
     return MagicRecipe.all(player.level(),MagicRecipe.Kind.LEARN).stream()
-        .filter(r->rank.meets(r.rank())&&(r.spell().known(view)||(shared&r.spell().bit())!=0)==(tab==Tab.ATTUNE)).toList();
+        .filter(r->rank.meets(r.rank())&&shared.contains(r.spell().id)==(tab==Tab.ATTUNE)).toList();
   }
   @Override public boolean clickMenuButton(Player p,int action){
     if(!(p instanceof ServerPlayer sp)||p!=player||p.containerMenu!=this||p.isSpectator()||!stillValid(p)||kind==ORRERY)return false;
@@ -242,20 +242,20 @@ public final class StationMenu extends AbstractContainerMenu {
     broadcastChanges();return true;
   }
   public enum Action { LEARN, PREPARE, CLEAR_SLOT }
-  boolean request(ServerPlayer p,Action action,int spell,int slot,ItemStack expected){
+  boolean request(ServerPlayer p,Action action,String spell,int slot,ItemStack expected){
     if(p!=player||p.containerMenu!=this||p.isSpectator()||!stillValid(p)||kind!=WAND_CRAFTER||
         station.busy()||!wand().is(Luminancy.LUMINANCE_WAND.get())||wand().getCount()!=1||
         !ItemStack.matches(wand(),expected))return false;
     if(action==Action.LEARN){
       if(tab!=Tab.LEARN||slot!=-1)return false;
-      return station.start(p,options().stream().filter(r->r.spell().ordinal()==spell).findFirst().orElse(null));
+      return station.start(p,options().stream().filter(r->r.spell().id.equals(spell)).findFirst().orElse(null));
     }
     if(tab!=Tab.ATTUNE||slot<0||slot>=Rank.of(wand()).slots)return false;
     if(action==Action.CLEAR_SLOT){
-      if(spell!=-1||prepared(slot)==null)return false;
+      if(!spell.isEmpty()||prepared(slot)==null)return false;
       Spell.prepare(wand(),slot,null);
     }else{
-      var r=options().stream().filter(x->x.spell().ordinal()==spell).findFirst().orElse(null);
+      var r=options().stream().filter(x->x.spell().id.equals(spell)).findFirst().orElse(null);
       if(r==null)return false;
       Spell.prepare(wand(),slot,r.spell());
     }

@@ -1,0 +1,20 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "adept",
+  "spell": "luminancy:luggage",
+  "items": {
+    "minecraft:chest": 2,
+    "minecraft:leather": 4,
+    "minecraft:stick": 8,
+    "minecraft:lead": 1
+  },
+  "spectra": {
+    "cyan": 110,
+    "green": 50
+  },
+  "luminall": 350,
+  "ticks": 160,
+  "lumina": 75,
+  "cooldown": 1200
+}

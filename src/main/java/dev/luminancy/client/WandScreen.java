@@ -38,7 +38,7 @@ final class WandScreen extends AbstractContainerScreen<StationMenu> {
     if(learn()&&busy()){send(8);return;}
     if(selection!=null && (learn()?menu.canLearn(selection):slot>=0))
       LuminaNetwork.workstation(menu,learn()?StationMenu.Action.LEARN:StationMenu.Action.PREPARE,
-          selection.spell().ordinal(),learn()?-1:slot);
+          selection.spell().id,learn()?-1:slot);
   }
   private Walnut.Control button(int x,int y,int w,Component label,Tab tab,Runnable click){
     return addRenderableWidget(new Walnut.Control(leftPos+x,topPos+y,w,17,label,b->click.run()){
@@ -63,7 +63,7 @@ final class WandScreen extends AbstractContainerScreen<StationMenu> {
         ()->{if(tab!=menu.tab())send(StationMenu.TAB_BUTTON+tab.ordinal());});
     action=button(259,113,80,text("craft"),null,this::submit);
     clear=button(183,113,73,text("clear_slot"),null,
-        ()->LuminaNetwork.workstation(menu,StationMenu.Action.CLEAR_SLOT,-1,slot));
+        ()->LuminaNetwork.workstation(menu,StationMenu.Action.CLEAR_SLOT,"",slot));
     update();
   }
   private void update(){
@@ -77,7 +77,7 @@ final class WandScreen extends AbstractContainerScreen<StationMenu> {
     choices=menu.options();
     scroll=Math.min(scroll,Math.max(0,choices.size()-rows()));
     if(selection==null||!choices.contains(selection))selection=choices.isEmpty()?null:choices.get(scroll);
-    if(busy()&&learn())for(var r:choices)if(r.id().toString().equals(menu.state.getString("Work")))selection=r;
+    if(busy()&&learn())for(var r:choices)if(r.spell().id.equals(menu.state.getString("Work")))selection=r;
     boolean attune=shown==Tab.ATTUNE;
     clear.visible=attune;
     clear.active=attune&&!busy()&&slot>=0&&menu.prepared(slot)!=null;

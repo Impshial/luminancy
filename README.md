@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.12.4 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.13.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -168,13 +168,17 @@ A batch takes 30 ticks before bonuses. The Hat shortens this time, Robes save Lu
 
 The Infused Lumite Shard is the basic crystal. In the Athanor, use 100 mB of Luminall and 10 SU of one Spectra to color a loose shard in five seconds. Upgrade a colored crystal one rank at a time at the Artisan's Bench with the listed materials, Luminall and a Spatium vial. Fit the upgraded crystal directly, or swap in a spare shard first to free the crystal you want to upgrade. Only the installed crystal determines rank. Housing, handle, cap and color are cosmetic. Lowering rank caps the charge and leaves unavailable assignments dormant until the crystal supports them again.
 
-**Learn** shows eligible spells and their costs. Insert the ingredients, supply Spectra and Luminall, select Learn and take the finished wand. **Attune** assigns a learned spell to a slot. Clear Slot removes that assignment. Hold **V** and click a prepared spell to select it. Release **V** and right-click to cast. Click the active spell again to clear it. Sneak and scroll retains Automatons mode selection.
+**Learn** shows eligible spells and their costs. Insert the ingredients, supply Spectra and Luminall, select Learn and take the finished wand. **Attune** assigns a learned spell to a slot. Clear Slot removes that assignment. Hold **V** to see every attuned spell by name. Click once to toggle a spell in the rotation. Click the same spell again to enable and select it. **Enable All** and **Disable All** keep the slot assignments. Release **V** and right-click to cast. Sneak and scroll retains Automatons mode selection.
+
+Tap **V** to cycle forward in slot order or **Shift + V** to go back. Gold marks the active spell, lilac marks enabled spells, and grey marks disabled spells. The active name appears above the wand bar. Turn on `wandHud.skipCoolingSpells` in the client config to skip spells on cooldown when cycling. The Librum spell list also sorts by Rank and Spectra.
+
+When upgrading from an older version, re-attune any previously assigned numeric slots. The wand keeps its rank, parts, name and Lumina.
 
 ### Costs and timing
 
 The Athanor makes one Flux from two Amethyst Shards, two Glowstone Dust, 200 mB Luminall and 25 SU Essentia in 10 seconds. Combine one Prismatic Thread, one Nether Star and one Flux at the Artisan's Bench with 500 mB Luminall and 80 SU Essentia for four Celestial Thread.
 
-Each rank adds five spells. The 25 Learn recipes in `data/luminancy/recipes/magic` define ingredients, learning time, casting cost and cooldown in ticks. Each spell has its own cooldown. Press V with an empty Wand to see its unprepared state.
+Each rank adds ten spells. The 50 Learn recipes in `data/luminancy/recipes/magic` define ingredients, learning time, casting cost and cooldown in ticks. Each spell has its own cooldown. Hold V with an empty Wand to see its unprepared state.
 
 Orrery analysis takes 0.3 seconds plus 0.2 seconds per SU up to 25 SU. Above 25 SU add the square root of total SU to 0.3 seconds. The limit is 60 seconds. Fuel is 1 mB plus the whole part of half the square root of total SU, paid during analysis. Existing paid jobs retain their quote. Each garment rank above Novice adds 5 percentage points to its Alchemy benefit by default.
 

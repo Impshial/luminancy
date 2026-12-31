@@ -179,20 +179,22 @@ public final class Knowledge extends SavedData {
   private CompoundTag notes(UUID id){return section(person(id),"Notes");}
   boolean discovered(UUID id,String key){return notes(id).getCompound("ALCHEMY").contains(key);}
   boolean knows(UUID id,MagicRecipe recipe){
-    return data.getCompound("Players").getCompound(id.toString()).getCompound("Notes").getCompound("LEARN").contains(recipe.id().toString());
+    return learned(id).contains(recipe.spell().id);
   }
-  boolean knows(UUID id,MagicRecipe recipe,net.minecraft.world.item.ItemStack wand){
-    return knows(id,recipe) || revision(id)==0 && recipe.spell().known(wand);
+  Set<String> learned(UUID id){
+    return Collections.unmodifiableSet(notes(id).getCompound("LEARN").getAllKeys());
   }
-  int learned(UUID id){
-    int mask=0;
-    for(var r:MagicRecipe.all(server.overworld(),MagicRecipe.Kind.LEARN))if(knows(id,r))mask|=r.spell().bit();
-    return mask;
+  @SubscribeEvent public static void reload(net.minecraftforge.event.OnDatapackSyncEvent event){
+    var players=event.getPlayerList();
+    MagicRecipe.invalidate(players.getServer().getRecipeManager());
+    if(event.getPlayer()==null)for(var p:players.getPlayers()){
+      get(p.server).notes(p);
+      Spell.syncCooldowns(p);
+    }
   }
   private void merge(Set<UUID> all){
     var union=new LinkedHashMap<String,CompoundTag>();
     var merged=new CompoundTag();
-    var spells=MagicRecipe.all(server.overworld(),MagicRecipe.Kind.LEARN);
     for(var member:all){
       var scans=records(member);
       for(String key:scans.getAllKeys())union.merge(key,scans.getCompound(key),Knowledge::better);
@@ -203,8 +205,14 @@ public final class Knowledge extends SavedData {
           var note=rows.getCompound(key);
           String canonical=key;
           if(kind.equals("LEARN")){
-            var spell=Spell.legacy(note.getString("Spell").isEmpty()?key:note.getString("Spell"));
-            for(var r:spells)if(r.spell()==spell){canonical=r.id().toString();note=r.note();break;}
+            // Old Learn notes were keyed by recipe ID and contained the short path.
+            var value=note.getString("Spell");
+            var spell=Spell.byId(value.isEmpty()?key:value.toLowerCase(Locale.ROOT));
+            if(spell==null&&value.isEmpty()&&key.startsWith("luminancy:magic/learn_"))
+              spell=Spell.byId(key.substring("luminancy:magic/learn_".length()));
+            if(spell==null)continue;
+            canonical=spell.id;
+            note=note.copy();note.putString("Spell",canonical);
           }
           var entries=section(merged,kind);
           if(!entries.contains(canonical)||entries.getCompound(canonical).size()<note.size())entries.put(canonical,note.copy());
@@ -226,7 +234,10 @@ public final class Knowledge extends SavedData {
   void learn(UUID id,String kind,Map<String,CompoundTag> entries){
     for(var member:members(id)){
       var rows=section(notes(member),kind);
-      entries.forEach((key,recipe)->rows.put(key,recipe.copy()));
+      entries.forEach((key,recipe)->{
+        if(kind.equals("LEARN"))key=Spell.require(recipe.getString("Spell")).id;
+        rows.put(key,recipe.copy());
+      });
       if(kind.equals("ALCHEMY")){
         guideDirty.add(member);setDirty();
         var online=server.getPlayerList().getPlayer(member);
@@ -237,13 +248,11 @@ public final class Knowledge extends SavedData {
   // Guild knowledge is a permanent union copied to every member (including offline
   // members). While in a Guild, all such records remain available, even to its last member.
   long revision(UUID id){return data.getCompound("Players").getCompound(id.toString()).getLong("ResearchRevision");}
-  int wandAccess(UUID id){return revision(id)==0?-1:learned(id);}
   void notes(ServerPlayer p){
     guideDirty.add(p.getUUID());
     var book=notes(p.getUUID());
     var packet=new CompoundTag();
     packet.put("LEARN",book.getCompound("LEARN"));
-    packet.putInt("WandAccess",wandAccess(p.getUUID()));
     LuminaNetwork.update(p,"notes",packet);
     sendAlchemy(p,book.getCompound("ALCHEMY").getAllKeys());
   }

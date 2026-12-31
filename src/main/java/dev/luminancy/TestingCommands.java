@@ -261,9 +261,9 @@ public final class TestingCommands {
     for(var r:MagicRecipe.all(p.level(),MagicRecipe.Kind.LEARN))unique.putIfAbsent(r.spell(),r);
     return List.copyOf(unique.values());
   }
-  static String spellId(MagicRecipe r){return r.spell().name().toLowerCase(Locale.ROOT);}
+  static String spellId(MagicRecipe r){return r.spell().path;}
   static boolean knows(ServerPlayer p,ItemStack wand,MagicRecipe r){
-    return Knowledge.get(p.server).knows(p.getUUID(),r,wand);
+    return Knowledge.get(p.server).knows(p.getUUID(),r);
   }
   private static CompletableFuture<Suggestions> spells(ServerPlayer p,SuggestionsBuilder b,boolean prepare){
     var choices=new Choices(b);
@@ -276,7 +276,7 @@ public final class TestingCommands {
     return choices.result();
   }
   private static MagicRecipe spell(ServerPlayer p,ItemStack wand,String id)throws CommandSyntaxException{
-    for(var r:definitions(p))if(spellId(r).equals(shortName(id)) || r.id().toString().equals(id)){
+    for(var r:definitions(p))if(r.spell()==Spell.byId(id) || r.id().toString().equals(id) || r.id().toString().equals("luminancy:"+id)){
       var rank=Rank.of(wand);
       if(!rank.meets(r.rank()))throw error(r.spell().title().getString()+" requires "+r.rank().label().getString()
           +". This wand is "+rank.label().getString()+". Run /luminancy rank "+r.rank().id()+" first.");
@@ -296,7 +296,7 @@ public final class TestingCommands {
       if(!Rank.of(wand).meets(r.rank())){locked++;continue;}
       if(knows(p,wand,r)){known++;continue;}
       result=r.output(result);
-      additions.put(r.id().toString(),r.note());
+      additions.put(r.spell().id,r.note());
     }
     int learned=additions.size();
     if(learned!=0)k.learn(p.getUUID(),MagicRecipe.Kind.LEARN.name(),additions);
@@ -317,8 +317,8 @@ public final class TestingCommands {
   private static int clearCooldowns(ServerPlayer p){
     var timers=p.getPersistentData().getCompound(Spell.COOLDOWNS);
     int count=0;
-    for(var spell:Spell.values())if(timers.getLong(spell.name())>p.level().getGameTime()){
-      timers.remove(spell.name());
+    for(var spell:Spell.values())if(timers.getLong(spell.id)>p.level().getGameTime()){
+      timers.remove(spell.id);
       count++;
     }
     Spell.syncCooldowns(p);

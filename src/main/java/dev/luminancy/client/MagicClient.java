@@ -39,7 +39,11 @@ public final class MagicClient {
       e.addListener(new Walnut.Control(5,5,45,16,text("guild"),b->LuminaNetwork.guild("open","")));
   }
   static Component text(String key,Object... args){return Component.translatable("luminancy.magic."+key,args);}
+  @SubscribeEvent public static void recipes(net.minecraftforge.client.event.RecipesUpdatedEvent e){
+    MagicRecipe.invalidate(e.getRecipeManager());
+  }
   public static void receive(String kind,CompoundTag data){
+    if(kind.equals("spell_fx")){SpellVisuals.receive(data);return;}
     if(kind.equals("spell_cooldowns")){LuminaHud.syncCooldowns(data);return;}
     if(PowerDisplay.receive(kind,data))return;
     if(kind.equals("placed")){PlacedClient.sync(data);return;}
@@ -47,8 +51,7 @@ public final class MagicClient {
     if(kind.equals("guide")){
       LibrumClient.progress(data);
     }else if(kind.equals("notes")){
-      Spell.clientAccess(data.contains("WandAccess")?data.getInt("WandAccess"):-1);
-      data.remove("WandAccess");
+      Spell.clientAccess(data.getCompound("LEARN").getAllKeys());
       notes=data;
       if(mc.screen instanceof LibrumScreen screen)screen.refreshNotes();
     }else if(kind.equals("alchemy_notes")){

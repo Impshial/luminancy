@@ -180,7 +180,7 @@ public final class ModularWandChecks {
     Lumina.setWholeCharge(wand,1650);
     for(int i=0;i<10;i++)Spell.prepare(wand,i,Spell.values()[i]);
     Spell.prepare(wand,0,Spell.METEOR);
-    check(Spell.select(wand,Spell.METEOR.bit()),"select master");
+    check(Spell.select(wand,Spell.METEOR),"select master");
     s.inventory.setItem(0,wand);
     m.edit.setItem(0,WandParts.of(wand).part(0));
     check(!apply(m),"identical");
@@ -191,7 +191,7 @@ public final class ModularWandChecks {
     check(!apply(m) && m.edit.getItem(0).getCount()==1 && Lumina.charge(m.wand())==4950,"return space");
     p.getInventory().clearContent();
     check(apply(m) && !apply(m) && Spell.active(m.wand())==null && Spell.slot(m.wand(),0)==null
-        && Spell.slot(m.wand(),9)==null && Spell.METEOR.known(m.wand()) && Lumina.charge(m.wand())==300,"shard");
+        && Spell.slot(m.wand(),9)==null && Spell.enabled(m.wand(),Spell.METEOR) && Lumina.charge(m.wand())==300,"shard");
     var crystal=p.getInventory().removeItem(0,1);
     check(crystal.hasTag() && ItemStack.matches(crystal,WandParts.crystal(Rank.MASTER,Color.VIOLET)),"loose crystal");
     m.edit.setItem(0,crystal);
@@ -242,13 +242,13 @@ public final class ModularWandChecks {
     if(s.inventory.getItem(1).isEmpty())s.inventory.setItem(1,first);else s.inventory.getItem(1).grow(1);
     s.inventory.setItem(7,new ItemStack(Items.STICK));check(!m.canLearn(r),"blocked spell");
     s.inventory.setItem(7,ItemStack.EMPTY);
-    check(m.canLearn(r) && m.request(p,StationMenu.Action.LEARN,r.spell().ordinal(),-1,m.wand().copy()),"learn");
+    check(m.canLearn(r) && m.request(p,StationMenu.Action.LEARN,r.spell().id,-1,m.wand().copy()),"learn");
     for(int i=0;i<r.ticks();i++)s.tick();
-    check(!s.busy() && s.amount()==0 && r.spell().known(s.inventory.getItem(7)) && m.wand().isEmpty(),"paid result");
+    check(!s.busy() && s.amount()==0 && Knowledge.get(p.server).knows(p.getUUID(),r) && m.wand().isEmpty(),"paid result");
     s.inventory.setItem(0,s.inventory.removeItem(7,1));
     check(!m.canLearn(r) && m.clickMenuButton(p,22),"attune tab");
-    check(m.request(p,StationMenu.Action.PREPARE,r.spell().ordinal(),2,m.wand().copy()) && m.prepared(2)==r.spell(),"assign");
-    check(m.request(p,StationMenu.Action.CLEAR_SLOT,-1,2,m.wand().copy()) && m.prepared(2)==null,"clear");
+    check(m.request(p,StationMenu.Action.PREPARE,r.spell().id,2,m.wand().copy()) && m.prepared(2)==r.spell(),"assign");
+    check(m.request(p,StationMenu.Action.CLEAR_SLOT,"",2,m.wand().copy()) && m.prepared(2)==null,"clear");
     m.removed(p);p.containerMenu=p.inventoryMenu;s.inventory.clearContent();
   }
   private void use(){
@@ -275,13 +275,13 @@ public final class ModularWandChecks {
     check(Lumina.charge(wand)==4200,"charge total");
     for(int i=0;i<10;i++)Spell.prepare(wand,i,Spell.values()[i]);
     Spell.prepare(wand,9,Spell.FEATHER_FALL);
-    var mask=WheelEntry.installed(wand);
+    var recipe=Spell.FEATHER_FALL.recipe(world);
+    Knowledge.get(p.server).learn(p.getUUID(),"LEARN",recipe.spell().id,recipe.note());
     check(WheelEntry.entries(wand).size()==10,"wheel size");
-    WheelSession.open(p,42,p.getInventory().selected,Item.getId(wand.getItem()),mask);
-    WheelSession.edit(p,42,mask^Spell.FEATHER_FALL.bit());
+    Spell.select(wand,Spell.FEATHER_FALL);
     check(Spell.active(wand)==Spell.FEATHER_FALL && Spell.FEATHER_FALL.cast(p).consumesAction()
         && Lumina.charge(wand)<4200,"slot ten cast");
-    WheelSession.edit(p,42,-1);
+
     p.getInventory().clearContent();
   }
   public void run(ServerPlayer other){

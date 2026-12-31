@@ -1,0 +1,20 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "expert",
+  "spell": "luminancy:fault_line",
+  "items": {
+    "minecraft:cracked_stone_bricks": 8,
+    "minecraft:tnt": 2,
+    "minecraft:piston": 2
+  },
+  "spectra": {
+    "red": 160,
+    "blue": 80,
+    "cyan": 60
+  },
+  "luminall": 500,
+  "ticks": 200,
+  "lumina": 150,
+  "cooldown": 900
+}

@@ -133,6 +133,10 @@ public final class Luminancy {
     VestmentsBench.register();
     WandParts.register();
     Magic.register(bus);
+    SpellLights.register();
+    SpellCompanion.register();
+    StoneFigure.register();
+    EarthSpells.register();
     Industry.register(bus);
     Afterimage.register(bus);
     ITEMS.register("infused_glowstone", () -> new BlockItem(INFUSED_GLOWSTONE.get(), new Item.Properties()));

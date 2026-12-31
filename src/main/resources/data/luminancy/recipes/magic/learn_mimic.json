@@ -1,0 +1,20 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "adept",
+  "spell": "luminancy:mimic",
+  "items": {
+    "minecraft:slime_ball": 4,
+    "minecraft:stone": 8,
+    "minecraft:bone": 6,
+    "minecraft:leather": 2
+  },
+  "spectra": {
+    "violet": 120,
+    "green": 60
+  },
+  "luminall": 400,
+  "ticks": 180,
+  "lumina": 100,
+  "cooldown": 1200
+}

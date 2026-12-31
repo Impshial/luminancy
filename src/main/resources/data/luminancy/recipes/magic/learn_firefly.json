@@ -1,0 +1,19 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "apprentice",
+  "spell": "luminancy:firefly",
+  "items": {
+    "minecraft:glow_ink_sac": 2,
+    "minecraft:honeycomb": 2,
+    "minecraft:glowstone_dust": 4
+  },
+  "spectra": {
+    "yellow": 70,
+    "green": 30
+  },
+  "luminall": 250,
+  "ticks": 120,
+  "lumina": 50,
+  "cooldown": 700
+}

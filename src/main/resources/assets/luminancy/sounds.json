@@ -7,6 +7,20 @@
   },
   "resonator_shutdown": {
     "subtitle": "subtitles.luminancy.resonator_shutdown",
-    "sounds": ["luminancy:resonator_shutdown"]
+    "sounds": [
+      "luminancy:resonator_shutdown"
+    ]
+  },
+  "falling_whistle": {
+    "subtitle": "subtitles.luminancy.falling_whistle",
+    "sounds": [
+      "luminancy:falling_whistle"
+    ]
+  },
+  "mimic_growl": {
+    "subtitle": "subtitles.luminancy.mimic_growl",
+    "sounds": [
+      "luminancy:mimic_growl"
+    ]
   }
 }

@@ -23,10 +23,22 @@ public record MagicRecipe(ResourceLocation id,Kind kind,Rank rank,Spell spell,Ma
   @Override public ResourceLocation getId(){return id;}
   @Override public RecipeSerializer<?> getSerializer(){return Magic.SERIALIZER.get();}
   @Override public RecipeType<?> getType(){return Magic.TYPE.get();}
-  public static List<MagicRecipe> all(Level level,Kind kind){
-    return level.getRecipeManager().getAllRecipesFor(Magic.TYPE.get()).stream().filter(r->r.kind==kind)
-        .sorted(Comparator.comparing(MagicRecipe::rank).thenComparing(MagicRecipe::id)).toList();
+  // Both sides replace the recipe map on reload. Invalidate the index on the Forge
+  // reload notifications and never cache by dimension or by a player's wand.
+  private record Index(List<MagicRecipe> ordered,Map<Spell,MagicRecipe> bySpell){}
+  private static final Map<RecipeManager,Index> indexes=new WeakHashMap<>();
+  public static synchronized void invalidate(RecipeManager manager){indexes.remove(manager);}
+  private static synchronized Index index(Level level){
+    return indexes.computeIfAbsent(level.getRecipeManager(),manager->{
+      var recipes=new LinkedHashMap<Spell,MagicRecipe>();
+      manager.getAllRecipesFor(Magic.TYPE.get()).stream().filter(r->r.kind==Kind.LEARN)
+          .sorted(Comparator.comparing(MagicRecipe::rank).thenComparing(MagicRecipe::id))
+          .forEach(r->recipes.putIfAbsent(r.spell,r));
+      return new Index(List.copyOf(recipes.values()),recipes);
+    });
   }
+  public static List<MagicRecipe> all(Level level,Kind kind){return index(level).ordered;}
+  static MagicRecipe lookup(Level level,Spell spell){return index(level).bySpell.get(spell);}
   public String timing(){return seconds(ticks)+" s";}
   public String casting(){return lumina+" Lumina · "+seconds(cooldown)+" s";}
   public static String seconds(int t){return t%20==0?Integer.toString(t/20):Float.toString(t/20f);}
@@ -50,12 +62,12 @@ public record MagicRecipe(ResourceLocation id,Kind kind,Rank rank,Spell spell,Ma
     });
   }
   public ItemStack output(ItemStack wand){
-    return spell.learn(wand);
+    return wand.copyWithCount(1);
   }
   public CompoundTag note(){
     var tag=new CompoundTag();
     tag.putString("Rank",rank.name());tag.putInt("Fluid",fluid);tag.putInt("Ticks",ticks);tag.putInt("Lumina",lumina);tag.putInt("Cooldown",cooldown);
-    if(spell!=null)tag.putString("Spell",spell.name());
+    if(spell!=null)tag.putString("Spell",spell.id);
     var in=new ListTag();
     items.forEach((item,n)->in.add(new ItemStack(item,n).save(new CompoundTag())));
     tag.put("Items",in);
@@ -76,7 +88,7 @@ public record MagicRecipe(ResourceLocation id,Kind kind,Rank rank,Spell spell,Ma
     @Override public MagicRecipe fromJson(ResourceLocation id,JsonObject j){
       var kind=Kind.valueOf(j.get("kind").getAsString().toUpperCase(Locale.ROOT));
       var rank=Rank.valueOf(j.get("rank").getAsString().toUpperCase(Locale.ROOT));
-      var spell=kind==Kind.LEARN?Spell.valueOf(j.get("spell").getAsString().toUpperCase(Locale.ROOT)):null;
+      var spell=kind==Kind.LEARN?Spell.require(j.get("spell").getAsString()):null;
       var items=new LinkedHashMap<Item,Integer>();
       j.getAsJsonObject("items").entrySet().forEach(e->items.put(item(e.getKey()),amount(e.getValue().getAsInt(),64)));
       if(items.isEmpty()||items.size()>6)throw new JsonSyntaxException("Invalid ingredient count");
@@ -91,14 +103,14 @@ public record MagicRecipe(ResourceLocation id,Kind kind,Rank rank,Spell spell,Ma
     }
     @Override public void toNetwork(FriendlyByteBuf b,MagicRecipe r){
       b.writeEnum(r.kind);
-      b.writeEnum(r.rank);if(r.spell!=null)b.writeEnum(r.spell);
+      b.writeEnum(r.rank);if(r.spell!=null)b.writeUtf(r.spell.id);
       b.writeMap(r.items,(buf,i)->buf.writeItem(new ItemStack(i)),FriendlyByteBuf::writeVarInt);
       b.writeMap(r.spectra,(buf,c)->buf.writeEnum(c),FriendlyByteBuf::writeVarInt);
       b.writeVarInt(r.fluid);b.writeVarInt(r.ticks);b.writeVarInt(r.lumina);b.writeVarInt(r.cooldown);
     }
     @Override public MagicRecipe fromNetwork(ResourceLocation id,FriendlyByteBuf b){
       var kind=b.readEnum(Kind.class);
-      return new MagicRecipe(id,kind,b.readEnum(Rank.class),kind==Kind.LEARN?b.readEnum(Spell.class):null,
+      return new MagicRecipe(id,kind,b.readEnum(Rank.class),kind==Kind.LEARN?Spell.require(b.readUtf()):null,
           b.readMap(LinkedHashMap::new,buf->buf.readItem().getItem(),FriendlyByteBuf::readVarInt),
           b.readMap(buf->buf.readEnum(Optics.Color.class),FriendlyByteBuf::readVarInt),b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt(),ItemStack.EMPTY);
     }

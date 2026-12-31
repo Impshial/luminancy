@@ -30,7 +30,7 @@ final class SanctuaryShell {
     }
   }
 
-  static void clear(){fields.clear();}
+  static void clear(){fields.clear();SpellVisuals.clear();}
 
   static void receive(CompoundTag n){
     var owner=n.getUUID("Owner");
@@ -39,6 +39,7 @@ final class SanctuaryShell {
   }
 
   static void draw(Minecraft mc,RenderLevelStageEvent event){
+    SpellVisuals.draw(mc,event);
     if(fields.isEmpty())return;
     double now=mc.level.getGameTime()+event.getPartialTick();
     fields.values().removeIf(field->now>=field.end);

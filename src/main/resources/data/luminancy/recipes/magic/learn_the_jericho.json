@@ -1,0 +1,22 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "master",
+  "spell": "luminancy:the_jericho",
+  "items": {
+    "minecraft:fire_charge": 12,
+    "minecraft:blaze_rod": 6,
+    "minecraft:ender_eye": 3,
+    "minecraft:gunpowder": 12,
+    "minecraft:ghast_tear": 1
+  },
+  "spectra": {
+    "orange": 300,
+    "cyan": 150,
+    "red": 100
+  },
+  "luminall": 1100,
+  "ticks": 380,
+  "lumina": 300,
+  "cooldown": 1800
+}

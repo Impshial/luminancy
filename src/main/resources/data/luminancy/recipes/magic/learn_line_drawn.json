@@ -1,0 +1,21 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "expert",
+  "spell": "luminancy:line_drawn",
+  "items": {
+    "minecraft:glowstone": 4,
+    "minecraft:purple_dye": 4,
+    "minecraft:honeycomb": 4,
+    "minecraft:golden_apple": 1
+  },
+  "spectra": {
+    "yellow": 160,
+    "cyan": 100,
+    "green": 60
+  },
+  "luminall": 550,
+  "ticks": 220,
+  "lumina": 150,
+  "cooldown": 1200
+}

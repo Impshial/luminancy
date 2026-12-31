@@ -1,0 +1,19 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "apprentice",
+  "spell": "luminancy:molting",
+  "items": {
+    "minecraft:egg": 2,
+    "minecraft:wheat": 4,
+    "minecraft:golden_carrot": 1
+  },
+  "spectra": {
+    "green": 80,
+    "violet": 20
+  },
+  "luminall": 250,
+  "ticks": 120,
+  "lumina": 50,
+  "cooldown": 300
+}

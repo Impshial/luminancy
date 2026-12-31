@@ -15,49 +15,76 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.*;
 
 public enum Spell {
-  // The first nine ordinals are the original saved masks and slot values.
-  SIGHT(Optics.Color.YELLOW,100),
-  LIFT(Optics.Color.GREEN,60),
-  RAIN(Optics.Color.BLUE,600),
-  CLEAR(Optics.Color.CYAN,600),
-  BOLT(Optics.Color.ORANGE,60),
-  FLOAT(Optics.Color.VIOLET,40),
-  SHATTER(Optics.Color.RED,20),
-  STORM(Optics.Color.BLUE,240),
-  CREATE(Optics.Color.RED,10),
-  KINDLE(Optics.Color.ORANGE,20),
-  MAGE_LIGHT(Optics.Color.YELLOW,20),
-  FEATHER_FALL(Optics.Color.BLUE,200),
-  FLOURISH(Optics.Color.GREEN,160),
-  FROSTWALK(Optics.Color.CYAN,400),
-  REPULSION(Optics.Color.RED,100),
-  SHIELD(Optics.Color.VIOLET,400),
-  CONJURE_BRIDGE(Optics.Color.BLUE,200),
-  GRAVITY_WELL(Optics.Color.BLUE,240),
-  MASS_LEVITATION(Optics.Color.GREEN,300),
-  SANCTUARY(Optics.Color.YELLOW,600),
-  FLIGHT(Optics.Color.BLUE,1200),
-  GENESIS(Optics.Color.GREEN,900),
-  METEOR(Optics.Color.ORANGE,900),
-  POLYMORPH(Optics.Color.VIOLET,600),
-  TEMPORAL_STASIS(Optics.Color.VIOLET,600);
+  SIGHT("sight",Rank.NOVICE,Optics.Color.YELLOW,100),
+  LIFT("lift",Rank.NOVICE,Optics.Color.GREEN,60),
+  RAIN("rain",Rank.APPRENTICE,Optics.Color.BLUE,600),
+  CLEAR("clear",Rank.APPRENTICE,Optics.Color.CYAN,600),
+  BOLT("bolt",Rank.ADEPT,Optics.Color.ORANGE,60),
+  FLOAT("float",Rank.APPRENTICE,Optics.Color.VIOLET,40),
+  SHATTER("shatter",Rank.APPRENTICE,Optics.Color.RED,20),
+  STORM("storm",Rank.EXPERT,Optics.Color.BLUE,240),
+  CREATE("create",Rank.NOVICE,Optics.Color.RED,10),
+  KINDLE("kindle",Rank.NOVICE,Optics.Color.ORANGE,20),
+  MAGE_LIGHT("mage_light",Rank.NOVICE,Optics.Color.YELLOW,20),
+  FEATHER_FALL("feather_fall",Rank.APPRENTICE,Optics.Color.BLUE,200),
+  FLOURISH("flourish",Rank.ADEPT,Optics.Color.GREEN,160),
+  FROSTWALK("frostwalk",Rank.ADEPT,Optics.Color.CYAN,400),
+  REPULSION("repulsion",Rank.ADEPT,Optics.Color.RED,100),
+  SHIELD("shield",Rank.ADEPT,Optics.Color.VIOLET,400),
+  CONJURE_BRIDGE("conjure_bridge",Rank.EXPERT,Optics.Color.BLUE,200),
+  GRAVITY_WELL("gravity_well",Rank.EXPERT,Optics.Color.BLUE,240),
+  MASS_LEVITATION("mass_levitation",Rank.EXPERT,Optics.Color.GREEN,300),
+  SANCTUARY("sanctuary",Rank.EXPERT,Optics.Color.YELLOW,600),
+  FLIGHT("flight",Rank.MASTER,Optics.Color.BLUE,1200),
+  GENESIS("genesis",Rank.MASTER,Optics.Color.GREEN,900),
+  METEOR("meteor",Rank.MASTER,Optics.Color.ORANGE,900),
+  POLYMORPH("polymorph",Rank.MASTER,Optics.Color.VIOLET,600),
+  TEMPORAL_STASIS("temporal_stasis",Rank.MASTER,Optics.Color.VIOLET,600),
+  MAGIC_MISSILE("magic_missile",Rank.NOVICE,Optics.Color.YELLOW,10),
+  SHEPHERD("shepherd",Rank.NOVICE,Optics.Color.GREEN,300),
+  SPEED("speed",Rank.NOVICE,Optics.Color.RED,400),
+  HELLO_KITTY("hello_kitty",Rank.NOVICE,Optics.Color.GREEN,2400),
+  EXTINGUISH("extinguish",Rank.NOVICE,Optics.Color.CYAN,100),
+  POCKET_MAGE_LIGHT("pocket_mage_light",Rank.APPRENTICE,Optics.Color.YELLOW,200),
+  GUST("gust",Rank.APPRENTICE,Optics.Color.RED,100),
+  MOLTING("molting",Rank.APPRENTICE,Optics.Color.GREEN,300),
+  MOB_MAGNET("mob_magnet",Rank.APPRENTICE,Optics.Color.CYAN,700),
+  FIREFLY("firefly",Rank.APPRENTICE,Optics.Color.YELLOW,700),
+  FIREBALL("fireball",Rank.ADEPT,Optics.Color.ORANGE,100),
+  CONFUSION("confusion",Rank.ADEPT,Optics.Color.CYAN,600),
+  MIMIC("mimic",Rank.ADEPT,Optics.Color.VIOLET,1200),
+  LUGGAGE("luggage",Rank.ADEPT,Optics.Color.CYAN,1200),
+  FIRESTARTER("firestarter",Rank.ADEPT,Optics.Color.ORANGE,900),
+  FAULT_LINE("fault_line",Rank.EXPERT,Optics.Color.RED,900),
+  LEGION("legion",Rank.EXPERT,Optics.Color.VIOLET,6000),
+  LAUNCH("launch",Rank.EXPERT,Optics.Color.RED,900),
+  GRAVITY("gravity",Rank.EXPERT,Optics.Color.CYAN,1200),
+  LINE_DRAWN("line_drawn",Rank.EXPERT,Optics.Color.YELLOW,1200),
+  PETRIFICATION("petrification",Rank.MASTER,Optics.Color.VIOLET,1800),
+  ERUPTION("eruption",Rank.MASTER,Optics.Color.ORANGE,1200),
+  DARK_HAND("dark_hand",Rank.MASTER,Optics.Color.VIOLET,1800),
+  SINGULARITY("singularity",Rank.MASTER,Optics.Color.BLUE,3600),
+  THE_JERICHO("the_jericho",Rank.MASTER,Optics.Color.ORANGE,1800);
+  public final String path,id;
   public final Optics.Color color;
   public final int defaultCooldown;
-  Spell(Optics.Color color,int cooldown){this.color=color;defaultCooldown=cooldown;}
-  static Spell legacy(String name){
-    String key=name.replaceFirst("^.*/","").toUpperCase(Locale.ROOT).replace(' ','_').replaceFirst("^LEARN_","");
-    return switch(key){
-      case "NIGHT_SIGHT","CREATURE_SIGHT"->SIGHT;
-      case "LIGHTNING"->BOLT;
-      case "LEVITATE"->LIFT;
-      case "THUNDERSTORM","MASS_LIGHTNING"->STORM;
-      case "ARCANE_SHIELD"->SHIELD;
-      default->Arrays.stream(values()).filter(s->s.name().equals(key)).findFirst().orElse(null);
-    };
+  private final Rank rank;
+  Spell(String path,Rank rank,Optics.Color color,int cooldown){
+    this.path=path;this.id="luminancy:"+path;this.rank=rank;this.color=color;defaultCooldown=cooldown;
   }
-  public Component title(){return Component.translatable("spell.luminancy."+name().toLowerCase(Locale.ROOT));}
-  public Component description(){return Component.translatable("spell.luminancy."+name().toLowerCase(Locale.ROOT)+".description");}
-  public int bit(){return 1<<ordinal();}
+  private static final Map<String,Spell> CATALOG=new LinkedHashMap<>();
+  static { for(var spell:values())if(CATALOG.put(spell.id,spell)!=null)throw new IllegalStateException(spell.id); }
+  public static Spell byId(String id){
+    return id==null?null:CATALOG.get(id.contains(":")?id:"luminancy:"+id);
+  }
+  public static Spell require(String id){
+    var spell=byId(id);
+    if(spell==null)throw new IllegalArgumentException("Unknown spell "+id);
+    return spell;
+  }
+  public Rank minimum(){return rank;}
+  public Component title(){return Component.translatable("spell.luminancy."+path);}
+  public Component description(){return Component.translatable("spell.luminancy."+path+".description");}
   static final String COOLDOWNS="luminancy:cooldowns";
 
   // Keep the server's existing per-player deadlines. A snapshot lets the HUD switch
@@ -70,61 +97,65 @@ public enum Spell {
       for(var recipe:MagicRecipe.all(player.level(),MagicRecipe.Kind.LEARN)){
         var spell=recipe.spell();
         if(spell==null)continue;
-        long end=timers.getLong(spell.name());
+        long end=timers.getLong(spell.id);
         if(end>now && recipe.cooldown()>0)
-          snapshot.putLongArray(spell.name(),new long[]{end,recipe.cooldown()});
+          snapshot.putLongArray(spell.id,new long[]{end,recipe.cooldown()});
       }
     }
     LuminaNetwork.update(player,"spell_cooldowns",snapshot);
   }
-  // Wands can carry spell assignments across players. A research reset invalidates
-  // the holder's access, not the physical wand. Filter a view, never its saved NBT.
-  private static int clientAccess=-1;
-  public static void clientAccess(int mask){clientAccess=mask;}
-  public static ItemStack accessible(net.minecraft.world.entity.player.Player player,ItemStack stack){
-    if(!stack.is(Luminancy.LUMINANCE_WAND.get()) || !stack.hasTag())return stack;
-    int mask=player instanceof ServerPlayer p ? Knowledge.get(p.server).wandAccess(p.getUUID()) : clientAccess;
-    int known=data(stack).getInt("Known");
-    if((known & mask)==known)return stack;
-    var view=stack.copy();
-    view.getOrCreateTagElement(KEY).putInt("Known",known & mask);
-    return view;
-  }
 
-  // Assignments are permanent until explicitly cleared or moved. Rank gates access only.
-  public Rank minimum(){
-    return switch(this){
-      case SIGHT,LIFT,CREATE,KINDLE,MAGE_LIGHT -> Rank.NOVICE;
-      case CLEAR,RAIN,FLOAT,FEATHER_FALL,SHATTER -> Rank.APPRENTICE;
-      case BOLT,FLOURISH,FROSTWALK,REPULSION,SHIELD -> Rank.ADEPT;
-      case STORM,CONJURE_BRIDGE,GRAVITY_WELL,MASS_LEVITATION,SANCTUARY -> Rank.EXPERT;
-      default -> Rank.MASTER;
-    };
+  // A borrowed wand keeps its configuration. Only its holder's knowledge grants access.
+  private static Set<String> clientAccess=Set.of();
+  public static void clientAccess(Set<String> ids){clientAccess=Set.copyOf(ids);}
+  static final String KEY="luminancy:attunement";
+  private static CompoundTag data(ItemStack s){var n=s.getTagElement(KEY);return n==null?new CompoundTag():n;}
+  public static ItemStack accessible(net.minecraft.world.entity.player.Player player,ItemStack stack){
+    if(stack.getTagElement(KEY)==null)return stack;
+    var ids=player instanceof ServerPlayer p?Knowledge.get(p.server).learned(p.getUUID()):clientAccess;
+    var level=player==null?null:player.level();
+    var view=stack;
+    for(int i=0;i<Rank.of(stack).slots;i++){
+      var spell=slot(stack,i);
+      if(spell==null)continue;
+      var recipe=level==null?null:spell.recipe(level);
+      if(!ids.contains(spell.id)||level!=null&&(recipe==null||!Rank.of(stack).meets(recipe.rank()))){
+        if(view==stack)view=stack.copy();
+        data(view).remove("Slot"+i);
+      }
+    }
+    return view;
   }
   static void reconcileRank(ItemStack wand,Level level){
     var active=active(wand);
     var recipe=active==null?null:active.recipe(level);
     if(recipe==null || !Rank.of(wand).meets(recipe.rank()))data(wand).remove("Active");
   }
-
-  private static final String KEY="luminancy:spells";
-  private static CompoundTag data(ItemStack s){var n=s.getTagElement(KEY);return n==null?new CompoundTag():n;}
-  public boolean known(ItemStack wand){return (data(wand).getInt("Known")&bit())!=0;}
-  ItemStack learn(ItemStack wand){
-    var out=wand.copyWithCount(1);out.getOrCreateTagElement(KEY).putInt("Known",data(wand).getInt("Known")|bit());return out;
+  public static UUID identity(ItemStack stack){
+    var tag=data(stack);
+    return tag.hasUUID("Wand")?tag.getUUID("Wand"):new UUID(0,0);
   }
   public static Spell slot(ItemStack wand,int i){
-    int n=data(wand).getInt("Slot"+i);
-    return i>=0&&i<Rank.of(wand).slots&&n>0&&n<=values().length&&Rank.of(wand).meets(values()[n-1].minimum())&&values()[n-1].known(wand)?values()[n-1]:null;
+    if(i<0||i>=Rank.of(wand).slots)return null;
+    var s=byId(data(wand).getString("Slot"+i));
+    return s!=null&&Rank.of(wand).meets(s.minimum())?s:null;
   }
   static void prepare(ItemStack wand,int slot,Spell choice){
     if(slot<0||slot>=Rank.of(wand).slots)return;
     var tag=wand.getOrCreateTagElement(KEY);
-    if(choice!=null){
-      tag.putInt("Known",tag.getInt("Known")|choice.bit());
-      for(int i=0;i<Rank.MASTER.slots;i++)if(tag.getInt("Slot"+i)==choice.ordinal()+1)tag.remove("Slot"+i);
+    if(!tag.hasUUID("Wand"))tag.putUUID("Wand",UUID.randomUUID());
+    var prior=byId(tag.getString("Slot"+slot));
+    if(choice==prior)return;
+    if(prior!=null)enable(wand,prior,false);
+    if(choice==null)tag.remove("Slot"+slot);
+    else{
+      boolean moved=false;
+      for(int i=0;i<Rank.MASTER.slots;i++)if(choice.id.equals(tag.getString("Slot"+i))){
+        tag.remove("Slot"+i);moved=true;
+      }
+      tag.putString("Slot"+slot,choice.id);
+      if(!moved)enable(wand,choice,true);
     }
-    if(choice==null)tag.remove("Slot"+slot);else tag.putInt("Slot"+slot,choice.ordinal()+1);
     if(active(wand)==null)tag.remove("Active");
   }
   public static List<Spell> prepared(ItemStack wand){
@@ -132,27 +163,39 @@ public enum Spell {
     for(int i=0;i<Rank.of(wand).slots;i++){var s=slot(wand,i);if(s!=null&&!spells.contains(s))spells.add(s);}
     return spells;
   }
+  public static boolean enabled(ItemStack wand,Spell spell){
+    return spell!=null&&data(wand).getList("Enabled",Tag.TAG_STRING).contains(StringTag.valueOf(spell.id));
+  }
+  static void enable(ItemStack wand,Spell spell,boolean value){
+    var tag=wand.getOrCreateTagElement(KEY);
+    var list=tag.getList("Enabled",Tag.TAG_STRING);
+    var id=StringTag.valueOf(spell.id);
+    if(value){if(!list.contains(id))list.add(id);}
+    else{
+      list.removeIf(id::equals);
+      if(spell.id.equals(tag.getString("Active")))tag.remove("Active");
+    }
+    tag.put("Enabled",list);
+  }
   public static Spell active(ItemStack wand){
-    int bit=data(wand).getInt("Active");
-    if(bit!=0)for(var s:prepared(wand))if(s.bit()==bit)return s;
-    return null;
+    var selected=byId(data(wand).getString("Active"));
+    return enabled(wand,selected)&&prepared(wand).contains(selected)?selected:null;
   }
-  static boolean select(ItemStack wand,int bit){
-    if(bit!=0&&prepared(wand).stream().noneMatch(s->s.bit()==bit))return false;
-    wand.getOrCreateTagElement(KEY).putInt("Active",bit);return true;
+  static boolean select(ItemStack wand,Spell spell){
+    if(spell==null||!prepared(wand).contains(spell))return false;
+    enable(wand,spell,true);
+    data(wand).putString("Active",spell.id);return true;
   }
-  public MagicRecipe recipe(Level level){
-    for(var r:MagicRecipe.all(level,MagicRecipe.Kind.LEARN))if(r.spell()==this)return r;
-    return null;
-  }
+  public MagicRecipe recipe(Level level){return MagicRecipe.lookup(level,this);}
   InteractionResult cast(ServerPlayer p){
     var l=p.serverLevel();var wand=Lumina.selected(p);var recipe=recipe(l);
-    if(wand.isEmpty()||active(accessible(p,wand))!=this||recipe==null||!Rank.of(wand).meets(recipe.rank()))return InteractionResult.FAIL;
+    if(SpellRotation.open(p)||wand.isEmpty()||active(accessible(p,wand))!=this||recipe==null||!Rank.of(wand).meets(recipe.rank()))return InteractionResult.FAIL;
+    if(this==POCKET_MAGE_LIGHT&&SpellLights.dismiss(p))return InteractionResult.SUCCESS;
     if(this==FLOAT&&SpellEffects.holding(p))return SpellEffects.placeHeld(p)?InteractionResult.SUCCESS:InteractionResult.FAIL;
     long now=l.getGameTime();
     var cooldowns=Knowledge.section(p.getPersistentData(),COOLDOWNS);
-    if(cooldowns.getLong(name())>now){
-      p.displayClientMessage(Component.translatable("luminancy.magic.cooldown",MagicRecipe.seconds((int)(cooldowns.getLong(name())-now))),true);
+    if(cooldowns.getLong(id)>now){
+      p.displayClientMessage(Component.translatable("luminancy.magic.cooldown",MagicRecipe.seconds((int)(cooldowns.getLong(id)-now))),true);
       return InteractionResult.FAIL;
     }
     if(Lumina.balance(p)<recipe.lumina()){
@@ -162,7 +205,7 @@ public enum Spell {
       p.displayClientMessage(description(),true);return InteractionResult.FAIL;
     }
     GuideProgress.mark(p,"cast");
-    Lumina.spend(p,recipe.lumina());cooldowns.putLong(name(),now+recipe.cooldown());
+    Lumina.spend(p,recipe.lumina());cooldowns.putLong(id,now+recipe.cooldown());
     syncCooldowns(p);
     l.playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.EVOKER_CAST_SPELL,net.minecraft.sounds.SoundSource.PLAYERS,.65f,1.3f);
     return InteractionResult.SUCCESS;
@@ -174,7 +217,7 @@ public enum Spell {
     return p.serverLevel().getEntitiesOfClass(Mob.class,new AABB(center,center).inflate(range),
         m->m.isAlive()&&m.distanceToSqr(center)<=range*range);
   }
-  private static Mob aim(ServerPlayer p,double range){
+  static Mob aim(ServerPlayer p,double range){
     var eye=p.getEyePosition();var end=p.pick(range,1,false).getLocation();
     var hit=ProjectileUtil.getEntityHitResult(p,eye,end,new AABB(eye,end).inflate(1),e->e instanceof Mob&&e.isAlive(),eye.distanceToSqr(end));
     return hit==null?null:(Mob)hit.getEntity();
@@ -249,6 +292,12 @@ public enum Spell {
         return SpellEffects.begin(p,this,at);
       }
       case TEMPORAL_STASIS,FLIGHT,FROSTWALK,SHIELD,SANCTUARY -> {return SpellEffects.begin(p,this,p.position());}
+      case MAGIC_MISSILE,FIREBALL,THE_JERICHO,GUST,SINGULARITY,LAUNCH -> {return SpellCombat.cast(p,this);}
+      case FIREFLY,POCKET_MAGE_LIGHT -> {return SpellLights.cast(p,this);}
+      case MIMIC,LUGGAGE,FIRESTARTER,LEGION -> {return SpellCompanion.cast(p,this);}
+      case PETRIFICATION -> {return StoneFigure.cast(p);}
+      case FAULT_LINE,ERUPTION,DARK_HAND -> {return EarthSpells.cast(p,this);}
+      case SHEPHERD,SPEED,HELLO_KITTY,EXTINGUISH,MOLTING,MOB_MAGNET,CONFUSION,LINE_DRAWN,GRAVITY -> {return SpellFields.cast(p,this);}
       default -> {return SpellTerrain.cast(p,this);}
     }
   }

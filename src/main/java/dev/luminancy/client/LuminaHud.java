@@ -26,9 +26,14 @@ public final class LuminaHud {
   static void syncCooldowns(CompoundTag snapshot) {
     cooldowns.clear();
     for (var spell : Spell.values()) {
-      var timer = snapshot.getLongArray(spell.name());
+      var timer = snapshot.getLongArray(spell.id);
       if (timer.length == 2 && timer[1] > 0) cooldowns.put(spell, new Timer(timer[0], timer[1]));
     }
+  }
+
+  static int remaining(Spell s,long tick){
+    var timer=cooldowns.get(s);
+    return timer==null?0:(int)Math.max(0,timer.end()-tick);
   }
 
   static float ready(Spell spell, long tick, float partialTick) {
@@ -98,8 +103,8 @@ public final class LuminaHud {
       pose.translate(right?x-WIDTH:x,bottom,0);
       pose.mulPose(Axis.ZP.rotationDegrees(-90));
     }else pose.translate(right?x-LENGTH:x,bottom-WIDTH,0);
-    float progress = cooldowns.isEmpty() ? 1 :
-        ready(Spell.active(Spell.accessible(player, wand)), mc.level.getGameTime(), event.getPartialTick());
+    var spell=Spell.active(Spell.accessible(player,wand));
+    float progress=ready(spell,mc.level.getGameTime(),event.getPartialTick());
     pose.pushPose();
     pose.translate(56,15,0);
     boolean mirrored = !vertical && right;
@@ -124,6 +129,19 @@ public final class LuminaHud {
       else g.fill(20,22,20+Math.round(CHANNEL*fill),27,((int)(155*(1-age/9))<<24)|0xffffff);
     }
     pose.popPose();
-
+    // Keep the name upright above the complete graphic, including vertical wands.
+    if(spell!=null){
+      var title=spell.title();
+      int width=mc.font.width(title);
+      float scale=Math.min(1,(LENGTH-4f)/Math.max(1,width));
+      int margin=(int)Math.ceil(width*scale/2)+3;
+      int center=net.minecraft.util.Mth.clamp(x+(right?-1:1)*span/2,margin,w-margin);
+      int top=bottom-(vertical?LENGTH:WIDTH);
+      pose.pushPose();
+      pose.translate(center,top-2-Math.ceil(mc.font.lineHeight*scale),0);
+      pose.scale(scale,scale,1);
+      g.drawCenteredString(mc.font,title,0,0,0xfff0db);
+      pose.popPose();
+    }
   }
 }

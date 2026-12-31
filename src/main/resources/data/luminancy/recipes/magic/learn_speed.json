@@ -1,0 +1,18 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "novice",
+  "spell": "luminancy:speed",
+  "items": {
+    "minecraft:sugar": 4,
+    "minecraft:feather": 2
+  },
+  "spectra": {
+    "red": 30,
+    "green": 10
+  },
+  "luminall": 100,
+  "ticks": 60,
+  "lumina": 25,
+  "cooldown": 400
+}

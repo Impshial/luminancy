@@ -1,0 +1,20 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "adept",
+  "spell": "luminancy:firestarter",
+  "items": {
+    "minecraft:blaze_rod": 2,
+    "minecraft:magma_cream": 2,
+    "minecraft:soul_sand": 4,
+    "minecraft:sugar": 4
+  },
+  "spectra": {
+    "orange": 120,
+    "green": 60
+  },
+  "luminall": 400,
+  "ticks": 180,
+  "lumina": 100,
+  "cooldown": 900
+}

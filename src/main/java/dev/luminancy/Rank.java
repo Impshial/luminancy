@@ -29,8 +29,8 @@ public enum Rank {
     if(stack.getItem() instanceof LuminanceWandItem){
       WandParts.of(stack).ranked(this).write(result);
       Lumina.clampStored(result);
-      if(Spell.active(result)==null && result.getTagElement("luminancy:spells")!=null)
-        result.getTagElement("luminancy:spells").remove("Active");
+      if(Spell.active(result)==null && result.getTagElement(Spell.KEY)!=null)
+        result.getTagElement(Spell.KEY).remove("Active");
     }
     return result;
   }

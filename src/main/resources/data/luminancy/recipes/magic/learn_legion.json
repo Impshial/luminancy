@@ -1,0 +1,21 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "expert",
+  "spell": "luminancy:legion",
+  "items": {
+    "minecraft:black_concrete": 3,
+    "minecraft:soul_soil": 6,
+    "minecraft:ender_pearl": 3,
+    "minecraft:iron_block": 1
+  },
+  "spectra": {
+    "violet": 200,
+    "green": 100,
+    "red": 80
+  },
+  "luminall": 650,
+  "ticks": 260,
+  "lumina": 350,
+  "cooldown": 6000
+}

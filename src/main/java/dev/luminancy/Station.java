@@ -188,7 +188,7 @@ public final class Station extends BlockEntity implements MenuProvider {
     var wand=inventory.getItem(0);
     if(!wand.is(Luminancy.LUMINANCE_WAND.get())||wand.getCount()!=1)return "wand";
     if(!Rank.of(wand).meets(r.rank()))return "rank";
-    if(Knowledge.get(p.getServer()).knows(p.getUUID(),r,wand))return "known";
+    if(Knowledge.get(p.getServer()).knows(p.getUUID(),r))return "known";
     return supplies(r,amount(),r.fluid(),r.spectra());
   }
   String supplies(MagicRecipe r,int stored,int cost,java.util.Map<Optics.Color,Integer> required){
@@ -203,7 +203,7 @@ public final class Station extends BlockEntity implements MenuProvider {
     status=check(actor,r);
     if(!status.equals("running"))return false;
     researchRevision=Knowledge.get(actor.server).revision(actor.getUUID());
-    owner=actor.getUUID();work=r.id().toString();ticks=0;duration=r.ticks();cost=r.fluid();setChanged();return true;
+    owner=actor.getUUID();work=r.spell().id;ticks=0;duration=r.ticks();cost=r.fluid();setChanged();return true;
   }
   void cancel(){batch=null;work="";owner=null;ticks=duration=cost=0;status="idle";setChanged();}
   private void process(){
@@ -211,8 +211,9 @@ public final class Station extends BlockEntity implements MenuProvider {
     if(owner==null){cancel();return;}
     var actor=level.getServer().getPlayerList().getPlayer(owner);
     if(actor==null||!actor.isAlive()||actor.isSpectator()){status="offline";return;}
-    var found=level.getRecipeManager().byKey(new ResourceLocation(work)).orElse(null);
-    if(!(found instanceof MagicRecipe r)){cancel();return;}
+    var spell=Spell.byId(work);
+    var r=spell==null?null:spell.recipe(level);
+    if(r==null){cancel();return;}
     // An unloaded crafter must not restore cleared knowledge when its chunk returns.
     var knowledge=Knowledge.get(actor.server);
     if(researchRevision!=knowledge.revision(owner)
@@ -276,7 +277,9 @@ public final class Station extends BlockEntity implements MenuProvider {
       tag.putString("Work",work);tag.putBoolean("Owner",p.getUUID().equals(owner));
     }
     if(kind==WAND_CRAFTER){
-      tag.putInt("Learned",Knowledge.get(p.server).learned(p.getUUID()));
+      var learned=new net.minecraft.nbt.ListTag();
+      Knowledge.get(p.server).learned(p.getUUID()).forEach(id->learned.add(net.minecraft.nbt.StringTag.valueOf(id)));
+      tag.put("Learned",learned);
       tag.putInt("Tab",menu.tab().ordinal());
     }
     tag.putString("Status",status);tag.putInt("Ticks",ticks);tag.putInt("Duration",duration);

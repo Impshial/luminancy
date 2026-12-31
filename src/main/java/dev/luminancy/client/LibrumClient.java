@@ -76,7 +76,7 @@ public final class LibrumClient {
   }
 
   @SubscribeEvent public static void screen(ScreenEvent.Opening event) { clear(); }
-  @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { clear(); reader=null; done=java.util.Set.of(); dev.luminancy.Spell.clientAccess(-1); MagicClient.notes=new net.minecraft.nbt.CompoundTag(); }
+  @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { clear(); reader=null; done=java.util.Set.of(); dev.luminancy.Spell.clientAccess(java.util.Set.of()); MagicClient.notes=new net.minecraft.nbt.CompoundTag(); }
   @SubscribeEvent public static void unload(LevelEvent.Unload event) {
     if (event.getLevel().isClientSide()) clear();
   }

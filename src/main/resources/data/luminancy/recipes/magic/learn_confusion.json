@@ -1,0 +1,19 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "adept",
+  "spell": "luminancy:confusion",
+  "items": {
+    "minecraft:fermented_spider_eye": 2,
+    "minecraft:brown_mushroom": 4,
+    "minecraft:redstone": 6
+  },
+  "spectra": {
+    "cyan": 100,
+    "violet": 60
+  },
+  "luminall": 350,
+  "ticks": 160,
+  "lumina": 80,
+  "cooldown": 600
+}

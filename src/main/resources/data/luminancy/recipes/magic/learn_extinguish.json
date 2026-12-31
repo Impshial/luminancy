@@ -1,0 +1,18 @@
+{
+  "type": "luminancy:magic",
+  "kind": "learn",
+  "rank": "novice",
+  "spell": "luminancy:extinguish",
+  "items": {
+    "minecraft:snowball": 4,
+    "minecraft:clay_ball": 2
+  },
+  "spectra": {
+    "cyan": 30,
+    "orange": 10
+  },
+  "luminall": 100,
+  "ticks": 60,
+  "lumina": 15,
+  "cooldown": 100
+}
