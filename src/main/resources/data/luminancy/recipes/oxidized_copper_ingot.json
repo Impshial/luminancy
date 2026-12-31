@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [{ "item": "minecraft:oxidized_copper" }],
+  "result": { "item": "luminancy:oxidized_copper_ingot", "count": 9 }
+}

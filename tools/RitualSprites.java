@@ -18,9 +18,9 @@ class RitualSprites {
   static int shade(int base,int value){return base+0x010101*value;}
   static int brick(int x,int y){
     int u=(x+(y/4%2)*4)%8, v=y%4;
-    if(u==0||v==0)return shade(0x27202c,noise(x,y,5));
-    return shade(0x483b4e,noise(x,y,8)+noise((x+(y/4%2)*4)/8,y/4,9)
-        +(v==1?8:v==3?-7:0)+(u==1?3:u==7?-5:0));
+    if(u==0||v==0)return shade(0x100d15,noise(x,y,3));
+    return shade(0x251f2c,noise(x,y,6)+noise((x+(y/4%2)*4)/8,y/4,6)
+        +(v==1?6:v==3?-4:0)+(u==1?2:u==7?-3:0));
   }
   static int cornerstone(int x,int y,boolean lit){
     // Mirror the diamond and four-point star around the central 2x2 pixels.
@@ -150,11 +150,12 @@ class RitualSprites {
   }
   public static void main(String[] args)throws Exception{
     if(args.length==1 && args[0].equals("--pylon")){pylon();return;}
-    inlays();
-    if(args.length==1 && args[0].equals("--inlays"))return;
+    if(args.length==1 && args[0].equals("--inlays")){inlays();return;}
     sprite("block/ritual_platform",16,RitualSprites::brick);
     sprite("block/ritual_cornerstone",16,(x,y)->cornerstone(x,y,false));
     sprite("block/ritual_cornerstone_lit",16,(x,y)->cornerstone(x,y,true));
+    if(args.length==1 && args[0].equals("--bricks"))return;
+    inlays();
     sprite("block/altar_top",32,(x,y)->{
       double a=Math.abs(x-15.5),b=Math.abs(y-15.5),r=Math.hypot(a,b);
       if(edge(x,y,32)==0)return 0x514263;

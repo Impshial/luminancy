@@ -83,6 +83,9 @@ public final class Walnut {
         g.fill(x+1,y+1,x+w-1,y+h-1,active && isHoveredOrFocused()?0xffffda79:0xffab6c31);
         g.fillGradient(x+2,y+2,x+w-2,y+h-2,selected()?0xffd88a2e:0xff633414,selected()?0xff8c4313:0xff48220f);
       }
+      drawLabel(g,x,y,w,h);
+    }
+    void drawLabel(GuiGraphics g,int x,int y,int w,int h) {
       g.drawCenteredString(Minecraft.getInstance().font,getMessage(),x+w/2,y+(h-8)/2,active?TEXT:0xb3967e);
     }
   }

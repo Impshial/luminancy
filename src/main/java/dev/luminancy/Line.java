@@ -11,6 +11,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
@@ -40,7 +41,7 @@ public final class Line extends BlockEntity {
   public int faces(){return links|(ports&~blocked);}
   public int caps(){return ports&pulls&~blocked;}
   static int bit(Direction d){return 1<<d.ordinal();}
-  @Override public void onLoad(){super.onLoad();if(!isRemoved() && level instanceof ServerLevel w)Transport.grid(w).add(this);}
+  @Override public void onLoad(){super.onLoad();if(!isRemoved() && level instanceof ServerLevel w){Transport.grid(w).add(this);if(spectra)StorageLight.refresh(this);}}
   private void detach(){
     observed.clear();
     if(level instanceof ServerLevel w)Transport.detach(w,this);
@@ -51,6 +52,7 @@ public final class Line extends BlockEntity {
   void motion(Transport.Payload next){
     if(!Objects.equals(payload,next)){
       payload=next;
+      if(spectra)StorageLight.refresh(this);
       level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),2);
     }
   }
@@ -108,12 +110,25 @@ public final class Line extends BlockEntity {
     return !isRemoved()&&level==p.level()&&level.mayInteract(p,worldPosition)
         &&LuminaHooks.get().canProcess(p.serverLevel(),worldPosition,p.getUUID());
   }
-  public boolean retracted(Direction d){return d!=null && ((gaps|(ports&blocked))&bit(d))!=0;}
-  // Only the actual end of an arm or the exposed center face can be a joint.
+  int retractedMask(){return gaps|(ports&blocked);}
+  public boolean retracted(Direction d){return d!=null && (retractedMask()&bit(d))!=0;}
+  public boolean preview(Player p){
+    return retractedMask()!=0 && !p.isSpectator() && !p.isShiftKeyDown() && p.isHolding(LuminanceWandItem::wrench);
+  }
+  // Local coordinates. Give the Wrench one extra pixel on each side of the missing arm.
+  public AABB missingArm(Direction d,boolean padded){
+    var normal=Vec3.atLowerCornerOf(d.getNormal());
+    double radius=(spectra?3:4)/16d;
+    double width=radius+(padded?1/16d:0);
+    var center=new Vec3(.5,.5,.5);
+    return new AABB(center.add(normal.scale(radius)),center.add(normal.scale(.5)))
+        .inflate(normal.x==0?width:0,normal.y==0?width:0,normal.z==0?width:0);
+  }
   public Direction target(Vec3 hit,Direction face){
     var offset=hit.subtract(worldPosition.getCenter());
     double radius=(spectra?3:4)/16d;
-    Direction best=null;
+    Direction best=null,ghost=null;
+    double ghostDistance=0;
     double farthest=5/16d-.0001;
     for(var d:Direction.values()){
       var normal=Vec3.atLowerCornerOf(d.getNormal());
@@ -125,9 +140,19 @@ public final class Line extends BlockEntity {
       if((faces()&bit(d))!=0 && distance>=farthest && lateral<=armRadius+.0001){
         best=d;farthest=distance;
       }
-      if(face==d && retracted(d) && Math.abs(distance-radius)<.001 && lateral<=radius+.0001)return d;
+      if(face!=null && retracted(d)){
+        if(face==d && Math.abs(distance-radius)<.001 && lateral<=radius+.0001)return d;
+        // Only accept a hit on the selection surface. A delayed click on the old
+        // narrower arm must not reconnect it after another player has cut it.
+        var arm=missingArm(d,true);
+        var local=offset.add(.5,.5,.5);
+        if((distance>ghostDistance || distance==ghostDistance && face==d)
+            && arm.inflate(.0001).contains(local) && !arm.contains(local.relative(face,.001))){
+          ghost=d;ghostDistance=distance;
+        }
+      }
     }
-    return best;
+    return best!=null?best:ghost;
   }
   private Component text(String key){return Component.translatable("luminancy.network."+key);}
   public Component description(){

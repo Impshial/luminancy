@@ -176,6 +176,42 @@ public final class AlchemyChecks {
     k.reset(p);
   }
 
+  public static void repeat(Station t,ServerPlayer p,ServerPlayer other){
+    var menu=new StationMenu(94,p.getInventory(),t);p.containerMenu=menu;
+    equip(p,Rank.MASTER);
+    prepare(t,Items.COAL,64,Color.RED);
+    var output=new ItemStack(Items.DIAMOND,64);
+    t.inventory.setItem(2,output);
+    check(menu.clickMenuButton(p,StationMenu.LOCK) && menu.state.getBoolean("Locked"),"lock while full");
+    for(int i=0;i<35;i++)t.tick();
+    check(!t.busy() && t.amount()==2000 && output.getCount()==64,"pause at full output");
+    if(other!=null){
+      var second=new StationMenu(95,other.getInventory(),t);other.containerMenu=second;
+      check(!second.clickMenuButton(other,StationMenu.STOP) && !second.clickMenuButton(other,StationMenu.LOCK)
+          && !second.clickMenuButton(other,StationMenu.UNLOCK),"only initiating viewer controls repeat");
+      second.removed(other);other.containerMenu=other.inventoryMenu;
+    }
+    t.inventory.removeItem(2,1);t.tick();
+    check(t.busy(),"resume when space opens");
+    menu.clicked(3,0,PICKUP,p);
+    for(int i=0;i<35;i++)t.tick();
+    check(!t.busy() && t.amount()==2000 && menu.state.getBoolean("Locked"),"pause on gear loss");
+    menu.clicked(3,0,PICKUP,p);t.tick();
+    check(t.busy() && menu.clickMenuButton(p,StationMenu.STOP) && !t.busy()
+        && !menu.state.getBoolean("Locked"),"stop cancels and unlocks");
+    for(int i=0;i<35;i++)t.tick();
+    check(t.amount()==2000 && t.inventory.getItem(0).getCount()==64 && !t.busy()
+        && !menu.clickMenuButton(p,StationMenu.STOP),"stop never spends or restarts");
+    check(menu.clickMenuButton(p,StationMenu.LOCK),"relock");t.tick();
+    check(menu.clickMenuButton(p,StationMenu.UNLOCK) && t.busy() && !menu.state.getBoolean("Locked"),
+        "unlock keeps current batch");
+    check(menu.clickMenuButton(p,StationMenu.LOCK),"repeat from active batch");
+    menu.removed(p);p.containerMenu=p.inventoryMenu;
+    t.tick();
+    check(!t.busy() && t.amount()==2000 && !t.view(p,menu).getBoolean("Locked"),"close clears repeat");
+    System.out.println("QA_PASS repeat output pause, gear interruption, resume, Stop, Unlock and close");
+  }
+
   public static void catalog(Station t,ServerPlayer p)throws Exception{
     var menu=new StationMenu(92,p.getInventory(),t);p.containerMenu=menu;
     var knowledge=Knowledge.get(p.server);

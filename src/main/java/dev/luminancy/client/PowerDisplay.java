@@ -72,6 +72,7 @@ public final class PowerDisplay {
   public static boolean receive(String kind,CompoundTag n){
     var mc=Minecraft.getInstance();
     if(mc.level==null)return false;
+    if(kind.equals("sanctuary")){SanctuaryShell.receive(n);return true;}
     if(kind.equals("float_block")){
       floating=n.contains("State")?Block.stateById(n.getInt("State")):null;
       return true;
@@ -91,7 +92,7 @@ public final class PowerDisplay {
     return true;
   }
   @SubscribeEvent public static void clear(LevelEvent.Unload e){
-    if(e.getLevel().isClientSide()){light.clear();outline.clear();floating=null;echoEnd=0;lastKey=0;terrain=null;shaded=null;InlayDisplay.entities.clear();bench=new CompoundTag();}
+    if(e.getLevel().isClientSide()){SanctuaryShell.clear();light.clear();outline.clear();floating=null;echoEnd=0;lastKey=0;terrain=null;shaded=null;InlayDisplay.entities.clear();bench=new CompoundTag();}
   }
   public static void lights(ClientLevel w,Map<Object,LightSources.Moving> out){
     light.values().removeIf(end->end<w.getGameTime());
@@ -183,6 +184,7 @@ public final class PowerDisplay {
   @SubscribeEvent public static void draw(RenderLevelStageEvent e){
     var mc=Minecraft.getInstance();
     if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || mc.level==null)return;
+    SanctuaryShell.draw(mc,e);
     outline.values().removeIf(end->end<mc.level.getGameTime());
     var destination=floatDestination(mc,e.getPartialTick());
     if(outline.isEmpty() && destination==null)return;

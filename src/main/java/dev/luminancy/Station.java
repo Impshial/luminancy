@@ -37,6 +37,9 @@ public final class Station extends BlockEntity implements MenuProvider {
   private String sample="",work="",status="idle";
   private int ticks,duration,cost,paid;
   private AlchemyJob batch;
+  // A repeat request belongs only to the initiating player's open menu.
+  private record Repeat(ServerPlayer player,StationMenu menu){}
+  private Repeat repeat;
   int outcome; // Signed commit sequence for open screens only.
   private String lastSample="";
   private boolean hasBook, running;
@@ -134,8 +137,22 @@ public final class Station extends BlockEntity implements MenuProvider {
     }
   }
   public boolean busy(){return !work.isEmpty();}
-  boolean transmute(ServerPlayer p,StationMenu menu){
-    if(kind!=ALCHEMY_TABLE||busy()||menu.station!=this||!AlchemyJob.present(menu,p))return false;
+  boolean alchemyAction(ServerPlayer p,StationMenu menu,int action){
+    if(kind!=ALCHEMY_TABLE || menu.station!=this || !AlchemyJob.present(menu,p))return false;
+    if(action==StationMenu.TRANSMUTE)return repeat==null && transmute(p,menu);
+    if(action==StationMenu.LOCK){
+      if(repeat!=null || batch!=null && batch.menu!=menu)return false;
+      repeat=new Repeat(p,menu);
+    }else if(action==StationMenu.UNLOCK || action==StationMenu.STOP){
+      if(repeat==null || repeat.menu!=menu)return false;
+      repeat=null;
+      if(action==StationMenu.STOP && batch!=null && batch.menu==menu)cancel();
+    }else return false;
+    menu.broadcastChanges();
+    return true;
+  }
+  private boolean transmute(ServerPlayer p,StationMenu menu){
+    if(busy())return false;
     var row=AlchemyJob.recipe(this);
     if(!AlchemyJob.check(this,p,row).equals("ready"))return false;
     batch=new AlchemyJob(menu,p,row);
@@ -143,17 +160,25 @@ public final class Station extends BlockEntity implements MenuProvider {
     menu.broadcastChanges();
     return true;
   }
-  void close(StationMenu menu){if(batch!=null&&batch.menu==menu)cancel();}
+  void close(StationMenu menu){
+    if(repeat!=null && repeat.menu==menu)repeat=null;
+    if(batch!=null && batch.menu==menu)cancel();
+  }
   // A remove-and-replace pair can arrive between ticks. Invalidate on the first change.
   void validateOutfit(StationMenu menu){
     if(batch!=null && batch.menu==menu && !batch.valid())cancel();
   }
   @Override public void onChunkUnloaded(){
+    repeat=null;
     if(batch!=null)cancel();
     super.onChunkUnloaded();
   }
   private void transmute(){
-    if(batch==null)return;
+    if(repeat!=null && !AlchemyJob.present(repeat.menu,repeat.player))close(repeat.menu);
+    if(batch==null){
+      if(repeat!=null)transmute(repeat.player,repeat.menu);
+      return;
+    }
     if(!batch.valid()){cancel();return;}
     if(++ticks<duration)return;
     batch.commit(level.random.nextDouble());
@@ -255,7 +280,12 @@ public final class Station extends BlockEntity implements MenuProvider {
       tag.putInt("Tab",menu.tab().ordinal());
     }
     tag.putString("Status",status);tag.putInt("Ticks",ticks);tag.putInt("Duration",duration);
-    if(kind==ALCHEMY_TABLE){AlchemyJob.view(this,p,tag);return tag;}
+    if(kind==ALCHEMY_TABLE){
+      tag.putBoolean("Locked",repeat!=null && repeat.menu==menu);
+      tag.putBoolean("Other",repeat!=null && repeat.menu!=menu || batch!=null && batch.menu!=menu);
+      AlchemyJob.view(this,p,tag);
+      return tag;
+    }
     tag.putInt("Cost",cost);tag.putInt("Paid",paid);
     return tag;
   }
@@ -296,7 +326,7 @@ public final class Station extends BlockEntity implements MenuProvider {
     }
     for(int i=0;i<inventory.getContainerSize();i++)inventory.setItem(i,ItemStack.of(n.getCompound("Slot"+i)));
     fuel.readFromNBT(n.getCompound("Tank"));
-    if(kind==ALCHEMY_TABLE){batch=null;owner=null;work="";ticks=duration=0;status="idle";return;}
+    if(kind==ALCHEMY_TABLE){batch=null;repeat=null;owner=null;work="";ticks=duration=0;status="idle";return;}
     tanks.read(n);
     owner=n.hasUUID("Owner")?n.getUUID("Owner"):null;
     researchRevision=n.getLong("ResearchRevision");

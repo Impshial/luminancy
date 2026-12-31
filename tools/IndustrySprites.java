@@ -53,8 +53,47 @@ class IndustrySprites {
       ImageIO.write(frame,"png",new File(dir,scale==1?"tank_frame.png":"spectra_tank_frame.png"));
     }
   }
+  static void mortar()throws Exception{
+    var grain=new Random(124);
+    int[] stone={0xff4c4a4c,0xff606063,0xff666669,0xff777579,0xff848486,0xffa2a1a3,0xffb4b3b4};
+    int[] wood={0xff5f2f13,0xff82421b,0xffa55e2d,0xffbd753a,0xffdd9952};
+    for(int y=0;y<16;y++)for(int x=0;x<16;x++){
+      int base=switch(y){case 10 -> 5;case 11 -> 3;case 12,13 -> 2;case 14 -> 1;case 15 -> 0;default -> 4;};
+      image.setRGB(x,y,stone[base+grain.nextInt(2)]);
+    }
+    save("block/mortar_stone");
+    for(int x=0;x<16;x++)for(int y=0;y<16;y++){
+      int base=y==1 || y==11 ? 0 : y==0 || y==10 ? 3 : 1+(x%2);
+      image.setRGB(x,y,wood[base+(grain.nextInt(4)==0?1:0)]);
+    }
+    save("block/pestle_wood");
+  }
+  static void flux()throws Exception{
+    sprite("astral_flux","ff47265f ff69419a ff9556d9 ffbf81fb ffe2baff fffff3ff " +
+      "ff713513 ffad5414 ffd68113 fff7ac1d ffffd552 fffff298 ffffffe0",
+      "................",
+      "..........00....",
+      ".........050....",
+      "........05430...",
+      "...00..044320...",
+      "...0430543210...",
+      "...054043210.00.",
+      "....03243210640.",
+      "...68b91216b320.",
+      "..6acba89ba9076.",
+      ".69ba349acb9886.",
+      ".6a93228a9832176",
+      "689a87b987721876",
+      "678867787986676.",
+      ".66..66666..66..",
+      "................");
+  }
   public static void main(String[] args)throws Exception{
     if(args.length==1 && args[0].equals("--tank-frame")){tankFrames();return;}
+    if(args.length==1 && args[0].equals("--mortar")){mortar();return;}
+    flux();
+    if(args.length==1 && args[0].equals("--flux"))return;
+    mortar();
     casing();save("block/athanor_back");
     casing();rect(4,4,8,8,0xff332f39);rect(5,5,6,6,0xff413e4b);sigil(7);save("block/athanor_side");
     casing();rect(4,4,8,8,0xff59515d);rect(5,5,6,6,0xff2a2633);rect(6,6,4,4,0xff100e16);

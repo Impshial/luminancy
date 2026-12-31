@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:block",
+  "pools": [{
+    "rolls": 1,
+    "entries": [{ "type": "minecraft:dynamic", "name": "luminancy:mortar_tool" }],
+    "conditions": [{ "condition": "minecraft:survives_explosion" }]
+  }]
+}

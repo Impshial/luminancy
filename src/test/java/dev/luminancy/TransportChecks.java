@@ -10,6 +10,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.*;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraftforge.fluids.FluidStack;
 import static dev.luminancy.Optics.Color.*;
 import static net.minecraft.core.Direction.*;
@@ -47,7 +48,72 @@ public final class TransportChecks {
     return new BlockPos(spectra?4:-7,-57,layout*3-10);
   }
   private static final BlockPos LIQUID=new BlockPos(-6,-60,11);
+  private static final BlockPos RESERVOIR=new BlockPos(0,-60,8);
+  // Run before prepare() in an otherwise dark area. Let the light engine propagate
+  // between placing, filling, checking and draining these fixtures.
+  private static final BlockPos LIGHTS=new BlockPos(-4,-60,0), HOT=LIGHTS.west(10);
+  public void placeLights(){
+    for(var entry:Industry.CREATIVE_TANKS.entrySet()){
+      var state=entry.getValue().get().defaultBlockState();
+      check(StorageLight.hue(state)==entry.getKey().rgb,"creative color "+entry.getKey());
+    }
+    put(HOT,Luminall.TANK.get());
+    put(HOT.east(3),Luminall.TANK.get());
+    put(HOT.east(6),Luminall.TANK.get());
+    put(LIGHTS,Industry.CREATIVE_TANKS.get(BLUE).get());
+    put(LIGHTS.east(),Industry.CONDUIT.get());
+    put(LIGHTS.east(2),Industry.TANK.get());
+    put(LIGHTS.east(5),SpectraEquipment.RESERVOIR.get());
+    put(LIGHTS.east(8),Industry.TANK.get());
+  }
+  public void fillLights(){
+    stock(HOT,LAVA,4000);
+    stock(HOT.east(3),WATER,4000);
+    stock(HOT.east(6),new FluidStack(Luminall.SOURCE.get(),1),4000);
+    cycle(LIGHTS.east(),8);
+    click(LIGHTS.east(),WEST);
+    ((SpectraReservoirBlockEntity)level.getBlockEntity(LIGHTS.east(5))).set(new SpectraContents(RED,700));
+    stock(LIGHTS.east(8),VIOLET,11000);
+  }
+  private void emission(BlockPos pos,int light,Optics.Color color){
+    var state=level.getBlockState(pos);
+    check(state.getLightEmission(level,pos)==light,"emission "+pos+" "+state);
+    if(color!=null)check(StorageLight.hue(state)==color.rgb,"wrong color "+pos+" "+state);
+  }
+  public void lit(){
+    emission(HOT,15,null);
+    emission(HOT.east(3),0,null);
+    emission(HOT.east(6),3,null);
+    for(int i=0;i<3;i++)emission(LIGHTS.east(i),6,BLUE);
+    emission(LIGHTS.east(5),6,RED);
+    emission(LIGHTS.east(8),6,VIOLET);
+    check(level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK,HOT.above())==14,"lava propagation");
+    check(level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK,LIGHTS.east().above())==5,"duct propagation");
+  }
+  public void drainLights(){
+    stock(HOT,LAVA,0);
+    stock(HOT.east(6),new FluidStack(Luminall.SOURCE.get(),1),0);
+    click(LIGHTS.east(),WEST);
+    stock(LIGHTS.east(2),BLUE,0);
+    ((SpectraReservoirBlockEntity)level.getBlockEntity(LIGHTS.east(5))).set(SpectraContents.EMPTY);
+    stock(LIGHTS.east(8),VIOLET,0);
+    stock(LIGHTS.east(8),GREEN,400);
+  }
+  public void drained(){
+    emission(HOT,0,null);
+    emission(HOT.east(6),0,null);
+    emission(LIGHTS,6,BLUE);
+    emission(LIGHTS.east(),0,WHITE);
+    emission(LIGHTS.east(2),0,WHITE);
+    emission(LIGHTS.east(5),0,WHITE);
+    emission(LIGHTS.east(8),6,GREEN);
+    check(level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK,HOT.above())==0,"residual lava light");
+    for(int i=0;i<=18;i++)level.removeBlock(HOT.east(i),false);
+  }
   public void prepare(){
+    put(RESERVOIR,SpectraEquipment.RESERVOIR.get());
+    put(RESERVOIR.east(),Industry.CONDUIT.get());
+    put(RESERVOIR.east(2),Industry.TANK.get());
     put(LIQUID,Luminall.TANK.get());
     put(LIQUID.east(),Industry.PIPE.get());
     put(LIQUID.east(2),Luminall.TANK.get());
@@ -107,6 +173,7 @@ public final class TransportChecks {
       check(line(e).retracted(d)&&!line(e).endpoint(d),"Blocked "+d);
     }
     check(line(e).faces()==0 && line(e).network.ends.isEmpty(),"blocked stub");
+    blockedTargets(e);
     for(var d:Direction.values())click(e,d);
     check(line(e).faces()==63&&line(e).caps()==0,"all receiving");
     for(int z:new int[]{0,5,10,-10}){
@@ -140,6 +207,46 @@ public final class TransportChecks {
     check(line(center).retracted(EAST)&&line(center).retracted(NORTH),"neighbor refresh");
     click(e,DOWN);click(e,DOWN);
   }
+  private void blockedTargets(BlockPos p){
+    var part=line(p);
+    var state=part.getBlockState();
+    var hand=InteractionHand.MAIN_HAND;
+    var held=player.getItemInHand(hand);
+    var wand=new ItemStack(Luminancy.LUMINANCE_WAND.get());
+    wand.getOrCreateTag().putInt("Mode",3);
+    player.setItemInHand(hand,wand);
+    try{
+      var ctx=CollisionContext.of(player);
+      var outline=state.getShape(level,p,ctx);
+      var solid=state.getCollisionShape(level,p,ctx);
+      check(part.target(p.getCenter().add(0,(part.spectra?3:4)/16d,0),UP)==UP,"exposed face");
+      for(var d:Direction.values()){
+        var across=d.getAxis()==Direction.Axis.Y?EAST:UP;
+        var normal=Vec3.atLowerCornerOf(d.getNormal());
+        var side=Vec3.atLowerCornerOf(across.getNormal());
+        var lateral=normal.cross(side);
+        for(double depth:new double[]{5.25,6.5,7.75})for(double edge:new double[]{0,part.spectra?3.5:4.5}){
+          var to=p.getCenter().add(normal.scale(depth/16)).add(lateral.scale(edge/16));
+          var from=to.add(side.scale(.49));
+          var hit=outline.clip(from,to,p);
+          check(hit!=null && part.target(hit.getLocation(),hit.getDirection())==d,"Wrench gap "+d);
+          check(solid.clip(from,to,p)==null && state.getShape(level,p).clip(from,to,p)==null,"clear gap "+d);
+        }
+      }
+      player.setShiftKeyDown(true);
+      check(state.getShape(level,p,ctx)==solid,"no hidden pickup");
+      player.setShiftKeyDown(false);
+      player.setItemInHand(hand,ItemStack.EMPTY);
+      check(state.getShape(level,p,CollisionContext.of(player))==solid,"ordinary selection");
+      player.setItemInHand(hand,wand);
+      move(p);
+      var to=p.getCenter().add(.43,0,0);
+      var hit=outline.clip(to.add(0,.49,0),to,p);
+      player.gameMode.useItemOn(player,level,wand,hand,hit);
+      check(part.endpoint(EAST) && !part.retracted(EAST) && !part.enabled(),"ghost restores only the contact");
+      click(p,EAST);click(p,EAST);
+    }finally{player.setShiftKeyDown(false);player.setItemInHand(hand,held);}
+  }
   private void groups(boolean spectra){
     Object type=spectra?YELLOW:WATER;
     for(int i=0;i<5;i++){
@@ -165,20 +272,49 @@ public final class TransportChecks {
     }
   }
   private void any(){
+    var reservoir=(SpectraReservoirBlockEntity)level.getBlockEntity(RESERVOIR);
+    var pipe=RESERVOIR.east();var source=pipe.east();
+    stock(source,RED,153);
+    cycle(pipe,8);click(pipe,EAST);
+    line(pipe).network.route(level);
+    check(reservoir.contents().equals(new SpectraContents(RED,100)) && tank(source).total()==53,
+        "Any fills empty reservoir from ordinary tank");
+    line(pipe).network.route(level);
+    check(reservoir.contents().units()==153 && tank(source).total()==0,"Any finishes reservoir transfer");
+    stock(source,YELLOW,100);
+    line(pipe).network.route(level);
+    check(reservoir.contents().equals(new SpectraContents(RED,153)) && tank(source).total()==100,
+        "Any cannot mix reservoir colors");
     for(int i=1;i<=8;i++){
       cycle(ANY,1);check(i==8?line(ANY).any():line(ANY).color()==Optics.Color.values()[i],"mode "+i);
     }
     for(int i=0;i<3;i++)click(ANY.east(i*2),NORTH);
+    // Isolate the spare receiver while three creative sources share three tanks.
+    click(ANY,WEST);click(ANY,WEST);
+    var left=ANY.south();var middle=ANY.east(2).south();var right=ANY.east(4).south();
+    stock(left,RED,1);stock(right,CYAN,1);
     var net=line(ANY).network;
     net.route(level);
-    check(!line(ANY).moving() && tank(ANY.west()).total()==0,"Any untyped");
-    stock(ANY.east(2).south(),YELLOW,1);
-    net.route(level);
-    check(line(ANY).movingColor()==YELLOW&&tank(ANY.east(2).south()).total()==101,"only Lux");
-    stock(ANY.south(),RED,1);stock(ANY.east(4).south(),CYAN,1);
+    check(line(ANY).movingColor()==YELLOW && tank(middle).kind()==YELLOW && tank(middle).total()==100
+        && tank(left).total()==1 && tank(right).total()==1,"unmatched Lux starts empty tank");
     for(int i=0;i<3;i++)net.route(level);
-    check(tank(ANY.south()).total()==101&&tank(ANY.east(4).south()).total()==101
-        &&tank(ANY.east(2).south()).total()==201 && tank(ANY.west()).total()==0,"fair Any");
+    check(tank(left).total()==101 && tank(right).total()==101 && tank(middle).total()==200
+        && tank(ANY.west()).total()==0,"fair Any with blocked spare");
+    stock(left,RED,0);stock(middle,YELLOW,0);stock(right,CYAN,0);
+    for(int i=0;i<3;i++)net.route(level);
+    var colors=java.util.EnumSet.noneOf(Optics.Color.class);
+    for(var pos:List.of(left,middle,right)){
+      check(tank(pos).total()==100,"one batch per empty tank");
+      colors.add((Optics.Color)tank(pos).kind());
+    }
+    check(colors.equals(java.util.EnumSet.of(RED,YELLOW,CYAN)),"three empty tanks get distinct colors");
+    for(var pos:List.of(left,middle,right))stock(pos,tank(pos).kind(),tank(pos).limit());
+    net.route(level);
+    check(!line(ANY).moving(),"full tanks stop Any");
+    click(ANY,WEST);
+    line(ANY).network.route(level);
+    check(tank(ANY.west()).total()==100 && colors.contains(tank(ANY.west()).kind()),
+        "any available color starts a spare tank even when all colors have destinations");
   }
   private void meter(BlockPos pos){
     boolean spectra=pos==METER;

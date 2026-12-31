@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.12.1 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.12.4 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
 
 ## Getting started
 
@@ -8,6 +8,22 @@ Luminancy 0.12.1 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge
 2. Craft an Infusing Pedestal and a Lumina Collector. The Collector recipe uses stone in the four corners, an empty Reservoir in the center and one uncharged Lumite Shard each above and below it. Leave the middle left and right slots empty.
 3. Place the Collector near vegetation and the pedestal within eight blocks of the Collector. Let the Collector gather 250 mB of Luminall. Right-click the pedestal corners with five raw shards, in batches of up to four. Each costs 50 mB. No wand is needed.
 4. Surround another uncharged shard with four glass blocks to make an Empty Core. Surround that core with four infused shards to make a Lumina Core. Use the fifth infused shard and the core to make the Wand Head, then assemble the [Luminance Wand](#luminance-wand). It starts empty.
+
+## Shared materials
+
+Craft one Mortar and Pestle at a crafting table. Use ordinary stone and two sticks in this orientation.
+
+| Left | Center | Right |
+| --- | --- | --- |
+| | | Stick |
+| Stone | Stick | Stone |
+| | Stone | |
+
+Combine the tool with one completely uncharged Lumite Shard in either crafting grid for **2 Lumite Dust**. The mortar lasts 256 batches (512 dust). Place it on a solid surface for decoration. Picking it back up preserves its wear and name.
+
+Craft one full, unwaxed Oxidized Copper block into **9 Oxidized Copper Ingots**. Cut pieces, stairs and slabs cannot be used. The ingots are separate from ordinary copper.
+
+Add-ons can reference `luminancy:lumite_dust` and `luminancy:oxidized_copper_ingot` directly. Luminancy works without either add-on.
 
 ## Infusing Pedestal recipes
 
@@ -134,7 +150,9 @@ The Alchemy Table and Wand Crafter each accept 2,000 mB of Luminall by pipe or c
 
 **Alchemy Table** — In an Athanor, combine one Diamond, Amethyst Shard or Emerald with Sugar, Gunpowder, 100 mB of Luminall and 10 SU of a single Spectra. In five seconds you get its Transmutation Crystal with 256 durability. Each has its own cut. The Ignis crystal is the flame in the mist.
 
-Change equipment in the four slots left of the Alchemy Table inventory. Shift-click a Vestment to equip it in an empty slot. Changing equipment during a reaction cancels it without spending ingredients. Wear all four Vestments. Your lowest piece sets the maximum reaction rank. Insert one material stack in Source and one Transmutation Crystal in the mist. Hover over Transmute for requirements. Each click starts one batch. Leave the menu open until the result appears. A success records that direction under Alchemy for you and your Guild. Discover the reverse separately.
+Change equipment in the four slots left of the Alchemy Table inventory. Shift-click a Vestment to equip it in an empty slot. Changing equipment during a reaction cancels it without spending ingredients. Wear all four Vestments. Your lowest piece sets the maximum reaction rank. Insert one material stack in Source and one Transmutation Crystal in the mist. Hover over Transmute for requirements. Click Transmute for one batch. A success records that direction under Alchemy for you and your Guild. Discover the reverse separately.
+
+Click the lock beside Transmute to keep processing while the table is open, including new Source items. Processing pauses when Output is full or a requirement is missing and resumes when ready. Click the lock again to finish just the current batch. Stop cancels the current batch and unlocks. Closing the table also stops automatic processing.
 
 | Minimum rank | Luminall (mB) | Crystal wear |
 |---|---:|---:|
@@ -154,7 +172,7 @@ The Infused Lumite Shard is the basic crystal. In the Athanor, use 100 mB of Lum
 
 ### Costs and timing
 
-The Athanor makes one Astral Flux from two Amethyst Shards, two Glowstone Dust, 200 mB Luminall and 25 SU Essentia in 10 seconds. This interim ingredient replaces the old salt in existing saves. Combine one Prismatic Thread, one Nether Star and one Astral Flux at the Artisan's Bench with 500 mB Luminall and 80 SU Essentia for four Celestial Thread.
+The Athanor makes one Flux from two Amethyst Shards, two Glowstone Dust, 200 mB Luminall and 25 SU Essentia in 10 seconds. Combine one Prismatic Thread, one Nether Star and one Flux at the Artisan's Bench with 500 mB Luminall and 80 SU Essentia for four Celestial Thread.
 
 Each rank adds five spells. The 25 Learn recipes in `data/luminancy/recipes/magic` define ingredients, learning time, casting cost and cooldown in ticks. Each spell has its own cooldown. Press V with an empty Wand to see its unprepared state.
 
@@ -275,11 +293,14 @@ Fluid Tanks have black frames and hold 8,000 mB each by default. Spectra Tanks h
 
 Right-click with an empty Reservoir or Transference Vial to draw Spectra, or a filled one to deposit it. Hold Shift to bypass the transfer. You can place a Reservoir against another while keeping each one's contents. Pack a Fluid Tank to keep its local fluid. Pack a Spectra Tank or mine it with a pickaxe to keep its local SU.
 
+Filled Spectra Tanks, Creative Spectra Tanks, placed Reservoirs and active Spectra Ducts emit level 6 light in the color they contain. Idle ducts stay dark. Fluid Tanks use the fluid's own light level, including 15 for lava and 0 for water.
+
 Use the Luminance Wand in Wrench mode on either system.
 
-- Right-click the body to change the connected run. Spectra Ducts cycle from white Off through Impetus, Ignis, Lux, Vita, Nexus, Spatium, Essentia and Any Spectra. A fixed color can seed an empty receiver. Any cycles its stripe and alternates among colors with matching, already typed destinations. Spectra Collectors only supply.
+- Right-click the body to change the connected run. Spectra Ducts cycle from white Off through Impetus, Ignis, Lux, Vita, Nexus, Spatium, Essentia and Any Spectra. A fixed color can seed an empty receiver. Spectra Collectors only supply.
+- Any Spectra can fill empty Spectra Tanks and Reservoirs with any available color. Colors without a destination get priority. When several colors are available, each pump starts at most one empty tank group or Reservoir so other colors can use the rest. Each group or Reservoir keeps its color until completely empty. An Athanor still needs matching contents.
 - Fluid Pipes start white and Off. Click to enable purple Flow. They carry one compatible Forge fluid per batch, including water, lava and Luminall. Machines that require Luminall still accept only Luminall. Existing pipes start in Flow after upgrading.
-- Click near a seam to separate just that joint. Aim at the exposed center face to reconnect matching runs. Click a device end to cycle Flow-through (receive), Pull (extract) and Blocked. Click its retracted face to restore Flow-through. Off preserves these settings. Shift-right-click with the Wrench to recover one neutral segment.
+- Click near a seam to separate just that joint. Aim anywhere along a missing arm with the Wrench to preview it. Right-click to reconnect matching runs. Click a device end to cycle Flow-through (receive), Pull (extract) and Blocked. Click the missing arm to restore Flow-through. Off preserves these settings. Shift-right-click with the Wrench to recover one neutral segment.
 - Each Pull has its own limit. Two active Pulls can double throughput when there is enough supply and space. Extra receiving contacts share the available amount.
 
 | Transport | Per Pull every 5 ticks | Per Pull at 20 TPS |

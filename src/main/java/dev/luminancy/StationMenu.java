@@ -16,6 +16,7 @@ public final class StationMenu extends AbstractContainerMenu {
   public int split(){return kind==ORRERY?SPLIT:kind==ALCHEMY_TABLE?169:196;}
   public enum Tab { CRAFT, LEARN, ATTUNE }
   public static final int TAB_BUTTON=20;
+  public static final int TRANSMUTE=7,LOCK=9,UNLOCK=10,STOP=11;
   private Tab tab=Tab.CRAFT;
   public Tab tab(){return tab;}
   public final WandEdit edit;
@@ -199,7 +200,7 @@ public final class StationMenu extends AbstractContainerMenu {
       }
       if(tab!=Tab.LEARN)return false;
     }
-    if(kind==ALCHEMY_TABLE)return action==7&&station.transmute(sp,this);
+    if(kind==ALCHEMY_TABLE)return station.alchemyAction(sp,this,action);
     if(action==8&&station.busy()){station.cancel();return true;}
     if(station.busy())return false;
     if(action>=0&&action<7){

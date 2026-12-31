@@ -23,7 +23,8 @@ public final class LightSources {
     if(s.is(Luminancy.LANTERN.get())) return mod?VIOLET:WHITE;
     if(s.is(Luminancy.INFUSED_GLOWSTONE.get())) return mod?LAVENDER:WHITE;
     if(s.is(Luminall.LIQUID.get())) return mod?(Luminall.COLOR&0xffffff):WHITE;
-    return vanilla ? VANILLA.getOrDefault(s.getBlock(),WHITE) : WHITE;
+    int fallback = mod ? StorageLight.hue(s) : WHITE;
+    return vanilla ? VANILLA.getOrDefault(s.getBlock(),fallback) : fallback;
   }
   public static int storageBand(double units,int capacity){return Math.min(4,1+(int)(units/capacity*4));}
   /** A point is a zero-length segment. Light levels are visual levels, in [0,15]. */

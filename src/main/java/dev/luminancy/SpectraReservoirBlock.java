@@ -18,11 +18,11 @@ public final class SpectraReservoirBlock extends BaseEntityBlock {
   static final net.minecraft.world.level.block.state.properties.BooleanProperty MOUNTED=
       net.minecraft.world.level.block.state.properties.BooleanProperty.create("mounted");
   SpectraReservoirBlock(){
-    super(Properties.copy(Blocks.GLASS).noOcclusion().dynamicShape().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
+    super(Properties.copy(Blocks.GLASS).noOcclusion().lightLevel(StorageLight::emission).dynamicShape().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
     registerDefaultState(defaultBlockState().setValue(MOUNTED,false));
   }
   @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block,BlockState> b){
-    b.add(MOUNTED);
+    b.add(MOUNTED,StorageLight.SPECTRA);
   }
   @Override public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext ctx){
     var level=ctx.getLevel();

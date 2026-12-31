@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "type": "luminancy:uncharged_shard" },
+    { "type": "luminancy:usable_mortar" }
+  ],
+  "result": { "item": "luminancy:lumite_dust", "count": 2 }
+}

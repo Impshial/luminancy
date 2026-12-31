@@ -139,7 +139,7 @@ public final class AthanorJei implements IModPlugin {
 
   @Override public void registerGuiHandlers(IGuiHandlerRegistration registration) {
     registration.addRecipeClickArea(ArtisanScreen.class,204,56,31,18,ARTISAN,RecipeTypes.CRAFTING);
-    registration.addRecipeClickArea(AthanorScreen.class,HearthPanel.ARROW_X+86,HearthPanel.ARROW_Y+13,
+    registration.addRecipeClickArea(AthanorScreen.class,HearthPanel.ARROW_X,HearthPanel.ARROW_Y,
         HearthPanel.ARROW_W,HearthPanel.ARROW_H,TYPE);
   }
 

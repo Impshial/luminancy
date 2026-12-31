@@ -16,13 +16,17 @@ public final class SpectraTankBlock extends BaseEntityBlock {
   SpectraTankBlock(){this(null);}
   SpectraTankBlock(Optics.Color color){
     super(properties(color));
+    if(color!=null)registerDefaultState(defaultBlockState().setValue(StorageLight.SPECTRA,color.ordinal()));
     supply=color==null?SpectraContents.EMPTY:new SpectraContents(color,SpectraTank.CAPACITY);
   }
   private static Properties properties(Optics.Color color){
-    var p=Properties.copy(Blocks.GLASS).strength(2).noOcclusion().requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK);
+    var p=Properties.copy(Blocks.GLASS).strength(2).noOcclusion().lightLevel(StorageLight::emission).requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK);
     return color==null?p:p.noLootTable();
   }
   boolean creative(){return supply.color()!=null;}
+  @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block,BlockState> builder){
+    builder.add(StorageLight.SPECTRA);
+  }
   @Override public SpectraTank newBlockEntity(BlockPos p,BlockState state){return new SpectraTank(p,state);}
   // Creative tanks never merge. Their frame is just a baked cutout cube.
   @Override public RenderShape getRenderShape(BlockState s){

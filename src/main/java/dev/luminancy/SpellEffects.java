@@ -20,6 +20,7 @@ import net.minecraft.world.phys.*;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.*;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.level.ChunkWatchEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -27,6 +28,8 @@ import net.minecraftforge.fml.common.Mod;
 /** Server-owned casts. No mutable spell state is shared between wands or levels. */
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID)
 public final class SpellEffects {
+  public static final double SANCTUARY_RADIUS=8.5;
+  private static final int SANCTUARY_TICKS=600;
   private static final Map<ServerPlayer,EnumMap<Spell,Cast>> active=new HashMap<>();
   private record Pause(Vec3 motion,boolean noGravity){}
   private static final Map<Projectile,Pause> paused=new HashMap<>();
@@ -36,7 +39,16 @@ public final class SpellEffects {
     final Direction forward;
     final Map<Mob,Double> lifted=new HashMap<>();
     int age;
-    boolean grantedFlight;
+    boolean grantedFlight, sanctuary;
+    CompoundTag shell(ServerPlayer owner,boolean show){
+      var tag=new CompoundTag();
+      tag.putUUID("Owner",owner.getUUID());
+      if(show){
+        tag.putDouble("X",at.x);tag.putDouble("Y",at.y);tag.putDouble("Z",at.z);
+        tag.putLong("End",world.getGameTime()+SANCTUARY_TICKS-age);
+      }
+      return tag;
+    }
     float shield=20;
     BlockState held;
     Display.BlockDisplay display;
@@ -60,6 +72,8 @@ public final class SpellEffects {
       if(p.connection!=null && !p.hasDisconnected())LuminaNetwork.update(p,"float_block",new CompoundTag());
     }
     void end(ServerPlayer p,boolean expired){
+      if(sanctuary && world.hasChunkAt(BlockPos.containing(at)))
+        LuminaNetwork.tracking(world,BlockPos.containing(at),"sanctuary",shell(p,false));
       if(display!=null)display.discard();
       if(held!=null){
         var q=BlockPos.containing(at);
@@ -103,12 +117,12 @@ public final class SpellEffects {
           return age<160;
         }
         case SANCTUARY -> {
-          for(var m:Spell.nearby(p,at,8.5))if(m instanceof Enemy){
+          for(var m:Spell.nearby(p,at,SANCTUARY_RADIUS))if(m instanceof Enemy){
             var away=m.position().subtract(at);
             m.getNavigation().stop();
             m.setDeltaMovement(away.lengthSqr()<.001?new Vec3(.6,0,0):away.normalize().scale(.65));
           }
-          return age<600;
+          return age<SANCTUARY_TICKS;
         }
         case MASS_LEVITATION -> {
           lifted.forEach((m,y)->{
@@ -133,6 +147,10 @@ public final class SpellEffects {
   static boolean begin(ServerPlayer p,Spell spell,Vec3 at){
     var cast=new Cast(p,at);
     switch(spell){
+      case SANCTUARY -> {
+        cast.sanctuary=true;
+        LuminaNetwork.tracking(cast.world,BlockPos.containing(at),"sanctuary",cast.shell(p,true));
+      }
       case MASS_LEVITATION -> {
         for(var m:Spell.nearby(p,at,10))if(!Spell.ally(p,m))cast.lifted.put(m,m.getY()+3);
         if(cast.lifted.isEmpty())return false;
@@ -235,6 +253,14 @@ public final class SpellEffects {
       var map=active.remove(p);
       if(map!=null){map.values().forEach(c->c.end(p,false));projectiles();}
     }
+  }
+  @SubscribeEvent public static void watch(ChunkWatchEvent.Watch event){
+    if(active.isEmpty())return;
+    active.forEach((owner,casts)->{
+      var cast=casts.get(Spell.SANCTUARY);
+      if(cast!=null && cast.world==event.getLevel() && event.getPos().equals(new net.minecraft.world.level.ChunkPos(BlockPos.containing(cast.at))))
+        LuminaNetwork.update(event.getPlayer(),"sanctuary",cast.shell(owner,true));
+    });
   }
   @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){cleanup(e.getEntity());}
   @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e){

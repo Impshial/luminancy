@@ -93,6 +93,15 @@ public final class Luminancy {
                       .lightLevel(s -> 0)));
   public static final RegistryObject<Item> LUMITE_SHARD =
       ITEMS.register("lumite_shard", LumiteShardItem::new);
+  public static final RegistryObject<MortarBlock> MORTAR = BLOCKS.register("mortar_and_pestle", MortarBlock::new);
+  public static final RegistryObject<BlockEntityType<MortarBlock.Placed>> MORTAR_BE =
+      BES.register("mortar_and_pestle", () -> BlockEntityType.Builder.of(MortarBlock.Placed::new, MORTAR.get()).build(null));
+  public static final RegistryObject<MortarItem> MORTAR_ITEM = ITEMS.register("mortar_and_pestle", MortarItem::new);
+  public static final RegistryObject<FixedGridRecipe.Serializer> MORTAR_RECIPE =
+      SERIALIZERS.register("mortar_and_pestle", FixedGridRecipe.Serializer::new);
+  public static final RegistryObject<Item> LUMITE_DUST = ITEMS.register("lumite_dust", () -> new Item(new Item.Properties()));
+  public static final RegistryObject<Item> OXIDIZED_COPPER_INGOT =
+      ITEMS.register("oxidized_copper_ingot", () -> new Item(new Item.Properties()));
   public static final RegistryObject<Item> INFUSED_LUMITE =
       ITEMS.register("infused_lumite_shard", () -> new Item(new Item.Properties()));
   public static final RegistryObject<EntityType<LuminaOrb>> LUMINA_ORB =
@@ -153,6 +162,7 @@ public final class Luminancy {
       SpectraIngredient.register();
       WorkshopIngredient.register();
       CraftingHelper.register(id("empty_tank"), EmptyTankIngredient.SERIALIZER);
+      CraftingHelper.register(id("usable_mortar"), MortarItem.Usable.SERIALIZER);
     }));
     MinecraftForge.EVENT_BUS.register(LuminaHarvest.class);
     LuminaNetwork.init();

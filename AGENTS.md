@@ -6,7 +6,7 @@ Before launching any background Minecraft client, set `soundCategory_music:0.0` 
 
 ## Release compatibility
 
-Keep Automatons compatible with the latest Luminancy release. Publish the Luminancy build to local Maven, build the separate Automatons checkout against it, and check both mods together in the disposable Forge environment. If a compatibility change is needed, make it in the appropriate repository. Keep Luminancy usable without Automatons.
+For every new Luminancy version, publish the build to local Maven and build both add-ons against that exact version from the sibling checkouts `../Automatons` and `../LuminancyDeco`. Test Luminancy on its own and with all three mods loaded together in disposable Forge instances. Verify that both add-ons work, including Luminancy Deco recipes that use Luminancy items. Make any compatibility fixes in the appropriate repository. Automatons and Luminancy Deco each require Luminancy. Luminancy must remain usable without either add-on.
 
 ## CurseForge delivery
 

@@ -14,7 +14,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.Util;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.util.*;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.*;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -87,13 +86,11 @@ public final class OpticalEffects {
       }
     }
   }
-  private static final Set<BlockEntity> stores=Collections.newSetFromMap(new WeakHashMap<>());
-  public static void track(BlockEntity be){
-    stores.add(be);
-    if(be instanceof OpticDevice device){
-      if(device.simulating()&&!device.beams().isEmpty())previews.add(device);
-      else previews.remove(device);
-    }
+  private static final Set<OpticDevice> stores=Collections.newSetFromMap(new WeakHashMap<>());
+  public static void track(OpticDevice device){
+    if(device.kind()==Optics.Kind.SPECTRA_COLLECTOR)stores.add(device);
+    if(device.simulating()&&!device.beams().isEmpty())previews.add(device);
+    else previews.remove(device);
   }
   public static void receive(BeamState s){
     var mc=Minecraft.getInstance();if(mc.level==null)return;
@@ -197,13 +194,10 @@ public final class OpticalEffects {
   private static void storeLights(ClientLevel w,Map<Object,LightSources.Moving> lights){
     stores.removeIf(e->e.isRemoved()||e.getLevel()!=w);
     for(var e:stores){
-      var p=e.getBlockPos();Optics.Color color;double amount;int cap;
-      if(e instanceof OpticDevice d){
-        if(d.kind()!=Optics.Kind.SPECTRA_COLLECTOR)continue;
-        var fill=collectorFill(d,0);color=fill.color();cap=fill.capacity();amount=fill.units();
-      }else if(e instanceof SpectraReservoirBlockEntity d){var contents=d.contents();color=contents.color();cap=LuminaConfig.RESERVOIR_SU.get();amount=contents.units();}
-      else continue;
-      if(color!=null&&amount>0){int band=LightSources.storageBand(amount,cap);
+      var p=e.getBlockPos();
+      var fill=collectorFill(e,0);
+      var color=fill.color();
+      if(color!=null&&fill.units()>0){int band=LightSources.storageBand(fill.units(),fill.capacity());
         lights.put(p,LightSources.Moving.point(Vec3.atCenterOf(p),color.rgb,2+band*.5,2+band));}
     }
   }

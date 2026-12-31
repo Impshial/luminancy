@@ -17,7 +17,7 @@ import static dev.luminancy.client.Walnut.*;
 final class StationScreen extends AbstractContainerScreen<StationMenu> {
   private int scroll;
   private float scale=1;
-  private Walnut.Control action;
+  private Walnut.Control action,lock;
   private Component tooltip;
   StationScreen(StationMenu menu,Inventory inv,Component title){
     super(menu,inv,title);imageWidth=WIDTH;imageHeight=menu.split()+94;
@@ -31,10 +31,25 @@ final class StationScreen extends AbstractContainerScreen<StationMenu> {
     scale=Math.min(1f,Math.min(width/(float)imageWidth,height/(float)imageHeight));
     width=(int)(width/scale);height=(int)(height/scale);
     super.init();
-    if(menu.kind==ORRERY)return;
+    if(menu.kind!=ALCHEMY_TABLE)return;
     action=addRenderableWidget(new Walnut.Control(leftPos+139,topPos+136,76,16,text("transmute"),
-        b->minecraft.gameMode.handleInventoryButtonClick(menu.containerId,7)));
+        b->minecraft.gameMode.handleInventoryButtonClick(menu.containerId,locked()?StationMenu.STOP:StationMenu.TRANSMUTE)));
+    lock=addRenderableWidget(new Walnut.Control(leftPos+219,topPos+136,16,16,text("lock"),
+        b->minecraft.gameMode.handleInventoryButtonClick(menu.containerId,locked()?StationMenu.UNLOCK:StationMenu.LOCK)){
+      @Override boolean selected(){return locked();}
+      @Override void drawLabel(GuiGraphics g,int x,int y,int w,int h){
+        boolean closed=locked();
+        int metal=closed?0xff321606:active?0xffffcd78:0xff957b64;
+        int left=x+(closed?5:8);
+        g.fill(left+1,y+3,left+5,y+4,metal);
+        g.fill(left,y+4,left+2,y+8,metal);
+        g.fill(left+4,y+4,left+6,y+(closed?8:6),metal);
+        g.fill(x+4,y+7,x+12,y+13,metal);
+        g.fill(x+7,y+9,x+9,y+11,closed?0xffffd583:0xff331806);
+      }
+    });
   }
+  private boolean locked(){return menu.state.getBoolean("Locked");}
   private void fit(GuiGraphics g,Component label,int x,int y,int width,int color){
     float s=Math.min(1,width/(float)Math.max(1,font.width(label)));
     g.pose().pushPose();g.pose().translate(x,y+(1-s)*4,0);g.pose().scale(s,s,1);g.drawString(font,label,0,0,color);g.pose().popPose();
@@ -221,18 +236,27 @@ final class StationScreen extends AbstractContainerScreen<StationMenu> {
     g.pose().pushPose();g.pose().scale(scale,scale,1);
     tooltip=null;
     var status=menu.state.getString("Status");
-    if(action!=null)action.active=status.equals("ready");
+    if(action!=null){
+      boolean other=menu.state.getBoolean("Other");
+      action.active=!other && (locked() || status.equals("ready"));
+      action.setMessage(text(locked()?"stop":"transmute"));
+      lock.active=!other;
+      lock.setMessage(text(other?"in_use":locked()?"unlock":"lock"));
+    }
     renderBackground(g);
     menu.drawingChamber=menu.kind==ALCHEMY_TABLE;
     try{super.render(g,x,y,pt);}finally{menu.drawingChamber=false;}
     renderTooltip(g,x,y);
     if(action!=null&&action.isHovered()&&!status.isEmpty()){
       List<Component> lines=new ArrayList<>();
-      lines.add(text(status));
+      if(locked())lines.add(text("stop_repeat"));
+      if(menu.state.getBoolean("Other"))lines.add(text("in_use"));
+      else if(!locked() || !status.equals("ready"))lines.add(text(status));
       if(menu.state.contains("Rank"))lines.add(text("requirements",value("Input"),Rank.valueOf(menu.state.getString("Rank")).label(),
           value("Cost"),TransmutationCrystal.points(value("Wear"))));
       g.renderComponentTooltip(font,lines,x,y);
     }
+    if(lock!=null && lock.isHovered())g.renderTooltip(font,lock.getMessage(),x,y);
     if(tooltip!=null)g.renderTooltip(font,tooltip,x,y);
     g.pose().popPose();
   }

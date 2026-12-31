@@ -30,7 +30,9 @@ def model(name, particle, pieces):
 
 
 for glyph in ("ritual_cornerstone", "ritual_cornerstone_lit"):
-    model(glyph, glyph, [part([0, 0, 0], [16, 16, 16], glyph)])
+    model(glyph, "ritual_platform", [part([0, 0, 0], [16, 16, 16], "ritual_platform", top=glyph)])
+
+
 def altar(rank):
     name = ("" if rank == "novice" else rank + "_") + "imbuement_altar"
     top = "altar_top_" + rank

@@ -7,6 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.*;
 
 public final class AthanorMenu extends AbstractContainerMenu {
+  public static final int DIVIDER=128, INVENTORY_X=12, INVENTORY_Y=DIVIDER+18;
   private final Athanor machine;
   private final ContainerData values;
   public AthanorMenu(int id,Inventory inv,FriendlyByteBuf b){
@@ -16,13 +17,13 @@ public final class AthanorMenu extends AbstractContainerMenu {
     super(Industry.MENU.get(),id);machine=target;values=data;addDataSlots(values);
     for(int i=0;i<7;i++){
       boolean result=i==6;
-      addSlot(new SlotItemHandler(contents,i,slotX(i)+(i==6?107:34),slotY(i)+13){
+      addSlot(new SlotItemHandler(contents,i,slotX(i),slotY(i)){
         @Override public boolean mayPlace(ItemStack stack){return !result&&Athanor.accepts(inv.player.level(),stack);}
         @Override public void setChanged(){super.setChanged();if(machine!=null&&!inv.player.level().isClientSide)machine.mark();}
       });
     }
-    for(int i=0;i<27;i++)addSlot(new Slot(inv,9+i,79+i%9*18,158+i/9*18));
-    for(int i=0;i<9;i++)addSlot(new Slot(inv,i,79+i*18,216));
+    for(int i=0;i<27;i++)addSlot(new Slot(inv,9+i,INVENTORY_X+i%9*18,INVENTORY_Y+i/9*18));
+    for(int i=0;i<9;i++)addSlot(new Slot(inv,i,INVENTORY_X+i*18,INVENTORY_Y+58));
   }
   public static int slotX(int i){return i==6 ? 151 : 36+18*(i%2);}
   public static int slotY(int i){return i==6 ? 44 : 26+18*(i/2);}

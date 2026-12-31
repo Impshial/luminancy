@@ -3,6 +3,7 @@ package dev.luminancy;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
@@ -14,8 +15,11 @@ public final class LineBlock extends BaseEntityBlock {
   final boolean spectra;
   private static final Map<Integer,VoxelShape> SHAPES=new java.util.concurrent.ConcurrentHashMap<>();
   LineBlock(boolean spectra){
-    super(Properties.copy(Blocks.GLASS).strength(1.5f).noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK));
+    super(Properties.copy(Blocks.GLASS).strength(1.5f).noOcclusion().lightLevel(StorageLight::emission).dynamicShape().pushReaction(PushReaction.BLOCK));
     this.spectra=spectra;
+  }
+  @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block,BlockState> builder){
+    builder.add(StorageLight.SPECTRA);
   }
   @Override public RenderShape getRenderShape(BlockState state){return RenderShape.ENTITYBLOCK_ANIMATED;}
   @Override public Line newBlockEntity(BlockPos pos,BlockState state){return new Line(pos,state);}
@@ -26,10 +30,27 @@ public final class LineBlock extends BaseEntityBlock {
     if(!w.isClientSide&&w.getBlockEntity(p) instanceof Line line)line.invalidate();
   }
   @Override public VoxelShape getShape(BlockState state,BlockGetter w,BlockPos p,CollisionContext c){
-    int mask=0,pull=0;
-    if(w.getBlockEntity(p) instanceof Line line){mask=line.faces();pull=line.caps();}
-    final int arms=mask,caps=pull;
-    return SHAPES.computeIfAbsent(mask|(pull<<6)|(spectra?4096:0),key->shape(arms,caps));
+    var line=w.getBlockEntity(p) instanceof Line l?l:null;
+    var solid=physical(line);
+    if(line==null || !(c instanceof EntityCollisionContext ctx) || !(ctx.getEntity() instanceof Player player)
+        || !line.preview(player))return solid;
+    int key=shapeKey(line)|(line.retractedMask()<<13);
+    return SHAPES.computeIfAbsent(key,k->{
+      var selection=solid;
+      for(var side:Direction.values())if(line.retracted(side))
+        selection=Shapes.or(selection,Shapes.create(line.missingArm(side,true)));
+      return selection;
+    });
+  }
+  // Block's default collision uses getShape, which includes Wrench-only targets.
+  @Override public VoxelShape getCollisionShape(BlockState state,BlockGetter w,BlockPos p,CollisionContext c){
+    return physical(w.getBlockEntity(p) instanceof Line line?line:null);
+  }
+  private int shapeKey(Line line){
+    return (line==null?0:line.faces()|(line.caps()<<6))|(spectra?4096:0);
+  }
+  private VoxelShape physical(Line line){
+    return SHAPES.computeIfAbsent(shapeKey(line),key->shape(key&63,(key>>6)&63));
   }
   private VoxelShape shape(int mask,int caps){
     int radius=spectra?3:4;

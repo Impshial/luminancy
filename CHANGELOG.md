@@ -1,3 +1,24 @@
+# Luminancy 0.12.4
+
+- Added the Mortar and Pestle. Each uncharged Lumite Shard yields 2 Lumite Dust in either crafting grid. The tool lasts 256 uses and keeps its wear and name when placed and recovered.
+- One full unwaxed Oxidized Copper block crafts into 9 Oxidized Copper Ingots.
+
+# Luminancy 0.12.3
+
+- Narrowed the Athanor screen to the width of the player inventory.
+- Renamed Astral Flux to Flux and replaced the old model with an amethyst and glowstone dust sprite.
+- Ritual Cornerstones show the rune only on top. The sides and bottom match Ritual Platform Bricks, even when lit.
+
+# Luminancy 0.12.2
+
+- Darkened Ritual Platform bricks and the matching masonry on both states of the Ritual Cornerstone.
+- Genesis grows one or two trees at random suitable sites when space permits.
+- Sanctuary shows its stationary protective boundary as a translucent purple shell.
+- Spectra Tanks, including creative tanks, placed Reservoirs and flowing Spectra Ducts cast a faint light in their current color. Fluid Tanks emit the stored fluid's own light level.
+- Lock Transmute to repeat batches while the Alchemy Table is open. Full output or missing requirements pause the next batch. Stop cancels and unlocks.
+- Any Spectra ducts can fill empty Spectra Tanks and Reservoirs automatically. Colors without a destination get priority. Partly filled storage still accepts only its current Spectra.
+- With the Wrench, aim anywhere along a blocked or disconnected arm to preview and reconnect it. Normal selection and collision stay clear.
+
 # Luminancy 0.12.1
 
 - Equip, replace or remove worn gear in the Alchemy Table. Shift-click Vestments to equip empty slots. The table checks your outfit before spending ingredients.

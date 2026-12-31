@@ -22,11 +22,14 @@ public final class LuminallTankBlock extends BaseEntityBlock {
             .mapColor(MapColor.STONE)
             .strength(2.5f)
             .sound(SoundType.STONE)
-            .noOcclusion()
+            .noOcclusion().lightLevel(s -> s.getValue(StorageLight.FLUID))
             .pushReaction(PushReaction.BLOCK));
     this.collector = collector;
   }
 
+  @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block,BlockState> builder){
+    builder.add(StorageLight.FLUID);
+  }
   @Override
   public RenderShape getRenderShape(BlockState state) {
     return collector ? RenderShape.MODEL : RenderShape.ENTITYBLOCK_ANIMATED;

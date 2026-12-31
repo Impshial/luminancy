@@ -140,6 +140,7 @@ class SpellTerrain extends Block {
   }
   private static boolean genesis(ServerPlayer p,BlockPos center){
     var l=p.serverLevel();boolean changed=false;
+    var sites=new it.unimi.dsi.fastutil.objects.ObjectArrayList<BlockPos>();
     var ground=Set.of(Blocks.DIRT,Blocks.COARSE_DIRT,Blocks.SAND,Blocks.RED_SAND,Blocks.GRAVEL,Blocks.ROOTED_DIRT,Blocks.GRASS_BLOCK);
     for(int dx=-7;dx<=7;dx++)for(int dz=-7;dz<=7;dz++){
       for(int dy=2;dy>=-2;dy--){
@@ -149,12 +150,20 @@ class SpellTerrain extends Block {
           if(!canBreak(p,q)||!put(p,q,Blocks.GRASS_BLOCK.defaultBlockState(),Direction.UP))break;
           changed=true;
         }
-        var at=q.above();
-        if(Math.abs(dx)==4&&Math.abs(dz)==4&&tree(p,at))changed=true;
-        else if(l.random.nextFloat()<.37)
-          changed|=put(p,at,(switch(l.random.nextInt(4)){case 0->Blocks.POPPY;case 1->Blocks.DANDELION;default->Blocks.GRASS;}).defaultBlockState(),Direction.UP);
+        sites.add(q.above());
         break;
       }
+    }
+    net.minecraft.Util.shuffle(sites,l.random);
+    int trees=1+l.random.nextInt(2);
+    for(var at:sites){
+      // Keep the two-block canopy within the 15x15 target and the trunk clear of players.
+      if(trees>0 && Math.abs(at.getX()-center.getX())<=5 && Math.abs(at.getZ()-center.getZ())<=5
+          && l.noCollision(new AABB(at).expandTowards(0,3,0)) && tree(p,at)){
+        trees--;
+        changed=true;
+      }else if(l.isEmptyBlock(at) && l.random.nextFloat()<.37)
+        changed|=put(p,at,(switch(l.random.nextInt(4)){case 0->Blocks.POPPY;case 1->Blocks.DANDELION;default->Blocks.GRASS;}).defaultBlockState(),Direction.UP);
     }
     return changed;
   }

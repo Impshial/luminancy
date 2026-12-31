@@ -62,6 +62,7 @@ public abstract class TankCell extends BlockEntity {
   }
   @Override public void onLoad() {
     super.onLoad();
+    StorageLight.refresh(this);
     if (ordinary() && !level.isClientSide && !isRemoved()) {
       grid=grids.computeIfAbsent(level,l->new Grid());
       grid.cells.put(worldPosition,this);
@@ -106,6 +107,7 @@ public abstract class TankCell extends BlockEntity {
   public Object displayedType(){return ordinary()?shown:kind();}
 
   void refreshed() {
+    StorageLight.refresh(this);
     if (grid!=null) grid.touch(this);
     if (!ordinary()) return;
     double next=Math.min(1,amount()/(double)capacity());
@@ -266,6 +268,7 @@ public abstract class TankCell extends BlockEntity {
     int old=amount();
     if(n==old)return;
     store(type,n);
+    StorageLight.refresh(this);
     if(level!=null)level.blockEntityChanged(worldPosition);
     if(grid!=null) {
       group.total+=(long)n-old;

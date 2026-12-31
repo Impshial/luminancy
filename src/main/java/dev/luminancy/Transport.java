@@ -148,12 +148,15 @@ public final class Transport {
     IFluidHandler fluid(BlockEntity be){
       return be.getCapability(ForgeCapabilities.FLUID_HANDLER,side.getOpposite()).orElse(null);
     }
-    private Optics.Color stored(BlockEntity be){
+    private static Optics.Color stored(BlockEntity be){
       if(be instanceof SpectraTank t)return (Optics.Color)t.sharedType();
       if(be instanceof Athanor a)return a.contents().color();
       if(be instanceof SpectraReservoirBlockEntity r)return r.contents().color();
       if(be instanceof OpticDevice d)return d.contents().color();
       return null;
+    }
+    private static boolean canSeed(BlockEntity be){
+      return be instanceof SpectraTank t && t.ordinary() || be instanceof SpectraReservoirBlockEntity;
     }
     void discover(BlockEntity be,Set<Payload> choices,Refunds refunds){
       if(line.spectra){
@@ -190,7 +193,8 @@ public final class Transport {
         return Math.min(n,drained.getAmount());
       }
       var type=cargo.color;
-      if(!take && !pull() && line.any() && stored(be)!=type)return 0;
+      // Storage accepts its first color. Machines still require a matching color in Any mode.
+      if(!take && !pull() && line.any() && !canSeed(be) && stored(be)!=type)return 0;
       if(be instanceof SpectraTank t)return take?t.withdraw(type,n,commit):t.insert(type,n,commit);
       SpectraContents stored;
       int capacity;
@@ -265,6 +269,11 @@ public final class Transport {
 
   static final class Store {
     final List<End> ends=new ArrayList<>();
+    final BlockEntity target;
+
+    Store(BlockEntity be){
+      target=be;
+    }
 
     int planPulls(Payload cargo,Refunds refunds,Map<End,Integer> remaining){
       // A low inlet can also reach higher intakes in its column. Reserve and
@@ -312,19 +321,23 @@ public final class Transport {
       for(var e:ends){
         var be=e.target();if(be==null)continue;
         Object key=be instanceof TankCell t?t.identity():be;
-        (e.pull()?from:to).computeIfAbsent(key,k->new Store()).ends.add(e);
+        (e.pull()?from:to).computeIfAbsent(key,k->new Store(be)).ends.add(e);
         if(e.pull())e.discover(be,choices,refunds);
       }
       from.keySet().forEach(to::remove);
       if(!to.isEmpty()&&!choices.isEmpty()){
         for(var store:from.values())Collections.reverse(store.ends);
         var candidates=List.copyOf(choices);
-        for(int i=0;i<candidates.size();i++){
-          int index=Math.floorMod(leader.sourceCursor+i,candidates.size());
-          var cargo=candidates.get(index);
+        List<Payload> order=candidates;
+        if(candidates.size()>1){
+          order=new ArrayList<>(candidates);
+          Collections.rotate(order,-leader.sourceCursor);
+          if(leader.any())prioritizeUnmatched(order,to.values());
+        }
+        for(var cargo:order){
           int previous=leader.cursor;
           if(deliver(leader,cargo,refunds,from.values(),to.values())){
-            int next=(index+1)%candidates.size();
+            int next=(candidates.indexOf(cargo)+1)%candidates.size();
             if(leader.sourceCursor!=next || leader.cursor!=previous){
               leader.sourceCursor=next;leader.setChanged();
             }
@@ -334,6 +347,23 @@ public final class Transport {
         }
       }
       motion(null);
+    }
+    // Reserve just one empty group per multicolor batch so the first color
+    // cannot claim every empty tank or reservoir. Reconsider the rest next pump.
+    private static void prioritizeUnmatched(List<Payload> order,Collection<Store> outputs){
+      var assigned=EnumSet.noneOf(Optics.Color.class);
+      boolean empty=false;
+      for(var it=outputs.iterator();it.hasNext();){
+        var target=it.next().target;
+        if(!End.canSeed(target))continue;
+        var color=End.stored(target);
+        if(color!=null)assigned.add(color);
+        else if(empty)it.remove();
+        else empty=true;
+      }
+      // Stable sort preserves round robin within each group, including fallback
+      // if a nominally available source cannot actually supply any SU.
+      if(empty)order.sort(Comparator.comparing(p->assigned.contains(p.color())));
     }
     private boolean deliver(Line leader,Payload cargo,Refunds refunds,Collection<Store> from,Collection<Store> to){
       var remaining=new LinkedHashMap<End,Integer>();

@@ -1,0 +1,10 @@
+{
+  "type": "luminancy:mortar_and_pestle",
+  "category": "equipment",
+  "pattern": ["  P", "SPS", " S "],
+  "key": {
+    "P": { "item": "minecraft:stick" },
+    "S": { "item": "minecraft:stone" }
+  },
+  "result": { "item": "luminancy:mortar_and_pestle", "count": 1 }
+}
