@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "luminancy:block/ritual_platform",
+    "top": "luminancy:block/ritual_platform",
+    "side": "luminancy:block/ritual_platform"
+  }
+}

@@ -100,6 +100,7 @@ public final class SoulCradle extends BaseEntityBlock {
     // Latch the edge before trying a release. A failed attempt spends the pulse too.
     if(!level.setBlock(pos,s.setValue(BlockStateProperties.POWERED,power),Block.UPDATE_CLIENTS))return;
     if(power&&level.getBlockEntity(pos) instanceof Seat seat&&!seat.busy&&isOccupied(seat.stack)&&seat.permitted(level,pos)){
+      if(net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new RedstoneRelease(level,pos,s)))return;
       seat.busy=true;
       try{
         if(!SoulStore.release(level,pos.above(),seat.stack,null,null,seat).consumesAction())
@@ -121,6 +122,12 @@ public final class SoulCradle extends BaseEntityBlock {
     }
     super.onRemove(state,l,pos,next,moving);
   }
+  /** Cancelling spends the edge and keeps the Binder seated. */
+  @net.minecraftforge.eventbus.api.Cancelable
+  public static final class RedstoneRelease extends net.minecraftforge.event.level.BlockEvent {
+    private RedstoneRelease(ServerLevel level,BlockPos pos,BlockState state){super(level,pos,state);}
+  }
+
   public static final class Seat extends BlockEntity {
     private ItemStack stack=ItemStack.EMPTY;
     private UUID owner;
@@ -128,6 +135,18 @@ public final class SoulCradle extends BaseEntityBlock {
     Seat(BlockPos pos,BlockState state){super(Luminancy.SOUL_SEAT.get(),pos,state);}
     public ItemStack vessel(){return stack;}
     @Override public AABB getRenderBoundingBox(){return SEATED.bounds().move(worldPosition);}
+    /** A menu may transfer one physical stack after validating its own reach and slot rules. */
+    public boolean accessibleBy(ServerPlayer player){
+      return !busy && !isRemoved() && level==player.serverLevel() && level.hasChunkAt(worldPosition)
+          && level.getBlockEntity(worldPosition)==this && allowed(player,worldPosition);
+    }
+    public void setVessel(ServerPlayer player,ItemStack next){
+      if(!accessibleBy(player) || !next.isEmpty() && (!isVessel(next) || next.getCount()!=1))
+        throw new IllegalStateException("Invalid Soul Cradle transfer");
+      stack=next;
+      owner=stack.isEmpty()?null:player.getUUID();
+      changed();
+    }
     boolean permitted(ServerLevel world,BlockPos pos){
       return owner!=null&&LuminaHooks.get().canProcess(world,pos,owner);
     }

@@ -1,3 +1,8 @@
+# Luminancy 0.14.3
+
+- Added Ritual Platform Stairs. Six Ritual Platform Bricks craft four stairs. The Imbuement Altar still needs its full 9×9 floor.
+- Added server-side access to Soul Cradle inventories and a cancellable redstone release event for add-ons.
+
 # Luminancy 0.14.2
 
 - Renamed the portable creature container to Binder. Existing items and creatures keep their original data.

@@ -10,6 +10,9 @@ import net.minecraftforge.registries.RegistryObject;
 public final class Ritual {
   public enum Part { PLATFORM, CORNERSTONE, ALTAR, FOUNDATION, PYLON }
   public static final RegistryObject<RitualBlock> PLATFORM = block("ritual_platform", Part.PLATFORM);
+  public static final RegistryObject<StairBlock> STAIRS = Luminancy.BLOCKS.register("ritual_platform_stairs",
+      () -> new StairBlock(() -> PLATFORM.get().defaultBlockState(),
+          net.minecraft.world.level.block.state.BlockBehaviour.Properties.copy(Blocks.STONE_BRICK_STAIRS)));
   public static final RegistryObject<RitualBlock> CORNERSTONE = Luminancy.BLOCKS.register("ritual_cornerstone",RitualBlock.Corner::new);
   public static final RegistryObject<RitualBlock> ALTAR = Luminancy.BLOCKS.register("imbuement_altar", () -> new RitualBlock.WithEntity(Part.ALTAR));
   public static final Map<Rank,RegistryObject<RitualBlock>> ALTARS=new EnumMap<>(Rank.class);
@@ -38,7 +41,7 @@ public final class Ritual {
   static void register() {
     for(var entry:ALTARS.values())if(entry!=ALTAR)
       Luminancy.ITEMS.register(entry.getId().getPath(),()->new BlockItem(entry.get(),new Item.Properties()));
-    for (var entry : List.of(PLATFORM, CORNERSTONE, ALTAR, FOUNDATION, PYLON))
+    for (var entry : List.of(PLATFORM, STAIRS, CORNERSTONE, ALTAR, FOUNDATION, PYLON))
       Luminancy.ITEMS.register(entry.getId().getPath(), () -> new BlockItem(entry.get(), new Item.Properties()));
   }
   private static List<BlockPos> layout() {
