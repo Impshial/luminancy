@@ -17,7 +17,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      Luminancy.id("main"), () -> "20", "20"::equals, "20"::equals);
+      Luminancy.id("main"), () -> "21", "21"::equals, "21"::equals);
 
   private record OpenWheel(long id,int slot,int item,int installed,int count,int disabled){}
   private record SetWheel(long id,int disabled){}
@@ -266,11 +266,14 @@ public final class LuminaNetwork {
       var ctx=context.get();ctx.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->dev.luminancy.client.OpticalEffects.receive(state)));
       ctx.setPacketHandled(true);
     },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-    CHANNEL.registerMessage(3, RitualAreas.State.class,
-        RitualAreas.State::write,RitualAreas.State::read,
+    CHANNEL.registerMessage(3, RitualSync.class,
+        (msg,b)->{
+          b.writeResourceLocation(msg.dimension).writeBoolean(msg.pulse);
+          RitualAreas.State.write(msg.state,b);
+        },b->new RitualSync(b.readResourceLocation(),b.readBoolean(),RitualAreas.State.read(b)),
         (s,context)->{
           var ctx=context.get();
-          ctx.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->dev.luminancy.client.RitualView.receive(s)));
+          ctx.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->dev.luminancy.client.RitualView.receive(s.dimension,s.state,s.pulse)));
           ctx.setPacketHandled(true);
         },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     CHANNEL.registerMessage(2, Turn.class, (m,b)->b.writeBlockPos(m.pos).writeByte(m.step),
@@ -308,12 +311,16 @@ public final class LuminaNetwork {
     CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new WandPulse(slot));
   }
 
+  private record RitualSync(ResourceLocation dimension,boolean pulse,RitualAreas.State state){}
   static void ritual(ServerPlayer player,RitualAreas.State state) {
-    CHANNEL.send(PacketDistributor.PLAYER.with(()->player),state);
+    CHANNEL.send(PacketDistributor.PLAYER.with(()->player),new RitualSync(player.level().dimension().location(),false,state));
   }
-  static void ritual(net.minecraft.server.level.ServerLevel level,RitualAreas.State state) {
+  static void ritual(ServerLevel level,RitualAreas.State state,boolean pulse) {
     var chunk=new net.minecraft.world.level.ChunkPos(state.center());
-    for (var p:level.getChunkSource().chunkMap.getPlayers(chunk,false)) ritual(p,state);
+    for(var p:level.getChunkSource().chunkMap.getPlayers(chunk,false)){
+      boolean nearby=pulse && state.center().closerToCenterThan(p.position(),48);
+      CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new RitualSync(level.dimension().location(),nearby,state));
+    }
   }
 
   static void pickup(LuminaOrb orb, Player player) {

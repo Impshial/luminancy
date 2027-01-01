@@ -3,6 +3,8 @@ package dev.luminancy.client;
 import dev.luminancy.Imbuement;
 import dev.luminancy.Optics.Color;
 import dev.luminancy.Ritual;
+import dev.luminancy.RitualLayout;
+import net.minecraft.core.Direction;
 import dev.luminancy.RitualAreas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
@@ -27,7 +29,32 @@ public final class RitualChecks {
         && totals[Color.ORANGE.ordinal()]==orange && java.util.Arrays.stream(totals).sum()==red+blue+orange,
         "incorrect requirements for "+first+", "+second+", "+third);
   }
+  private static void platform(){
+    var cells=RitualLayout.CELLS;
+    check(cells.size()==98 && new java.util.HashSet<>(cells).size()==98,"98 distinct parts");
+    check(RitualLayout.EQUIPMENT.size()==17 && Ritual.COMPLETE==131071,"equipment mask");
+    check(RitualLayout.RUNS.stream().map(RitualLayout.Run::length).toList().equals(java.util.List.of(1,3,1)),"three stair runs per side");
+    int bricks=0,stairs=0;
+    for(int i=0;i<81;i++){
+      var off=cells.get(i);
+      int x=off.getX(),z=off.getZ();
+      check(off.equals(new BlockPos(i%9-4,0,i/9-4)),"floor index "+i);
+      var facing=RitualLayout.uphill(off);
+      if(RitualAreas.CORNERS.contains(off)){check(facing==null,"solid corner");continue;}
+      if(Math.max(Math.abs(x),Math.abs(z))==4 && Math.abs(x*z)!=8){
+        var inward=z==-4?Direction.SOUTH:z==4?Direction.NORTH:x==-4?Direction.EAST:Direction.WEST;
+        check(facing==inward,"stair at "+off);stairs++;
+      }else{
+        check(facing==null,"brick at "+off);bricks++;
+        if(Math.abs(x)==4 || Math.abs(z)==4)check(cells.indexOf(off.above())>=90,"Pylon support");
+      }
+    }
+    check(bricks==57 && stairs==20,"floor guide");
+    check(cells.get(81).equals(BlockPos.ZERO.above()),"Altar");
+    for(int i=82;i<90;i++)check(cells.get(i).distManhattan(BlockPos.ZERO.above())<=2,"central foundations");
+  }
   public static void run(){
+    platform();
     var path=java.util.List.of(Vec3.ZERO,new Vec3(4,1,0),new Vec3(4,4,0),new Vec3(6,4,3));
     var bolt=new ChainBolt(42,37,path);
     var lights=new java.util.HashMap<Object,dev.luminancy.client.light.LightSources.Moving>();

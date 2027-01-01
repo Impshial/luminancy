@@ -1,6 +1,7 @@
 package dev.luminancy;
 
 import java.util.*;
+import static dev.luminancy.RitualLayout.loaded;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
@@ -18,7 +19,12 @@ import net.minecraftforge.fml.common.Mod;
 /** The floor center is the persistent identity of a ritual, including before an altar is placed. */
 @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID)
 public final class RitualAreas extends SavedData {
-  public record State(BlockPos center, boolean floor, int installed, long start,List<Integer> lanes,boolean paid) {
+  public record State(BlockPos center, boolean floor, int installed, long start,List<Integer> lanes,boolean paid,
+                      BitSet missing,BitSet wrong) {
+    public State(BlockPos center,boolean floor,int installed,long start,List<Integer> lanes,boolean paid){
+      this(center,floor,installed,start,lanes,paid,new BitSet(),new BitSet());
+    }
+    public boolean unresolved(int i){return missing.get(i)||wrong.get(i);}
     public State(BlockPos center,boolean floor,int installed,long start){this(center,floor,installed,start,List.of(),false);}
     public int lane(BlockPos pos){
       int i=Ritual.OFFSETS.indexOf(pos.subtract(center))-9;
@@ -26,6 +32,9 @@ public final class RitualAreas extends SavedData {
     }
     static void write(State s,net.minecraft.network.FriendlyByteBuf b){
       b.writeBlockPos(s.center).writeBoolean(s.floor).writeInt(s.installed).writeLong(s.start);
+      // floor and the equipment mask distinguish foundation, equipment and complete stages.
+      b.writeFixedBitSet(s.missing,RitualLayout.CELLS.size());
+      b.writeFixedBitSet(s.wrong,RitualLayout.CELLS.size());
       if(s.start>=0){
         b.writeBoolean(s.paid);
         for(int i=0;i<8;i++)b.writeVarInt(s.lanes.get(i));
@@ -33,11 +42,13 @@ public final class RitualAreas extends SavedData {
     }
     static State read(net.minecraft.network.FriendlyByteBuf b){
       var center=b.readBlockPos();boolean floor=b.readBoolean();int mask=b.readInt();long start=b.readLong();
-      if(start<0)return new State(center,floor,mask,-1);
+      var missing=b.readFixedBitSet(RitualLayout.CELLS.size());
+      var wrong=b.readFixedBitSet(RitualLayout.CELLS.size());
+      if(start<0)return new State(center,floor,mask,-1,List.of(),false,missing,wrong);
       boolean paid=b.readBoolean();
       var lanes=new ArrayList<Integer>(8);
       for(int i=0;i<8;i++)lanes.add(b.readVarInt());
-      return new State(center,floor,mask,start,List.copyOf(lanes),paid);
+      return new State(center,floor,mask,start,List.copyOf(lanes),paid,missing,wrong);
     }
     public float frame(long now,float partial){
       return running(now)?(now-start+partial)*Ritual.FRAMES/Ritual.DURATION:0;
@@ -56,10 +67,12 @@ public final class RitualAreas extends SavedData {
     public boolean formed() { return floor && installed == Ritual.COMPLETE; }
     public boolean running(long now) { return formed() && start >= 0 && now >= start && now-start < Ritual.DURATION; }
   }
+  // Only the centers persist. Never expose cached validity or replay formation after a load.
+  private final Set<BlockPos> known = new HashSet<>();
   private final Map<BlockPos,State> areas = new HashMap<>();
   private final Map<Long,Set<BlockPos>> byChunk = new HashMap<>();
   private final Map<BlockPos,RitualPayment> runs = new HashMap<>();
-  private final Set<BlockPos> dirtyBlocks = new LinkedHashSet<>();
+  private final Set<BlockPos> dirty = new LinkedHashSet<>();
   private final Set<ChunkPos> loadedChunks = new LinkedHashSet<>();
   public static RitualAreas get(ServerLevel level) {
     return level.getDataStorage().computeIfAbsent(RitualAreas::read,RitualAreas::new,"luminancy_ritual_areas");
@@ -68,16 +81,15 @@ public final class RitualAreas extends SavedData {
     var data = new RitualAreas();
     for (Tag t : tag.getList("Areas",Tag.TAG_COMPOUND)) {
       CompoundTag n=(CompoundTag)t;
-      data.index(new State(BlockPos.of(n.getLong("Center")),n.getBoolean("Floor"),n.getInt("Installed"),-1));
+      data.index(BlockPos.of(n.getLong("Center")));
     }
     return data;
   }
   @Override public CompoundTag save(CompoundTag tag) {
     ListTag list = new ListTag();
-    for (var area : areas.values()) {
+    for (var center : known) {
       CompoundTag n = new CompoundTag();
-      n.putLong("Center",area.center.asLong()); n.putBoolean("Floor",area.floor);
-      n.putInt("Installed",area.installed); list.add(n);
+      n.putLong("Center",center.asLong()); list.add(n);
     }
     tag.put("Areas",list); return tag;
   }
@@ -87,18 +99,21 @@ public final class RitualAreas extends SavedData {
       for (int z=(center.getZ()-4)>>4; z<=(center.getZ()+4)>>4; z++) keys.add(ChunkPos.asLong(x,z));
     return keys;
   }
-  private void index(State area) {
-    areas.put(area.center,area);
-    for (long key:chunks(area.center)) byChunk.computeIfAbsent(key,k->new HashSet<>()).add(area.center);
+  private void index(BlockPos center) {
+    if(known.add(center))for(long key:chunks(center))byChunk.computeIfAbsent(key,k->new HashSet<>()).add(center);
   }
   private Set<BlockPos> inChunk(ChunkPos chunk) { return byChunk.getOrDefault(chunk.toLong(),Set.of()); }
-  private void forget(ServerLevel w,BlockPos c) {
-    if (areas.remove(c)==null) return;
+  private void suspend(ServerLevel w,BlockPos c) {
     runs.remove(c);
-    for (long key:chunks(c)) {
-      var set=byChunk.get(key); set.remove(c); if (set.isEmpty()) byChunk.remove(key);
+    if(areas.remove(c)!=null)LuminaNetwork.ritual(w,new State(c,false,-1,-1),false);
+  }
+  private void forget(ServerLevel w,BlockPos c) {
+    if(!known.remove(c))return;
+    suspend(w,c);
+    for(long key:chunks(c)){
+      var set=byChunk.get(key); set.remove(c); if(set.isEmpty())byChunk.remove(key);
     }
-    setDirty(); LuminaNetwork.ritual(w,new State(c,false,-1,-1));
+    setDirty();
   }
   public State at(BlockPos c) { return areas.get(c); }
   public boolean active(BlockPos c,long now) { var area=areas.get(c); return area!=null && area.running(now); }
@@ -111,21 +126,12 @@ public final class RitualAreas extends SavedData {
   private static boolean within(BlockPos a,BlockPos b,int radius) {
     return a.getY()==b.getY() && Math.abs(a.getX()-b.getX())<=radius && Math.abs(a.getZ()-b.getZ())<=radius;
   }
-  private Set<BlockPos> overlaps(BlockPos c) {
-    Set<BlockPos> found=new HashSet<>();
-    for (long key:chunks(c)) for (var other:byChunk.getOrDefault(key,Set.of()))
-      if (within(c,other,8) && areas.get(other).floor) found.add(other);
-    return found;
+  private boolean overlaps(BlockPos c) {
+    for(long key:chunks(c))for(var other:byChunk.getOrDefault(key,Set.of()))
+      if(!other.equals(c) && within(c,other,8))return true;
+    return false;
   }
-  private static boolean loaded(ServerLevel w,BlockPos c) {
-    return w.hasChunksAt(c.offset(-4,0,-4),c.offset(4,1,4));
-  }
-  public static final List<BlockPos> CORNERS=List.of(new BlockPos(-4,0,-4),new BlockPos(-4,0,4),
-      new BlockPos(4,0,-4),new BlockPos(4,0,4));
-  private static boolean tile(ServerLevel w,BlockPos c,BlockPos p) {
-    boolean corner=Math.abs(p.getX()-c.getX())==4&&Math.abs(p.getZ()-c.getZ())==4;
-    return w.getBlockState(p).is(corner?Ritual.CORNERSTONE.get():Ritual.PLATFORM.get());
-  }
+  public static final List<BlockPos> CORNERS=RitualLayout.CORNERS;
   private static void lightCorners(ServerLevel w,BlockPos c,boolean lit) {
     for(var offset:CORNERS){
       var pos=c.offset(offset);
@@ -135,18 +141,13 @@ public final class RitualAreas extends SavedData {
         w.setBlock(pos,state.setValue(RitualBlock.Corner.LIT,lit),2);
     }
   }
-  private static boolean floor(ServerLevel w,BlockPos c) {
-    if (!loaded(w,c)) return false;
-    for (var off:CORNERS) if(!w.getBlockState(c.offset(off)).is(Ritual.CORNERSTONE.get()))return false;
-    for (var p:BlockPos.betweenClosed(c.offset(-4,0,-4),c.offset(4,0,4)))
-      if (!tile(w,c,p)) return false;
-    return true;
-  }
-  private void update(ServerLevel w,State state) {
-    if (state.equals(areas.get(state.center))) return;
-    if (areas.containsKey(state.center)) areas.put(state.center,state); else index(state);
+  private void update(ServerLevel w,State state) {update(w,state,false);}
+  private void update(ServerLevel w,State state,boolean pulse) {
+    if(state.equals(areas.get(state.center)))return;
+    if(!known.contains(state.center)){index(state.center);setDirty();}
+    areas.put(state.center,state);
     if(state.start<0)runs.remove(state.center);
-    setDirty(); LuminaNetwork.ritual(w,state);
+    LuminaNetwork.ritual(w,state,pulse);
   }
   // Forge captures placements before the normal block callbacks. Wait for validation
   // after rollback, keeping the last actual contributor for each footprint.
@@ -156,13 +157,19 @@ public final class RitualAreas extends SavedData {
   @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
   public static void contributor(BlockEvent.EntityPlaceEvent e){
     if(!(e.getLevel() instanceof ServerLevel w)||!(e.getEntity() instanceof ServerPlayer p)||p.isSpectator())return;
-    var pos=e.getPos().immutable();
+    if(e instanceof BlockEvent.EntityMultiPlaceEvent multi){
+      for(var change:multi.getReplacedBlockSnapshots())placed(w,p,change.getPos());
+    }else placed(w,p,e.getPos());
+  }
+  private static void placed(ServerLevel w,ServerPlayer p,BlockPos pos){
+    var data=get(w);
+    data.mark(pos);
     var state=w.getBlockState(pos);
+    if(state.is(Ritual.CORNERSTONE.get()))data.suggest(pos);
     if(state.getBlock() instanceof StationBlock)pos=WorkshopBlock.owner(pos,state);
-    else if(!(state.getBlock() instanceof RitualBlock))return;
-    var queue=get(w).placements;
-    queue.remove(pos);
-    queue.put(pos,new Placement(p,state.getBlock()));
+    else if(!(state.getBlock() instanceof RitualBlock) && !state.is(Ritual.STAIRS.get()))return;
+    data.placements.remove(pos);
+    data.placements.put(pos.immutable(),new Placement(p,state.getBlock()));
   }
   private void credit(ServerLevel w,BlockPos center){
     ServerPlayer last=null;
@@ -173,55 +180,51 @@ public final class RitualAreas extends SavedData {
     }
     if(last!=null)GuideProgress.mark(last,"formed");
   }
-  private void validate(ServerLevel w,BlockPos c) {
-    var old=areas.get(c);
-    if (old==null) return;
-    boolean allLoaded=loaded(w,c), intact=allLoaded || old.floor;
-    for (var p:BlockPos.betweenClosed(c.offset(-4,0,-4),c.offset(4,0,4))) {
-      if (!w.hasChunkAt(p)) continue;
-      if (!tile(w,c,p)) intact=false;
+  private void validate(ServerLevel w,BlockPos c,boolean loading) {
+    if(!loaded(w,c)){suspend(w,c);return;}
+    var old=at(c);
+    if(!RitualLayout.corners(w,c)){
+      if(known.contains(c)){
+        lightCorners(w,c,false);
+        forget(w,c);
+      }
+      return;
     }
-    lightCorners(w,c,intact);
-    if (allLoaded && !intact) { forget(w,c); return; }
-    int mask=old.installed;
-    for (int i=0;i<Ritual.OFFSETS.size();i++) {
-      var p=c.offset(Ritual.OFFSETS.get(i));
-      if (!w.hasChunkAt(p)) continue;
-      if (i==0?Rank.altar(w.getBlockState(p))!=null:w.getBlockState(p).is(Ritual.required(i))) mask |= 1<<i; else mask &= ~(1<<i);
-    }
-    // A partially loaded footprint may invalidate a known structure but cannot newly form one.
-    if (!allLoaded && !old.formed() && mask==Ritual.COMPLETE && intact) return;
-    var next=allLoaded && intact && mask==Ritual.COMPLETE && old.formed()?old:new State(c,intact,mask,-1);
-    update(w,next);
-    if (next.formed() && !old.formed()) {
+    if(old==null && overlaps(c))return;
+    var next=RitualLayout.inspect(w,c);
+    lightCorners(w,c,next.formed());
+    if(next.formed() && old!=null && old.formed())return; // Keep a live reservation.
+    boolean pulse=next.formed() && !loading;
+    update(w,next,pulse);
+    if(pulse){
       credit(w,c);
       w.playSound(null,c.above(),SoundEvents.BEACON_ACTIVATE,SoundSource.BLOCKS,.8f,1.35f);
-      for (var p:w.players()) if (c.closerToCenterThan(p.position(),24)) message(p,"formed");
+      for(var p:w.players())if(c.closerToCenterThan(p.position(),24))message(p,"formed");
     }
   }
-  private void establish(ServerLevel w,BlockPos c) {
-    update(w,new State(c,true,0,-1)); validate(w,c);
+  private void suggest(BlockPos corner){
+    for(var offset:CORNERS)dirty.add(corner.subtract(offset));
   }
-  private void detect(ServerLevel w,BlockPos p) {
-    if(!w.hasChunkAt(p))return;
-    var state=w.getBlockState(p);
-    boolean corner=state.is(Ritual.CORNERSTONE.get());
-    if(!corner&&!state.is(Ritual.PLATFORM.get()))return;
-    for(var c:inChunk(new ChunkPos(p)))if(within(p,c,4)&&areas.get(c).floor)return;
-    // A completed square has a unique corner signature, even beside more masonry.
-    for(int x=-4;x<=4;x++)for(int z=-4;z<=4;z++){
-      if(corner!=(Math.abs(x)==4&&Math.abs(z)==4))continue;
-      var c=p.offset(x,0,z);
-      var first=c.offset(CORNERS.get(0));
-      if(w.hasChunkAt(first)&&w.getBlockState(first).is(Ritual.CORNERSTONE.get())
-          && floor(w,c)&&overlaps(c).isEmpty()){establish(w,c);return;}
-    }
+  private void mark(BlockPos pos){
+    for(var c:inChunk(new ChunkPos(pos)))
+      if(within(pos,c,4) || within(pos.below(),c,4))dirty.add(c);
   }
   public static void changed(ServerLevel w,BlockPos p) {
+    if(w.restoringBlockSnapshots || w.captureBlockSnapshots)return;
     var data=get(w);
-    data.dirtyBlocks.add(p.immutable());
+    data.mark(p);
+    if(w.hasChunkAt(p) && w.getBlockState(p).is(Ritual.CORNERSTONE.get()))data.suggest(p);
     for(var c:data.inChunk(new ChunkPos(p)))if(data.runs.containsKey(c)
         && (within(p,c,4) || Ritual.OFFSETS.contains(p.subtract(c))))data.cancel(w,data.at(c));
+  }
+  @SubscribeEvent public static void notify(BlockEvent.NeighborNotifyEvent e){
+    if(e.getLevel() instanceof ServerLevel w)get(w).mark(e.getPos());
+  }
+  @SubscribeEvent public static void broken(BlockEvent.BreakEvent e){
+    if(e.getLevel() instanceof ServerLevel w)get(w).mark(e.getPos());
+  }
+  @SubscribeEvent public static void exploded(ExplosionEvent.Detonate e){
+    if(e.getLevel() instanceof ServerLevel w)e.getAffectedBlocks().forEach(get(w)::mark);
   }
   private void cancel(ServerLevel w,State a){update(w,new State(a.center,a.floor,a.installed,-1));}
   @SubscribeEvent public static void logout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e){
@@ -239,10 +242,9 @@ public final class RitualAreas extends SavedData {
   @SubscribeEvent public static void unload(ChunkEvent.Unload e) {
     if(!(e.getLevel() instanceof ServerLevel w))return;
     var data=get(w);
-    for(var c:data.inChunk(e.getChunk().getPos())){
-      var a=data.at(c);
-      if(a.start>=0)data.update(w,new State(c,a.floor,a.installed,-1));
-    }
+    var chunk=e.getChunk().getPos();
+    data.loadedChunks.remove(chunk);
+    for(var c:data.inChunk(chunk))data.suspend(w,c);
   }
   @SubscribeEvent public static void blockPlacement(BlockEvent.EntityPlaceEvent e){
     if(!(e.getLevel() instanceof ServerLevel w))return;
@@ -259,12 +261,14 @@ public final class RitualAreas extends SavedData {
   }
   @SubscribeEvent public static void watched(ChunkWatchEvent.Watch e) {
     var data=get(e.getLevel());
-    for (var c:data.inChunk(e.getPos())) if (new ChunkPos(c).equals(e.getPos()))
+    for (var c:data.inChunk(e.getPos())) if (new ChunkPos(c).equals(e.getPos()) && data.at(c)!=null)
       LuminaNetwork.ritual(e.getPlayer(),data.areas.get(c));
   }
   @SubscribeEvent public static void tick(TickEvent.LevelTickEvent e) {
     if(e.phase!=TickEvent.Phase.END || !(e.level instanceof ServerLevel w))return;
     var data=get(w);
+    // State-only edits can suppress all block notifications. Check only live footprints.
+    for(var c:data.areas.keySet())if((w.getGameTime()+c.hashCode())%20==0)data.dirty.add(c);
     data.flush(w);
     for(var center:List.copyOf(data.runs.keySet())){
       var run=data.runs.get(center);var a=data.at(center);
@@ -274,7 +278,7 @@ public final class RitualAreas extends SavedData {
           || !a.paid && w.getPlayerByUUID(run.owner())==null){
         data.cancel(w,a);
       }else if(!a.paid && elapsed>=Ritual.PAYMENT_TICK){
-        data.validate(w,center);
+        data.validate(w,center,false);
         if(data.at(center)!=a)continue;
         if(!run.commit(w,center)){data.cancel(w,a);continue;}
         Knowledge.get(w.getServer()).mark(run.owner(),"imbue");
@@ -289,35 +293,38 @@ public final class RitualAreas extends SavedData {
     }
   }
   void flush(ServerLevel w) {
-    if (loadedChunks.isEmpty() && dirtyBlocks.isEmpty() && placements.isEmpty()) return;
+    if (loadedChunks.isEmpty() && dirty.isEmpty() && placements.isEmpty()) return;
     placements.forEach((pos,entry)->{
       if(!(entry.block() instanceof StationBlock station)||!w.hasChunkAt(pos))return;
       var state=w.getBlockState(pos);
       if(state.is(station)&&!WorkshopBlock.proxy(state)&&w.getBlockEntity(pos) instanceof Station)
         GuideProgress.station(entry.player(),station.kind);
     });
-    Set<BlockPos> check=new LinkedHashSet<>();
-    for (var key:loadedChunks) {
+    var loads=Set.copyOf(loadedChunks);
+    loadedChunks.clear();
+    for(var key:loads){
       var chunk=w.getChunkSource().getChunkNow(key.x,key.z);
-      if (chunk==null) continue;
-      check.addAll(inChunk(key));
-      // Recover a floor completed against an unloaded chunk. Skip sections without platforms.
+      if(chunk==null)continue;
+      dirty.addAll(inChunk(key));
+      // Discover unsaved or cross-chunk footprints without scanning unrelated sections.
       var sections=chunk.getSections();
-      for (int s=0;s<sections.length;s++) {
+      for(int s=0;s<sections.length;s++){
         var section=sections[s];
-        if (!section.maybeHas(b->b.is(Ritual.PLATFORM.get())||b.is(Ritual.CORNERSTONE.get()))) continue;
+        if(!section.maybeHas(b->b.is(Ritual.CORNERSTONE.get())))continue;
         int y0=chunk.getSectionYFromSectionIndex(s)<<4;
-        for (int y=0;y<16;y++) for (int z=0;z<16;z++) for (int x=0;x<16;x++)
-          if (section.getBlockState(x,y,z).is(Ritual.PLATFORM.get())||section.getBlockState(x,y,z).is(Ritual.CORNERSTONE.get()))
-            dirtyBlocks.add(new BlockPos(key.getMinBlockX()+x,y0+y,key.getMinBlockZ()+z));
+        for(int y=0;y<16;y++)for(int z=0;z<16;z++)for(int x=0;x<16;x++)
+          if(section.getBlockState(x,y,z).is(Ritual.CORNERSTONE.get()))
+            suggest(new BlockPos(key.getMinBlockX()+x,y0+y,key.getMinBlockZ()+z));
       }
     }
-    loadedChunks.clear();
-    for (var p:dirtyBlocks) for (var c:inChunk(new ChunkPos(p)))
-      if (within(p,c,4) || within(p.below(),c,4)) check.add(c);
-    check.forEach(c->validate(w,c));
-    for (var p:dirtyBlocks) detect(w,p);
-    dirtyBlocks.clear();
+    var pending=new ArrayList<>(dirty);
+    dirty.clear();
+    // Release broken footprints before trying new candidates that might overlap them.
+    pending.sort(Comparator.comparing(c->!known.contains(c)));
+    for(var c:pending){
+      boolean loading=!loads.isEmpty() && CORNERS.stream().anyMatch(o->loads.contains(new ChunkPos(c.offset(o))));
+      validate(w,c,loading);
+    }
     placements.clear();
   }
   static boolean mayUse(ServerPlayer p,BlockPos pos) {
@@ -332,22 +339,18 @@ public final class RitualAreas extends SavedData {
     var w=p.serverLevel();
     if (!mayUse(p,c)) return InteractionResult.FAIL;
     flush(w);
-    if (!floor(w,c)) return message(p,"floor");
-    var others=overlaps(c);
-    if (others.size()>1) return message(p,"overlap");
-    if (!others.isEmpty()) {
-      var previous=others.iterator().next();
-      if (!within(c,previous,4)) return message(p,"overlap");
-      validate(w,previous);
-      if (areas.containsKey(previous)&&areas.get(previous).installed!=0) return message(p,"locked");
-      if (!previous.equals(c)) forget(w,previous);
-    }
-    if (!areas.containsKey(c)) establish(w,c);
+    if(!loaded(w,c) || !RitualLayout.corners(w,c))return message(p,"floor");
+    if(overlaps(c))return message(p,"overlap");
+    validate(w,c,true);
+    if(!at(c).floor())return message(p,"floor");
+    if(at(c).installed()!=0)return message(p,"locked");
     w.playSound(null,c,SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.BLOCKS,.65f,1.2f);
     return message(p,"center");
   }
   boolean formed(ServerLevel w,BlockPos c){
-    flush(w);validate(w,c);
+    flush(w);
+    if(!known.contains(c))return false;
+    validate(w,c,false);
     var area=at(c);
     return area!=null && area.formed() && loaded(w,c);
   }

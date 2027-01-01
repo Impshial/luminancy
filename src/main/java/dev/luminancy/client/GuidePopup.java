@@ -135,11 +135,13 @@ final class GuidePopup {
     for(int z=-4;z<=4;z++)for(int x=-4;x<=4;x++){
       int u=cx+x*cell,v=top+(z+4)*cell;
       int index=Ritual.OFFSETS.indexOf(new net.minecraft.core.BlockPos(x,1,z));
-      boolean corner=RitualAreas.CORNERS.contains(new net.minecraft.core.BlockPos(x,0,z));
+      var tileOffset=RitualLayout.CELLS.get((z+4)*9+x+4);
+      boolean corner=RitualAreas.CORNERS.contains(tileOffset);
+      boolean stair=RitualLayout.uphill(tileOffset)!=null;
       int bg=index==0?0xffe0a84f:index>8?0xffb173bb:index>0?0xff9681a9:corner?0xff582261:0xff674e51;
       g.fill(u-cell/2,v,u-cell/2+cell-1,v+cell-1,bg);
-      if(index>=0||corner){
-        String id=corner?"ritual_cornerstone":index==0?"imbuement_altar":index>8?"pylon":"ring_foundation";
+      if(index>=0||corner||stair){
+        String id=stair?"ritual_platform_stairs":corner?"ritual_cornerstone":index==0?"imbuement_altar":index>8?"pylon":"ring_foundation";
         ItemStack tile=tiles.computeIfAbsent(id,GuideDetails::icon);
         art.item(tile,u,v+cell/2,cell-1);
         if(body.contains(mx,my)&&new Rect(u-cell/2,v,cell,cell).contains(mx,my+offset))ingredient=tile;

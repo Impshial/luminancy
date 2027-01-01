@@ -1,6 +1,11 @@
 package dev.luminancy.client;
 
 import com.mojang.blaze3d.vertex.*;
+import com.mojang.math.Axis;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Blocks;
+import org.joml.Vector3f;
 import dev.luminancy.*;
 import dev.luminancy.client.light.LightSources.Moving;
 import net.minecraft.world.phys.Vec3;
@@ -45,18 +50,33 @@ public final class RitualView {
     long sampled=-1;
     Hum hum;
     Swirl swirl;
-    final long[] flash=new long[Ritual.OFFSETS.size()];
+    long formation=-100;
+    final long[] flash=new long[RitualLayout.CELLS.size()];
     Preview(RitualAreas.State s,long now) { state=s; showUntil=now+100; }
   }
-  public static void receive(RitualAreas.State state) {
+  public static void receive(ResourceLocation dimension,RitualAreas.State state,boolean pulse) {
     var level=Minecraft.getInstance().level;
-    if(level==null) return;
+    if(level==null || !level.dimension().location().equals(dimension))return;
     if(state.installed()<0) { previews.remove(state.center()); return; }
     long now=level.getGameTime();
     var preview=previews.computeIfAbsent(state.center(),c->new Preview(state,now));
-    if(state.floor() && !preview.state.floor() || !state.formed() && preview.state.formed()) preview.showUntil=now+100;
-    int added=state.installed() & ~preview.state.installed();
-    for(int i=0;i<preview.flash.length;i++) if((added & 1<<i)!=0) preview.flash[i]=now+12;
+    var before=preview.state;
+    if(state.floor()!=before.floor() || state.formed()!=before.formed())preview.showUntil=now+100;
+    if(!state.formed())preview.formation=-100;
+    for(int i=0;i<preview.flash.length;i++){
+      if(state.formed() || state.unresolved(i) || !state.floor() && i>=RitualLayout.BASE)preview.flash[i]=0;
+      else if(before.unresolved(i))preview.flash[i]=now+12;
+    }
+    if(pulse && state.formed()){
+      preview.formation=now;
+      var c=state.center();
+      var dust=new DustParticleOptions(new Vector3f(.72f,.18f,1),1.35f);
+      for(int i=0;i<72;i++){
+        double angle=i*Math.PI/36,dx=Math.sin(angle),dz=Math.cos(angle);
+        level.addParticle(dust,c.getX()+.5+dx,c.getY()+1+level.random.nextDouble(),c.getZ()+.5+dz,
+            dx*.45,.25,dz*.45);
+      }
+    }
     if(state.paid() && !preview.state.paid() && preview.state.start()==state.start()){
       int lane=state.lanes().indexOf(-1);
       if(lane>=0)preview.burst=new Burst(now,catalystImpact(Ritual.OFFSETS.get(lane+9)));
@@ -246,7 +266,8 @@ public final class RitualView {
   }
 
   private static boolean builds(ItemStack s) {
-    return Ritual.ALTARS.values().stream().anyMatch(a->s.is(a.get().asItem())) || s.is(Ritual.PYLON.get().asItem())
+    return s.is(Ritual.PLATFORM.get().asItem()) || s.is(Ritual.STAIRS.get().asItem()) || s.is(Ritual.CORNERSTONE.get().asItem())
+        || Ritual.ALTARS.values().stream().anyMatch(a->s.is(a.get().asItem())) || s.is(Ritual.PYLON.get().asItem())
         || s.is(Ritual.FOUNDATION.get().asItem()) || s.is(Luminancy.LUMINANCE_WAND.get());
   }
   @SubscribeEvent public static void render(RenderLevelStageEvent event) {
@@ -260,6 +281,14 @@ public final class RitualView {
     var type=RenderType.debugQuads();
     for(var entry:previews.values()) {
       var s=entry.state; var c=s.center();
+      if(!RitualLayout.loaded(mc.level,c))continue;
+      boolean visible=c.closerToCenterThan(eye,48) && event.getFrustum().isVisible(new AABB(c).inflate(5,2,5));
+      if(visible && s.formed()){
+        pose.pushPose();
+        pose.translate(c.getX()+.5-eye.x,c.getY()+1-eye.y,c.getZ()+.5-eye.z);
+        perimeter(pose,buffers.getBuffer(type),(now-entry.formation+event.getPartialTick())/19f);
+        pose.popPose();
+      }
       if(s.running(now)){
         // The Altar's own render box can leave the frustum while the columns are visible.
         var beam=RenderType.beaconBeam(BeaconRenderer.BEAM_LOCATION,true);
@@ -281,15 +310,15 @@ public final class RitualView {
         buffers.endBatch(beam);
         continue;
       }
-      if(!s.floor() || s.formed() || !c.closerToCenterThan(eye,48) || !event.getFrustum().isVisible(new AABB(c).inflate(4,2,4))) continue;
-      if(holding) entry.showUntil=Math.max(entry.showUntil,now+14);
+      if(!visible || s.formed())continue;
+      if(holding)entry.showUntil=Math.max(entry.showUntil,now+14);
       float fade=Math.min(1f,Math.max(0,(entry.showUntil-now-event.getPartialTick())/14f));
-      for(int i=0;i<Ritual.OFFSETS.size();i++) {
-        boolean installed=(s.installed() & 1<<i)!=0, green=installed && entry.flash[i]>now;
-        if(installed && !green || !green && fade<=0) continue;
-        var p=c.offset(Ritual.OFFSETS.get(i));
-        boolean red=!installed && !mc.level.getBlockState(p).canBeReplaced();
-        var state=green ? mc.level.getBlockState(p) : Ritual.required(i).defaultBlockState();
+      for(int i=0;i<entry.flash.length;i++){
+        boolean green=entry.flash[i]>now,red=s.wrong().get(i);
+        if(!green && (fade<=0 || !s.unresolved(i)))continue;
+        var p=c.offset(RitualLayout.CELLS.get(i));
+        // Mark the entire obstruction, even if it completely encloses a stair or foundation.
+        var state=red?Blocks.STONE.defaultBlockState():green?mc.level.getBlockState(p):RitualLayout.expected(i);
         guideBlock(pose,buffers.getBuffer(type),eye,p,state,green,red,fade);
       }
     }
@@ -307,6 +336,27 @@ public final class RitualView {
       RitualEffects.spectra(mc.level,t,pose.last().pose(),buffers,state);
       pose.popPose();
     }
+  }
+  private static void perimeter(PoseStack pose,VertexConsumer out,float t){
+    for(int side=0;side<4;side++){
+      for(var run:RitualLayout.RUNS)
+        strip(pose,out,run.center(),.004f,-3.62f,run.length()*.5f,.028f,0xffdda0ff);
+      pose.mulPose(Axis.YP.rotationDegrees(90));
+    }
+    if(t<0 || t>=1)return;
+    float radius=.55f+4.5f*t;
+    int white=((int)(255*(1-t))<<24)|0xffffff;
+    for(int i=0;i<80;i++){
+      strip(pose,out,0,.10f+.35f*t,radius,radius*.040f,.027f,white);
+      pose.mulPose(Axis.YP.rotationDegrees(4.5f));
+    }
+  }
+  private static void strip(PoseStack pose,VertexConsumer out,float x,float y,float z,float w,float h,int color){
+    var m=pose.last().pose();
+    out.vertex(m,x-w,y,z+h).color(color).endVertex();
+    out.vertex(m,x+w,y,z+h).color(color).endVertex();
+    out.vertex(m,x+w,y,z-h).color(color).endVertex();
+    out.vertex(m,x-w,y,z-h).color(color).endVertex();
   }
   private static final float[] PURPLE={.72f,.30f,1f};
 

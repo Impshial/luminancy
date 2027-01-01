@@ -1,3 +1,9 @@
+# Luminancy 0.14.5
+
+- Rebuilt the 9×9 Imbuement Altar floor with 57 full bricks, four Cornerstones and 20 inward-facing stairs. On a flat platform, replace edge positions 2, 4, 5, 6 and 8 on every side, counting each corner as 1. Existing equipment and supplies stay in place.
+- Added a two-stage guide for construction and repairs. Place the fourth Cornerstone to start it. Hold any building component or a Luminance Wand to recall it.
+- Completing all 98 blocks lights the glyphs and stair edges and sends out one white ring. Updated the Librum layout and material counts. Clients and servers need the same updated guide protocol.
+
 # Luminancy 0.14.4
 
 - Fixed flickering placement highlights on the Imbuement Altar guide and shared the renderer with Chimera.

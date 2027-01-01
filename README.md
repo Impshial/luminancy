@@ -235,9 +235,13 @@ Make each Catalyst Base in the Athanor with four Sugar, four Clay Balls, one bre
 
 ## Ritual setup
 
-Craft eight Stone Bricks around Infused Glowstone Dust nine times for 81 Ritual Platform Bricks. Place four of those bricks in a cross around an Infused Lumite Shard to make four Ritual Cornerstones. Build a 9×9 floor with the Cornerstones at the corners and 77 bricks elsewhere. For an existing floor, replace just its four corners. All four glyphs brighten when the floor is complete.
+Craft 11 batches of Ritual Platform Bricks (eight Stone Bricks around Infused Glowstone Dust per batch) for 99 bricks. Place 57 directly. Craft 30 into 20 Ritual Platform Stairs in five batches. Combine four more in a cross around one Infused Lumite Shard for four Ritual Cornerstones. Eight bricks remain.
 
-Place the Imbuement Altar in the center, eight Ring Foundations around it, and Pylons in positions three and seven along each edge. White ghosts mark missing components, red marks an obstruction, and green briefly confirms placement. Hold an Altar, Ring Foundation, Pylon or Luminance Wand to see the guide again. Three dim purple rings appear when the structure is complete.
+1. Place the four Cornerstones at the corners of a level 9×9 square, with seven spaces between each pair. The fourth starts the floor guide.
+2. Fill the inner 7×7 with bricks. Count each edge from 1 to 9, including both Cornerstones. Put full bricks at 3 and 7. Put straight, bottom-half stairs at 2, 4, 5, 6 and 8. The low step faces out and the high step faces the center. **For an existing flat platform, replace just these 20 edge bricks with stairs.** Leave the equipment and supplies in place.
+3. Once the floor matches, the guide shows the equipment. Put an Imbuement Altar of any rank in the center, eight Ring Foundations around it and one Pylon on each full edge brick. You can build in any order.
+
+White previews show missing blocks. Red marks a wrong block or stair orientation. Green briefly confirms a correction. Hold any platform block, Cornerstone, Altar, Ring Foundation, Pylon or Luminance Wand in either hand to recall the guide. When all 98 blocks match, the glyphs and stair edges light up, a white ring expands once and three dim purple rings appear. No supplies are needed to form the structure.
 
 Place a compatible item or block on the Altar. Right-click the Altar with an empty hand, choose a tab and click **Select**. Installed tabs still show their details. To retrieve an item, right-click the floating item or Shift-right-click the Altar with an empty hand. Shift-right-click a Pylon with an empty hand to retrieve its attachment.
 

@@ -102,8 +102,8 @@ public final class GuideChecks {
       check(earned("alchemy_station")&&earned("wand_station"),"independent stations");
       var center=origin.west(9);
       var areas=RitualAreas.get(level);
-      for(int x=-4;x<=4;x++)for(int z=-4;z<=4;z++)
-        set(center.offset(x,0,z),Math.abs(x)==4&&Math.abs(z)==4?Ritual.CORNERSTONE.get():Ritual.PLATFORM.get());
+      for(int i=0;i<RitualLayout.BASE;i++)
+        level.setBlock(center.offset(RitualLayout.CELLS.get(i)),RitualLayout.expected(i),18);
       areas.flush(level);
       check(!earned("formed"),"floor alone");
       for(int i=0;i<16;i++)set(center.offset(Ritual.OFFSETS.get(i)),i==0?Ritual.ALTARS.get(Rank.MASTER).get():Ritual.required(i));
