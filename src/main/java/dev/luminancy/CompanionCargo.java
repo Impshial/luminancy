@@ -34,9 +34,11 @@ final class CompanionCargo {
   CompanionCargo(SpellCompanion body){this.body=body;}
   static boolean inert(ServerLevel l,BlockPos p,BlockState s){
     Class<?> type=s.getBlock().getClass();
-    return (type==Block.class||type==RotatedPillarBlock.class||type==HayBlock.class)
+    // Grass spreads on random ticks, but is still a supported solid disguise.
+    boolean grass=s.is(Blocks.GRASS_BLOCK);
+    return (grass||type==Block.class||type==RotatedPillarBlock.class||type==HayBlock.class)
         &&!s.hasBlockEntity()&&!s.is(EXCLUDED)&&!s.isSignalSource()&&!s.hasAnalogOutputSignal()
-        &&!s.isRandomlyTicking()&&s.getFluidState().isEmpty()&&s.isCollisionShapeFullBlock(l,p)
+        &&(grass||!s.isRandomlyTicking())&&s.getFluidState().isEmpty()&&s.isCollisionShapeFullBlock(l,p)
         &&s.getMenuProvider(l,p)==null&&s.getDestroySpeed(l,p)>=0&&!s.is(Blocks.BEACON)
         &&!s.is(Blocks.REDSTONE_BLOCK)&&!s.is(Blocks.LODESTONE)&&!s.is(Blocks.SPONGE)&&!s.is(Blocks.WET_SPONGE)
         &&!s.is(Blocks.MAGMA_BLOCK)&&!s.is(Blocks.CRAFTING_TABLE)&&!s.is(Blocks.END_PORTAL_FRAME);
@@ -155,7 +157,11 @@ final class CompanionCargo {
   boolean restore(ServerLevel l,ServerPlayer player){
     if(done)return true;
     for(var v:List.copyOf(viewers))v.closeContainer();
-    for(var q:BlockPos.withinManhattan(body.blockPosition(),5,4,5)){
+    // The double companion stands on the seam. Find the first half from its
+    // center so all four facings return to the same cells when it hasn't moved.
+    var anchor=body.position();
+    if(source.size()==2)anchor=anchor.subtract(Vec3.atLowerCornerOf(source.get(1).subtract(source.get(0))).scale(.5));
+    for(var q:BlockPos.withinManhattan(BlockPos.containing(anchor),5,4,5)){
       var pos=q.immutable();
       if(legal(l,pos,player)&&restoreAt(l,footprint(pos)))return true;
     }

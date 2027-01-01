@@ -14,7 +14,6 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /** Short-lived server effects. Anything that changes terrain has its own recovery record. */
-@Mod.EventBusSubscriber(modid=Luminancy.MOD_ID)
 abstract class TimedSpell {
   private static final List<TimedSpell> effects=new ArrayList<>();
   final ServerPlayer owner;
@@ -30,18 +29,23 @@ abstract class TimedSpell {
   boolean loaded(){return world.hasChunkAt(BlockPos.containing(at));}
   void finish(){}
   static void stop(TimedSpell effect){if(effects.remove(effect))effect.finish();}
-  @SubscribeEvent public static void tick(TickEvent.LevelTickEvent e){
-    if(e.phase!=TickEvent.Phase.END||!(e.level instanceof ServerLevel level)||effects.isEmpty())return;
-    for(var f:List.copyOf(effects))if(f.world==level){
-      if(f.owner.level()!=level||!f.owner.isAlive()||f.owner.hasDisconnected()||
-          !f.loaded()||!f.step()||++f.age>=f.duration)stop(f);
+  // Forge also registers inherited public handlers on subscribing subclasses.
+  // Keep the shared clock separate so an effect advances once per level tick.
+  @Mod.EventBusSubscriber(modid=Luminancy.MOD_ID)
+  public static final class Events {
+    @SubscribeEvent public static void tick(TickEvent.LevelTickEvent e){
+      if(e.phase!=TickEvent.Phase.END||!(e.level instanceof ServerLevel level)||effects.isEmpty())return;
+      for(var f:List.copyOf(effects))if(f.world==level){
+        if(f.owner.level()!=level||!f.owner.isAlive()||f.owner.hasDisconnected()||
+            !f.loaded()||!f.step()||++f.age>=f.duration)stop(f);
+      }
     }
-  }
-  @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){
-    if(e.getEntity() instanceof ServerPlayer p)for(var f:List.copyOf(effects))if(f.owner==p)stop(f);
-  }
-  @SubscribeEvent public static void unload(LevelEvent.Unload e){
-    if(!e.getLevel().isClientSide())for(var f:List.copyOf(effects))if(f.world==e.getLevel())stop(f);
+    @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){
+      if(e.getEntity() instanceof ServerPlayer p)for(var f:List.copyOf(effects))if(f.owner==p)stop(f);
+    }
+    @SubscribeEvent public static void unload(LevelEvent.Unload e){
+      if(!e.getLevel().isClientSide())for(var f:List.copyOf(effects))if(f.world==e.getLevel())stop(f);
+    }
   }
   static final net.minecraft.tags.TagKey<EntityType<?>> IMMUNE=net.minecraft.tags.TagKey.create(
       net.minecraft.core.registries.Registries.ENTITY_TYPE,Luminancy.id("spell_immune"));

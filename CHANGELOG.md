@@ -1,3 +1,18 @@
+# Luminancy 0.14.0
+
+- Added Soul Vessels and Soul Cradles. Both recipes work at a Crafting Table and the Artisan's Bench.
+- Hold Shift to preview the creatures in occupied vessels. Power a Cradle to release its creature above the stand.
+- Update clients and servers together. Back up the world's `data/luminancy_souls.dat` alongside player and chunk data.
+
+# Luminancy 0.13.1
+
+- Luggage joins both chest halves at the latch and restores the pair centered under the companion.
+- Mimic accepts grass blocks and opens a hinged mouth with teeth inside.
+- Fixed duplicate spell ticks so timed effects last their intended duration.
+- Singularity pulls and spins more slowly. The core deals 2 damage every 3 seconds. The implosion still occurs after 10 seconds.
+- Gravity affects a 12-block radius and skips players and vehicles carrying players.
+- Launch protects mobs from distance-based despawning during flight.
+
 # Luminancy 0.13.0
 
 - Added 25 wand spells and their Learn recipes. Each rank now has ten spells. Wand slot and charge limits stay the same.

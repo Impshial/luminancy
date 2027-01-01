@@ -17,7 +17,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class LuminaNetwork {
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      Luminancy.id("main"), () -> "19", "19"::equals, "19"::equals);
+      Luminancy.id("main"), () -> "20", "20"::equals, "20"::equals);
 
   private record OpenWheel(long id,int slot,int item,int installed,int count,int disabled){}
   private record SetWheel(long id,int disabled){}

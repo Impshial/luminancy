@@ -43,6 +43,7 @@ public final class MagicClient {
     MagicRecipe.invalidate(e.getRecipeManager());
   }
   public static void receive(String kind,CompoundTag data){
+    if(kind.equals("soul_fx")){SoulTransfer.receive(data);return;}
     if(kind.equals("spell_fx")){SpellVisuals.receive(data);return;}
     if(kind.equals("spell_cooldowns")){LuminaHud.syncCooldowns(data);return;}
     if(PowerDisplay.receive(kind,data))return;

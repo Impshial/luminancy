@@ -10,8 +10,20 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.projectile.*;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
+import net.minecraftforge.common.ForgeMod;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
+@Mod.EventBusSubscriber(modid=Luminancy.MOD_ID)
 final class SpellCombat extends TimedSpell {
+  // Launch goes well beyond the normal mob despawn range. Protect only the
+  // original mob during this flight, without changing its saved persistence.
+  private static final Set<Mob> airborne=new HashSet<>();
+  @SubscribeEvent public static void despawn(MobSpawnEvent.AllowDespawn event){
+    if(!airborne.isEmpty()&&airborne.contains(event.getEntity()))event.setResult(Event.Result.DENY);
+  }
   private final Spell spell;
   private final Mob target;
   private Vec3 pos,dir;
@@ -26,7 +38,7 @@ final class SpellCombat extends TimedSpell {
     switch(s){
       case LAUNCH -> {
         var m=Spell.aim(p,24);
-        if(!eligible(p,m)||m.isPassenger()||m.isVehicle()||!p.hasLineOfSight(m))return false;
+        if(!eligible(p,m)||m.isPassenger()||m.isVehicle()||!p.hasLineOfSight(m)||!airborne.add(m))return false;
         for(int i=0;i<30;i++)dust(l,m.position().add(Vec3.directionFromRotation(0,12*i).scale(1.25)),0xff5441,1);
         return new SpellCombat(p,s,m.position(),m,1200).start();
       }
@@ -143,23 +155,29 @@ final class SpellCombat extends TimedSpell {
     velocity(target,new Vec3(0,speed,0));return true;
   }
   private boolean singularity(){
-    double t=age/200.;
+    double t=age/(double)duration;
     if(age%3==0)fx(world,at,"singularity",age,owner.getId());
-    if(age%16==0)world.playSound(null,BlockPos.containing(at),SoundEvents.WARDEN_HEARTBEAT,SoundSource.PLAYERS,(float)(.35+t),.58f);
-    for(int i=0;i<6;i++){
-      double a=i*Math.PI/3+age*.08;
-      Vec3 tip=at.add(1.65*Math.cos(a),Math.sin(2*a),1.65*Math.sin(a));
-      var dir=at.subtract(tip).scale(.16+.3*t);
+    if(age%32==0)world.playSound(null,BlockPos.containing(at),SoundEvents.WARDEN_HEARTBEAT,SoundSource.PLAYERS,(float)(.35+t),.58f);
+    // Keep the particle spokes coherent as the core shrinks.
+    if(age%2==0)for(int i=0;i<6;i++){
+      double a=i*Math.PI/3+age*.02;
+      Vec3 tip=at.add(new Vec3(1.65*Math.cos(a),Math.sin(2*a),1.65*Math.sin(a)).scale(Math.min(1,(duration-age)/36.)));
+      var dir=at.subtract(tip).scale(.045+.09*t);
       world.sendParticles(ParticleTypes.SQUID_INK,tip.x,tip.y,tip.z,0,dir.x,dir.y,dir.z,1);
-      for(int k=1;k<=5;k++)dust(world,at.lerp(tip,k*.2).add(0,world.random.nextDouble()*.3,0),0x983cff,.9f);
+      for(int k=1;k<=5;k++)dust(world,at.lerp(tip,k*.2).add(0,.14*Math.sin(age*.12+i*11+k*7),0),0x983cff,.9f);
     }
     for(var m:Spell.nearby(owner,at,16))if(hostile(owner,m)){
       Vec3 d=at.subtract(m.position());
-      velocity(m,m.getDeltaMovement().scale(.68).add(d.normalize().scale(.12+1.2/(1+d.length()))));
-      if(age==199&&d.length()<=6)m.hurt(world.damageSources().indirectMagic(owner,owner),20);
-      else if(age%20==0&&d.length()<2)m.hurt(world.damageSources().indirectMagic(owner,owner),2);
+      double distance=d.length();
+      // Counter the gravity component of the retained velocity. Even the
+      // gentler pull needs to lift a target to the core above the ground.
+      double gravity=m.isNoGravity()?0:m.getAttributeValue(ForgeMod.ENTITY_GRAVITY.get());
+      double pull=Math.min(distance,.04+.14/(1+distance));
+      velocity(m,m.getDeltaMovement().add(0,gravity,0).scale(.6).add(d.normalize().scale(pull)));
+      if(age==duration-1&&distance<=6)m.hurt(world.damageSources().indirectMagic(owner,owner),20);
+      else if(age>0&&age%60==0&&distance<2)m.hurt(world.damageSources().indirectMagic(owner,owner),2);
     }
-    if(age==199){burst(world,at,ParticleTypes.EXPLOSION,2,.1);world.playSound(null,BlockPos.containing(at),SoundEvents.GENERIC_EXPLODE,SoundSource.PLAYERS,1,.6f);}
+    if(age==duration-1){burst(world,at,ParticleTypes.EXPLOSION,2,.1);world.playSound(null,BlockPos.containing(at),SoundEvents.GENERIC_EXPLODE,SoundSource.PLAYERS,1,.6f);}
     return true;
   }
   @Override boolean loaded(){
@@ -169,6 +187,9 @@ final class SpellCombat extends TimedSpell {
     return switch(spell){case LAUNCH->launch();case SINGULARITY->singularity();default->projectile();};
   }
   @Override void finish(){
-    if(spell==Spell.LAUNCH&&target.level()==world)fx(world,target.position(),"whistle",-1,target.getId());
+    if(spell==Spell.LAUNCH){
+      airborne.remove(target);
+      if(target.level()==world)fx(world,target.position(),"whistle",-1,target.getId());
+    }
   }
 }

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "G G",
+    "GIG",
+    "ORO"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_nugget"
+    },
+    "I": {
+      "item": "luminancy:infused_steel_ingot"
+    },
+    "O": {
+      "item": "luminancy:polished_crying_obsidian"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "item": "luminancy:soul_cradle",
+    "count": 1
+  }
+}

@@ -93,6 +93,12 @@ public final class Luminancy {
                       .lightLevel(s -> 0)));
   public static final RegistryObject<Item> LUMITE_SHARD =
       ITEMS.register("lumite_shard", LumiteShardItem::new);
+  public static final RegistryObject<SoulVessel> SOUL_VESSEL = ITEMS.register("soul_vessel", SoulVessel::new);
+  public static final RegistryObject<SoulCradle> SOUL_CRADLE = BLOCKS.register("soul_cradle", SoulCradle::new);
+  public static final RegistryObject<Item> SOUL_CRADLE_ITEM =
+      ITEMS.register("soul_cradle", () -> new BlockItem(SOUL_CRADLE.get(), new Item.Properties()));
+  public static final RegistryObject<BlockEntityType<SoulCradle.Seat>> SOUL_SEAT =
+      BES.register("soul_cradle", () -> BlockEntityType.Builder.of(SoulCradle.Seat::new, SOUL_CRADLE.get()).build(null));
   public static final RegistryObject<MortarBlock> MORTAR = BLOCKS.register("mortar_and_pestle", MortarBlock::new);
   public static final RegistryObject<BlockEntityType<MortarBlock.Placed>> MORTAR_BE =
       BES.register("mortar_and_pestle", () -> BlockEntityType.Builder.of(MortarBlock.Placed::new, MORTAR.get()).build(null));

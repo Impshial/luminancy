@@ -1,0 +1,10 @@
+{
+  "parent": "luminancy:block/soul_cradle",
+  "display": {
+    "gui": {
+      "rotation": [22, 225, 0],
+      "translation": [0, 2, 0],
+      "scale": [1.12, 1.12, 1.12]
+    }
+  }
+}

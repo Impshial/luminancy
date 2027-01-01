@@ -72,7 +72,7 @@ final class SpellVisuals {
           }
         }
       }else{
-        double r=.5*Math.min(1,Math.max(0,(200-age)/12));
+        double r=.5*Math.min(1,Math.max(0,(200-age)/36));
         sphere(out,mat,0,0,0,r,r,r,0);
       }
       stack.popPose();

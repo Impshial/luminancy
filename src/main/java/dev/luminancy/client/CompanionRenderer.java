@@ -24,6 +24,7 @@ public final class CompanionRenderer extends MobRenderer<SpellCompanion,PlayerMo
     e.registerEntityRenderer(StoneFigure.TYPE.get(),StatueRenderer::new);
   }
   private final ModelPart chest,left,right;
+  private final MimicJaw jaw=new MimicJaw();
   private static final ResourceLocation INK=Luminancy.id("textures/entity/legion.png");
   private static final ResourceLocation EMBER=Luminancy.id("textures/entity/firestarter.png");
   CompanionRenderer(EntityRendererProvider.Context ctx){
@@ -41,7 +42,7 @@ public final class CompanionRenderer extends MobRenderer<SpellCompanion,PlayerMo
       p.render(pose,consumer,light,OverlayTexture.NO_OVERLAY);
     }
   }
-  private void box(Block block,float x,float y,float z,float w,float h,float d,PoseStack pose,MultiBufferSource b,int light){
+  static void box(Block block,float x,float y,float z,float w,float h,float d,PoseStack pose,MultiBufferSource b,int light){
     pose.pushPose();pose.translate(x,y,z);pose.scale(w,h,d);
     Minecraft.getInstance().getBlockRenderer().renderSingleBlock(block.defaultBlockState(),pose,b,light,OverlayTexture.NO_OVERLAY);
     pose.popPose();
@@ -49,7 +50,8 @@ public final class CompanionRenderer extends MobRenderer<SpellCompanion,PlayerMo
   @Override public void render(SpellCompanion e,float yaw,float partial,PoseStack pose,MultiBufferSource b,int light){
     if(e.spell()!=Spell.LUGGAGE&&e.spell()!=Spell.MIMIC){super.render(e,yaw,partial,pose,b,light);return;}
     pose.pushPose();
-    pose.mulPose(Axis.YP.rotationDegrees(180-yaw));
+    // The vanilla chest latch points along +Z, the Mimic face along -Z.
+    pose.mulPose(Axis.YP.rotationDegrees((e.spell()==Spell.LUGGAGE?0:180)-yaw));
     float t=(e.tickCount+partial)*.93f;
     if(e.spell()==Spell.LUGGAGE){
       float motion=Math.min(1,e.walkAnimation.speed()*3);
@@ -61,18 +63,20 @@ public final class CompanionRenderer extends MobRenderer<SpellCompanion,PlayerMo
       }
       pose.translate(e.wide()?-1:-.5,.17,-.5);
       if(e.wide()){
-        chest(left,Sheets.CHEST_LOCATION_LEFT,pose,b,light,e.opened());pose.translate(1,0,0);
-        chest(right,Sheets.CHEST_LOCATION_RIGHT,pose,b,light,e.opened());
+        // Vanilla names the halves as seen from the front. The right mesh
+        // extends to x=16 and the left begins at x=0, sharing one latch.
+        chest(right,Sheets.CHEST_LOCATION_RIGHT,pose,b,light,e.opened());pose.translate(1,0,0);
+        chest(left,Sheets.CHEST_LOCATION_LEFT,pose,b,light,e.opened());
       }else chest(chest,Sheets.CHEST_LOCATION,pose,b,light,e.opened());
     }else{
       float squash=e.onGround()?1.04f:.94f;
       pose.scale(squash,1/(squash*squash),squash);pose.translate(-.5,0,-.5);
-      var blocks=Minecraft.getInstance().getBlockRenderer();
-      blocks.renderBatched(e.skin(),e.blockPosition(),e.level(),pose,b.getBuffer(RenderType.cutout()),false,
-          net.minecraft.util.RandomSource.create(1));
-      float gap=.105f+.2f*e.getAttackAnim(partial);
-      box(Blocks.RED_NETHER_BRICKS,.04f,.38f-gap/2,-.021f,.92f,gap,.025f,pose,b,light);
-      for(int i=0;i<7;i++)box(Blocks.BONE_BLOCK,.09f+i*.125f,i%2==0?.38f+gap/2-.085f:.38f-gap/2,-.046f,.077f,.085f,.046f,pose,b,light);
+      float bite=e.getAttackAnim(partial);
+      float angle=bite>0?.04f+.4f*Math.abs(2*bite-1)
+          :(e.onGround()?.22f:.45f)+.045f*(float)Math.sin((e.tickCount+partial)*.18);
+      jaw.render(e,angle,pose,b,light);
+      // The eyes move with the upper jaw.
+      MimicJaw.hinge(pose,angle);
       for(int i=-1;i<=1;i+=2){
         pose.pushPose();pose.translate(.5+i*.216,.696,0);pose.mulPose(Axis.ZP.rotationDegrees(21*i));
         box(Blocks.BLACK_CONCRETE,-.145f,-.09f,-.04f,.29f,.18f,.05f,pose,b,light);

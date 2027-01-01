@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "automatons:lumberton", "required": false},
+    {"id": "automatons:guardington", "required": false},
+    {"id": "automatons:utility_scooter", "required": false}
+  ]
+}

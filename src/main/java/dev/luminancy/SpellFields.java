@@ -11,6 +11,7 @@ import net.minecraft.world.entity.ai.attributes.*;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.*;
 import net.minecraft.world.entity.projectile.*;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -127,10 +128,16 @@ final class SpellFields extends TimedSpell {
       if(peaceful.contains(m.getUUID())&&m.getTarget()==owner){m.setTarget(null);m.getNavigation().stop();}
     }
   }
+  private static final int GRAVITY_RADIUS=12;
+  private static boolean carriesPlayer(Entity e){
+    if(e instanceof Player)return true;
+    if(e.isVehicle())for(var rider:e.getIndirectPassengers())if(rider instanceof Player)return true;
+    return false;
+  }
   private void gravity(){
-    for(var e:world.getEntities((Entity)null,new AABB(at.add(-12,0,-12),at.add(12,33,12)))){
-      if(e.isPassenger()||e.isSpectator()||e.isRemoved()||e.getY()<at.y-.1||e.getY()>at.y+32.1||
-          e.position().subtract(at).horizontalDistanceSqr()>144||e instanceof net.minecraft.world.entity.decoration.ArmorStand
+    for(var e:world.getEntities((Entity)null,new AABB(at,at.add(0,33,0)).inflate(GRAVITY_RADIUS,0,GRAVITY_RADIUS))){
+      if(e.isPassenger()||carriesPlayer(e)||e.isSpectator()||e.isRemoved()||e.getY()<at.y-.1||e.getY()>at.y+32.1||
+          e.position().subtract(at).horizontalDistanceSqr()>GRAVITY_RADIUS*GRAVITY_RADIUS||e instanceof net.minecraft.world.entity.decoration.ArmorStand
           ||!(e instanceof LivingEntity||e instanceof ItemEntity||e instanceof ExperienceOrb||e instanceof Projectile||
               e instanceof FallingBlockEntity||e instanceof Boat||e instanceof AbstractMinecart||e instanceof PrimedTnt))continue;
       var v=e.getDeltaMovement();

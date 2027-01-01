@@ -17,7 +17,9 @@ public final class SpellGameplayChecks {
   private final ServerPlayer p;
   private final ServerLevel level;
   private final BlockPos q;
-  private Mob victim;
+  private Mob victim,outer;
+  private net.minecraft.world.entity.item.ItemEntity boundary,outside;
+  private boolean landed;
   private double apex;
   private SpellCompanion luggage;
   private StoneFigure stone;
@@ -58,6 +60,39 @@ public final class SpellGameplayChecks {
   }
   private List<Entity> drops(){
     return level.getEntities(stone,stone.getBoundingBox().inflate(1),e->e instanceof net.minecraft.world.entity.item.ItemEntity||e instanceof ExperienceOrb);
+  }
+  private net.minecraft.world.entity.item.ItemEntity loose(Item item,double dx){
+    var drop=new net.minecraft.world.entity.item.ItemEntity(level,p.getX()+dx,p.getY()+1,p.getZ(),new ItemStack(item));
+    drop.setDeltaMovement(Vec3.ZERO);drop.setNoGravity(true);level.addFreshEntity(drop);return drop;
+  }
+  private void doubleChest(Direction facing,boolean aimRight){
+    var right=Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING,facing).setValue(ChestBlock.TYPE,ChestType.RIGHT);
+    var left=right.setValue(ChestBlock.TYPE,ChestType.LEFT);
+    var a=q.south(3).east(3);var b=a.relative(ChestBlock.getConnectedDirection(right));
+    level.setBlock(a,right,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE);
+    level.setBlock(b,left,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE);
+    ((ChestBlockEntity)level.getBlockEntity(a)).setItem(15,new ItemStack(Items.EMERALD,7));
+    ((ChestBlockEntity)level.getBlockEntity(b)).setItem(2,new ItemStack(Items.DIAMOND,4));
+    var hit=aimRight?a:b;
+    face(hit.getCenter().add(0,.3,0));
+    check(p.pick(6,1,false) instanceof BlockHitResult pick&&pick.getBlockPos().equals(hit),"aim "+facing+" "+aimRight);
+    check(use(LUGGAGE),"pickup "+facing);
+    var c=companion(LUGGAGE);
+    check(c.wide()&&level.isEmptyBlock(a)&&level.isEmptyBlock(b),"double capture");
+    var held=p.getMainHandItem();
+    p.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+    c.interact(p,InteractionHand.MAIN_HAND);
+    check(p.containerMenu instanceof net.minecraft.world.inventory.ChestMenu menu&&menu.getRowCount()==6
+        &&menu.getSlot(15).getItem().is(Items.EMERALD)&&menu.getSlot(29).getItem().is(Items.DIAMOND),"double slot order");
+    p.containerMenu.getSlot(53).set(new ItemStack(Items.GOLD_INGOT,5));
+    p.closeContainer();
+    p.setItemInHand(InteractionHand.MAIN_HAND,held);
+    c.interact(p,InteractionHand.MAIN_HAND);
+    check(level.getBlockState(a)==right&&level.getBlockState(b)==left,"paired restore "+facing+" "+aimRight);
+    var combined=ChestBlock.getContainer((ChestBlock)Blocks.CHEST,left,level,b,false);
+    check(combined!=null&&combined.getContainerSize()==54&&combined.getItem(15).getCount()==7
+        &&combined.getItem(29).getCount()==4&&combined.getItem(53).getCount()==5,"restored slot order");
+    combined.clearContent();level.removeBlock(a,false);level.removeBlock(b,false);
   }
   public boolean tick(int age){
     var target=q.south(4);
@@ -161,6 +196,20 @@ public final class SpellGameplayChecks {
         turn(90);p.setXRot(31);check(use(ERUPTION),"eruption");
         turn(-90);p.setXRot(30);check(use(SINGULARITY),"singularity");
         check(use(GUST),"gust");
+        var center=p.pick(32,1,false).getLocation().add(0,2,0);
+        victim=spawn(EntityType.HUSK,3,0);victim.setNoGravity(true);victim.setPos(center);
+        outer=spawn(EntityType.HUSK,11,0);outer.setNoGravity(true);
+      }
+      case 207 -> {
+        double speed=outer.getDeltaMovement().length();
+        check(outer.getDeltaMovement().x<0&&speed<.09,"gentle pull "+speed);
+      }
+      case 259 -> check(victim.getHealth()==20,"premature core damage");
+      case 275 -> check(victim.getHealth()==18,"first core pulse "+victim.getHealth());
+      case 325 -> check(victim.getHealth()==18,"extra core pulse");
+      case 398 -> check(victim.getHealth()==14,"three core pulses "+victim.getHealth());
+      case 410 -> {
+        check(!victim.isAlive(),"implosion");outer.discard();
       }
       case 505 -> {
         check(level.getBlockState(q.south(2).below()).is(Blocks.STONE),"fissure closed");
@@ -174,9 +223,35 @@ public final class SpellGameplayChecks {
         check(use(THE_JERICHO),"volley");check(use(FIRESTARTER),"firestarter");
       }
       case 682 -> {
-        check(victim.getHealth()<20,"volley damage");check(use(GRAVITY),"gravity");
+        check(victim.getHealth()<20,"volley damage");
+        boundary=loose(Items.DIAMOND,-12);outside=loose(Items.EMERALD,12.1);
+        check(use(GRAVITY),"gravity");
       }
-      case 696 -> check(p.getY()>q.getY(),"caster gravity");
+      case 696 -> {
+        check(Math.abs(p.getY()-q.getY())<.01,"caster lifted");
+        check(boundary.getY()>q.getY()+2&&Math.abs(outside.getY()-q.getY()-1)<.01,"gravity radius");
+        boundary.discard();outside.discard();
+      }
+      case 900 -> {
+        clear();
+        victim=spawn(EntityType.HUSK,0,5);victim.setNoAi(false);victim.setInvulnerable(true);
+        check(!victim.isPersistenceRequired(),"launch must test a despawnable mob");
+        useOn(LAUNCH,victim);
+      }
+      case 930 -> check(victim.isAlive()&&victim.getY()>q.getY()+230,"mob lost above despawn range");
+      case 1080 -> {
+        check(landed&&victim.isAlive()&&!victim.isPersistenceRequired(),"mob did not return "+victim);
+        victim.discard();
+        for(var facing:Direction.Plane.HORIZONTAL)for(boolean aimRight:new boolean[]{true,false})doubleChest(facing,aimRight);
+        level.setBlockAndUpdate(target,Blocks.GRASS_BLOCK.defaultBlockState());
+        face(target.getCenter());check(use(MIMIC)&&level.isEmptyBlock(target),"grass capture");
+        var c=companion(MIMIC);c.setNoAi(true);
+        check(c.skin().is(Blocks.GRASS_BLOCK),"grass skin");
+      }
+      case 1140 -> {
+        var c=companion(MIMIC);var cell=c.blockPosition();c.kill();
+        check(level.getBlockState(cell).is(Blocks.GRASS_BLOCK),"grass restore");level.removeBlock(cell,false);
+      }
       case 1266 -> {
         check(level.getEntitiesOfClass(SpellCompanion.class,new AABB(q).inflate(25)).isEmpty(),"expiry");
         return true;
@@ -184,6 +259,7 @@ public final class SpellGameplayChecks {
       default -> {}
     }
     if(age>=99&&age<=139)apex=Math.max(apex,victim.getY()-q.getY());
+    if(age>930&&age<1080&&victim.isAlive()&&victim.onGround())landed=true;
     if(age>681){p.fallDistance=0;p.setHealth(20);}
     return false;
   }
