@@ -1,6 +1,7 @@
 package dev.luminancy.client;
 
 import com.mojang.blaze3d.vertex.*;
+import com.mojang.math.Axis;
 import dev.luminancy.*;
 import java.util.*;
 import net.minecraft.client.Minecraft;
@@ -23,9 +24,9 @@ import net.minecraftforge.fml.common.Mod;
 public final class SoulVesselRenderer extends BlockEntityWithoutLevelRenderer {
   private static final AABB UNIT=new AABB(0,0,0,1,1,1);
   private static final AABB SEAT=new AABB(.5,SoulCradle.CENTER,.5,.5,SoulCradle.CENTER,.5).inflate(SoulCradle.DIAMETER/2);
-  private static final RenderType QUARTZ=RenderType.entityCutout(ResourceLocation.tryParse("minecraft:textures/block/quartz_block_side.png"));
+  private static final RenderType BINDER=RenderType.entityCutout(ResourceLocation.tryParse("luminancy:textures/item/binder_shell.png"));
+  private static final int PURPLE=0xa455e8, BLACK=0x100e15, TINT=-1;
   private static final List<Face> SHELL=mesh();
-  private static final int PURPLE=0xa455e8;
   private SoulVesselRenderer(){
     super(Minecraft.getInstance().getBlockEntityRenderDispatcher(),Minecraft.getInstance().getEntityModels());
   }
@@ -38,7 +39,11 @@ public final class SoulVesselRenderer extends BlockEntityWithoutLevelRenderer {
   }
   @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e){
     e.registerBlockEntityRenderer(Luminancy.SOUL_SEAT.get(),ctx->
-        (seat,pt,pose,buffers,light,overlay)->render(seat.vessel(),SEAT,pose,buffers,light,overlay));
+        (seat,pt,pose,buffers,light,overlay)->{
+          if(seat.vessel().isEmpty()||seat.getLevel()==null)return;
+          float angle=((seat.getLevel().getGameTime()%160)+pt)*2.25f;
+          render(seat.vessel(),SEAT,pose,buffers,light,overlay,angle);
+        });
   }
   @SubscribeEvent public static void reload(RegisterClientReloadListenersEvent e){
     e.registerReloadListener((ResourceManagerReloadListener)manager->SoulPreview.clear());
@@ -49,6 +54,10 @@ public final class SoulVesselRenderer extends BlockEntityWithoutLevelRenderer {
 
   /** Bounds use the caller's local coordinates. Does not flush the supplied buffers. */
   public static void render(ItemStack stack,AABB bounds,PoseStack pose,MultiBufferSource buffers,int light,int overlay){
+    render(stack,bounds,pose,buffers,light,overlay,0);
+  }
+
+  private static void render(ItemStack stack,AABB bounds,PoseStack pose,MultiBufferSource buffers,int light,int overlay,float angle){
     if(!SoulVessel.isVessel(stack))return;
     var center=bounds.getCenter();
     float size=(float)Math.min(bounds.getXsize(),Math.min(bounds.getYsize(),bounds.getZsize()));
@@ -57,15 +66,18 @@ public final class SoulVesselRenderer extends BlockEntityWithoutLevelRenderer {
     try{
       pose.translate(center.x,center.y,center.z);
       pose.scale(size,size,size);
+      boolean occupied=SoulVessel.isOccupied(stack);
       int color=0xffffff;
-      if(SoulVessel.isOccupied(stack)){
+      if(occupied){
         var view=SoulVessel.appearance(stack);
         if(Screen.hasShiftDown()&&SoulPreview.preview(view,pose,buffers,light))return;
         color=tint(view.getString("id"));
       }
-      pose.scale(1f/14,1f/14,1f/14);
-      var out=buffers.getBuffer(QUARTZ);
-      for(var face:SHELL)face.draw(pose.last(),out,color,light,overlay);
+      // Preview entities already rotate. Only a mounted cube uses this turn.
+      if(angle!=0)pose.mulPose(Axis.YP.rotationDegrees(angle));
+      pose.scale(.1f,.1f,.1f);
+      var out=buffers.getBuffer(BINDER);
+      for(var face:SHELL)face.draw(pose.last(),out,occupied,color,light,overlay);
     }finally{pose.popPose();}
   }
   static int tint(String id){
@@ -73,46 +85,49 @@ public final class SoulVesselRenderer extends BlockEntityWithoutLevelRenderer {
     return egg==null?PURPLE:egg.getColor(0)&0xffffff;
   }
 
-  // One row of voxels per strip. Skip internal faces and merge runs on the
-  // same plane so the inventory and a shelf of vessels share a small mesh.
-  private static boolean inside(double x,double y,double z){return x*x+y*y+z*z<=49;}
+  // Eight shell pixels plus one pixel of projection on each side. All
+  // display bounds include the caps, so a rack needs no additional offset.
   private static List<Face> mesh(){
     List<Face> faces=new ArrayList<>();
-    for(int axis=0;axis<3;axis++)for(int sign:new int[]{-1,1}){
-      int u=(axis+1)%3,v=(axis+2)%3;
-      if(sign<0){int tmp=u;u=v;v=tmp;}
-      for(int d=-7;d<7;d++)for(int row=-7;row<7;row++){
-        int start=-7;
-        while(start<7){
-          boolean exposed=inside(d+.5,row+.5,start+.5)&&!inside(d+.5+sign,row+.5,start+.5);
-          if(!exposed){start++;continue;}
-          int end=start+1;
-          while(end<7&&inside(d+.5,row+.5,end+.5)&&!inside(d+.5+sign,row+.5,end+.5)
-              &&(u!=1||(end!=-1&&end!=1)))end++;
-          float[] p=new float[3],n=new float[3];
-          p[axis]=d+(sign>0?1:0);p[u]=start;p[v]=row;n[axis]=sign;
-          int y=axis==1?d:u==1?start:row;
-          faces.add(new Face(p,n,u,v,end-start,y));
-          start=end;
-        }
-      }
-    }
+    box(faces,-4,-4,-4,4,4,4,TINT);
+    for(int x:new int[]{-4,4})for(int y:new int[]{-4,4})for(int z:new int[]{-4,4})
+      box(faces,x-1,y-1,z-1,x+1,y+1,z+1,PURPLE);
     return List.copyOf(faces);
   }
-  private record Face(float[] p,float[] n,int u,int v,int length,int y){
-    void draw(PoseStack.Pose pose,VertexConsumer out,int rgb,int light,int overlay){
-      boolean band=y==-1||y==0;
-      float shade=.93f+.07f*n[1]+.009f*y;
-      int glint=band?0:Math.max(0,y-3)*9;
-      if(band)rgb=0x17151c;
-      int r=channel(rgb>>16,shade,glint),g=channel(rgb>>8,shade,glint),b=channel(rgb,shade,glint);
+
+  private static void box(List<Face> faces,int x,int y,int z,int x1,int y1,int z1,int material){
+    int[] lo={x,y,z},hi={x1,y1,z1};
+    for(int axis=0;axis<3;axis++)for(int sign:new int[]{-1,1}){
+      int plane=sign>0?hi[axis]:lo[axis];
+      if(material==TINT&&axis!=1){
+        // Split the sides on the same two planes instead of overlaying a band.
+        faces.add(new Face(axis,sign,plane,-4,-1,lo,hi,TINT));
+        faces.add(new Face(axis,sign,plane,-1,1,lo,hi,BLACK));
+        faces.add(new Face(axis,sign,plane,1,4,lo,hi,TINT));
+      }else faces.add(new Face(axis,sign,plane,y,y1,lo,hi,material));
+    }
+  }
+
+  private record Face(int axis,int sign,int plane,int bottom,int top,int[] lo,int[] hi,int material){
+    void draw(PoseStack.Pose pose,VertexConsumer out,boolean occupied,int tint,int light,int overlay){
+      // The three shell axes each have a different mottle. The fourth tile
+      // takes the spawn egg color without mixing lavender into it.
+      int tile=occupied?3:axis;
+      int rgb=material==TINT?tint:material;
+      int u=(axis+(sign>0?1:2))%3,v=3-axis-u;
       for(int i=0;i<4;i++){
-        int du=i==1||i==2?length:0,dv=i>=2?1:0;
-        out.vertex(pose.pose(),p[0]+(u==0?du:v==0?dv:0),p[1]+(u==1?du:v==1?dv:0),p[2]+(u==2?du:v==2?dv:0))
-          .color(r,g,b,255).uv((p[u]+du+8)/16,(p[v]+dv+8)/16).overlayCoords(overlay).uv2(light)
-          .normal(pose.normal(),n[0],n[1],n[2]).endVertex();
+        int a=coordinate(u,i==1||i==2),b=coordinate(v,i>=2);
+        // Solid caps and band sample a single white texel.
+        float s=material==TINT?(a+4+(tile%2)*8)/16f:.5f/16;
+        float t=material==TINT?(b+4+(tile/2)*8)/16f:.5f/16;
+        out.vertex(pose.pose(),axis==0?plane:u==0?a:b,axis==1?plane:u==1?a:b,axis==2?plane:u==2?a:b)
+          .color(rgb>>16,(rgb>>8)&255,rgb&255,255).uv(s,t).overlayCoords(overlay).uv2(light)
+          .normal(pose.normal(),axis==0?sign:0,axis==1?sign:0,axis==2?sign:0).endVertex();
       }
     }
-    private static int channel(int value,float shade,int glint){return Math.min(255,(int)((value&255)*shade)+glint);}
+    private int coordinate(int dimension,boolean upper){
+      if(dimension==1)return upper?top:bottom;
+      return upper?hi[dimension]:lo[dimension];
+    }
   }
 }

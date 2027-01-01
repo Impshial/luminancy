@@ -88,7 +88,29 @@ class IndustrySprites {
       ".66..66666..66..",
       "................");
   }
+  // Three 8px lavender faces. The last tile stays neutral for creature colors.
+  static void binder()throws Exception{
+    sprite("binder_shell","ffffffff fffaf7ff fff2ebff ffe9dfff ffe1d3fa fff7f7f7 ffeeeeee",
+      "0112032110012011",
+      "0023121032011122",
+      "1101120022110342",
+      "2210012100110121",
+      "1432012312101000",
+      "1221001223200121",
+      "0012131112001232",
+      "2110321001012110",
+      "1231100105500050",
+      "0120012300500565",
+      "1012122105500550",
+      "2101110056005000",
+      "0100321065000055",
+      "1012432100055055",
+      "3210210050556000",
+      "2100121100065050");
+  }
   public static void main(String[] args)throws Exception{
+    if(args.length==1 && args[0].equals("--binder")){binder();return;}
+    binder();
     if(args.length==1 && args[0].equals("--tank-frame")){tankFrames();return;}
     if(args.length==1 && args[0].equals("--mortar")){mortar();return;}
     flux();

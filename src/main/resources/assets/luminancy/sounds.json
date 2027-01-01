@@ -1,4 +1,8 @@
 {
+  "binder_whoosh": {
+    "subtitle": "subtitles.luminancy.binder_whoosh",
+    "sounds": ["luminancy:binder_whoosh"]
+  },
   "resonator_beam": {
     "subtitle": "subtitles.luminancy.resonator_beam",
     "sounds": [

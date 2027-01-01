@@ -6,11 +6,15 @@ import dev.luminancy.OpticDevice;
 import dev.luminancy.Optics;
 import dev.luminancy.RitualBlock;
 import dev.luminancy.RitualEntity;
+import dev.luminancy.SoulCradle;
+import dev.luminancy.SoulVessel;
 import dev.luminancy.SpectraReservoirBlock;
 import dev.luminancy.SpectraReservoirBlockEntity;
 import dev.luminancy.client.RitualView;
 import dev.luminancy.client.SpectraReservoirRenderer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityType;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.ITooltip;
@@ -28,7 +32,27 @@ public final class LuminancyJade implements IWailaPlugin {
     registration.registerBlockComponent(CollectorContents.INSTANCE, OpticBlock.class);
     registration.registerBlockComponent(ReservoirContents.INSTANCE, SpectraReservoirBlock.class);
     registration.registerBlockComponent(PylonContents.INSTANCE, RitualBlock.class);
+    registration.registerBlockComponent(CradleContents.INSTANCE, SoulCradle.class);
     registration.usePickedResult(dev.luminancy.Ritual.MOUNTED_CATALYST.get());
+  }
+
+  private enum CradleContents implements IBlockComponentProvider {
+    INSTANCE;
+    private static final ResourceLocation ID=Luminancy.id("cradle_contents");
+    @Override public ResourceLocation getUid(){return ID;}
+    @Override public void appendTooltip(ITooltip tooltip,BlockAccessor accessor,IPluginConfig config){
+      if(accessor.isFakeBlock()||!(accessor.getBlockEntity() instanceof SoulCradle.Seat seat))return;
+      var stack=seat.vessel();
+      if(stack.isEmpty())tooltip.add(Component.translatable("soul.luminancy.none"));
+      else if(!SoulVessel.isOccupied(stack))tooltip.add(Component.translatable("soul.luminancy.unfilled"));
+      else{
+        var view=SoulVessel.appearance(stack);
+        var type=EntityType.byString(view.getString("id")).map(EntityType::getDescription).orElse(Component.literal("?"));
+        var name=view.getString("DisplayName");
+        tooltip.add(name.isBlank()?Component.translatable("soul.luminancy.bound",type)
+            :Component.translatable("soul.luminancy.named",type,name));
+      }
+    }
   }
 
   private enum PylonContents implements IBlockComponentProvider {

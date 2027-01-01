@@ -1,11 +1,17 @@
+# Luminancy 0.14.2
+
+- Renamed the portable creature container to Binder. Existing items and creatures keep their original data.
+- Added the cube model, floating Soul Cradle display and Jade contents line. Cradles accept Binders from either hand while sneaking.
+- Added a whoosh on capture and release. Binder health now shows current and maximum HP without an icon.
+
 # Luminancy 0.14.1
 
-- Updated spell targeting, Soul Vessel exclusions and add-on checks for Luminancy Automatons 0.24.0 and its new registry ID.
+- Updated spell targeting, Binder exclusions and add-on checks for Luminancy Automatons 0.24.0 and its new registry ID.
 
 # Luminancy 0.14.0
 
-- Added Soul Vessels and Soul Cradles. Both recipes work at a Crafting Table and the Artisan's Bench.
-- Hold Shift to preview the creatures in occupied vessels. Power a Cradle to release its creature above the stand.
+- Added Binders and Soul Cradles. Both recipes work at a Crafting Table and the Artisan's Bench.
+- Hold Shift to preview the creatures in filled Binders. Power a Cradle to release its creature above the stand.
 - Update clients and servers together. Back up the world's `data/luminancy_souls.dat` alongside player and chunk data.
 
 # Luminancy 0.13.1

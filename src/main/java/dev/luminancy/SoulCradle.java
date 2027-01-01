@@ -16,15 +16,29 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.*;
 import static dev.luminancy.SoulVessel.*;
 
 public final class SoulCradle extends BaseEntityBlock {
-  public static final double CENTER=12.5/16, DIAMETER=6.5/16;
-  private static final VoxelShape STAND=Shapes.or(box(5.5,0,5.5,10.5,2.5,10.5),
-      box(7,2.5,7,9,8.5,9),box(5.15,8.5,5.15,10.85,11.4,10.85));
-  private static final VoxelShape SEATED=Shapes.or(STAND,box(4.75,9.25,4.75,11.25,15.75,11.25));
+  // DIAMETER includes the two projecting corners. The swept horizontal
+  // bounds cover them at 45 degrees, with a full pixel of air over the tips.
+  private static final int TIP_HEIGHT=12;
+  public static final double DIAMETER=4.75/16, CENTER=(TIP_HEIGHT+1)/16.0+DIAMETER/2;
+  // The 4x4 floor and 6x6 and 8x8 rings are each one pixel high.
+  private static final VoxelShape STAND=Shapes.or(box(5.5,0,5.5,10.5,1.25,10.5),
+      box(6.35,1.25,6.35,9.65,2,9.65),box(7,2,7,9,7,9),
+      box(6,7,6,10,8,10),
+      Shapes.join(box(5,8,5,11,9,11),box(7,8,7,9,9,9),BooleanOp.ONLY_FIRST),
+      Shapes.join(box(4,9,4,12,10,12),box(6,9,6,10,10,10),BooleanOp.ONLY_FIRST),
+      box(4,10,4,5,TIP_HEIGHT,5),box(11,10,4,12,TIP_HEIGHT,5),
+      box(4,10,11,5,TIP_HEIGHT,12),box(11,10,11,12,TIP_HEIGHT,12));
+  private static final double REACH=DIAMETER*Math.sqrt(2)/2;
+  private static final VoxelShape SEATED=Shapes.or(STAND,Shapes.box(.5-REACH,CENTER-DIAMETER/2,.5-REACH,
+      .5+REACH,CENTER+DIAMETER/2,.5+REACH));
+  // The floating part above the block must not obstruct redstone releases.
+  private static final VoxelShape SEATED_COLLISION=Shapes.join(SEATED,Shapes.block(),BooleanOp.AND);
   SoulCradle(){
     super(Properties.of().strength(2.5f).noOcclusion().dynamicShape().sound(SoundType.METAL).pushReaction(PushReaction.BLOCK));
     registerDefaultState(stateDefinition.any().setValue(BlockStateProperties.POWERED,false));
@@ -39,6 +53,9 @@ public final class SoulCradle extends BaseEntityBlock {
   @Override public VoxelShape getShape(BlockState s,BlockGetter level,BlockPos pos,CollisionContext context){
     return level.getBlockEntity(pos) instanceof Seat seat&&!seat.stack.isEmpty()?SEATED:STAND;
   }
+  @Override public VoxelShape getCollisionShape(BlockState s,BlockGetter level,BlockPos pos,CollisionContext context){
+    return level.getBlockEntity(pos) instanceof Seat seat&&!seat.stack.isEmpty()?SEATED_COLLISION:STAND;
+  }
   @Override public void appendHoverText(ItemStack stack,BlockGetter level,List<Component> lines,TooltipFlag flag){
     lines.add(Component.translatable("soul.luminancy.cradle"));
     lines.add(Component.translatable("soul.luminancy.pulse"));
@@ -49,9 +66,11 @@ public final class SoulCradle extends BaseEntityBlock {
   }
   static InteractionResult interact(Level l,BlockPos pos,Player player,InteractionHand hand){
     if(!(l.getBlockEntity(pos) instanceof Seat seat))return InteractionResult.FAIL;
+    // Vanilla tries an empty main hand before the offhand. Consume that click
+    // here so the offhand cannot insert and then retrieve, or swap a Binder.
+    if(hand==InteractionHand.MAIN_HAND&&player.getMainHandItem().isEmpty()&&isVessel(player.getOffhandItem()))
+      hand=InteractionHand.OFF_HAND;
     var held=player.getItemInHand(hand);
-    if(held.isEmpty()&&hand==InteractionHand.MAIN_HAND&&isVessel(player.getOffhandItem())&&seat.stack.isEmpty())
-      return InteractionResult.PASS;
     if(!held.isEmpty()&&!isVessel(held)){
       if(hand==InteractionHand.MAIN_HAND&&isVessel(player.getOffhandItem()))return InteractionResult.PASS;
       return InteractionResult.FAIL;
@@ -108,6 +127,7 @@ public final class SoulCradle extends BaseEntityBlock {
     private boolean busy;
     Seat(BlockPos pos,BlockState state){super(Luminancy.SOUL_SEAT.get(),pos,state);}
     public ItemStack vessel(){return stack;}
+    @Override public AABB getRenderBoundingBox(){return SEATED.bounds().move(worldPosition);}
     boolean permitted(ServerLevel world,BlockPos pos){
       return owner!=null&&LuminaHooks.get().canProcess(world,pos,owner);
     }
@@ -132,9 +152,15 @@ public final class SoulCradle extends BaseEntityBlock {
     }
     @Override public CompoundTag getUpdateTag(){
       var tag=new CompoundTag();
-      if(!stack.isEmpty()){
+      // An empty packet tag is encoded as null and does not clear an old display.
+      if(stack.isEmpty())tag.put("Vessel",new CompoundTag());
+      else{
         ItemStack display=new ItemStack(Luminancy.SOUL_VESSEL.get());
-        if(isOccupied(stack))display.getOrCreateTagElement(SoulVessel.KEY).put("View",appearance(stack).copy());
+        if(isOccupied(stack)){
+          var view=appearance(stack).copy();
+          if(level instanceof ServerLevel server)SoulStore.copyDisplayName(server,stack,view);
+          display.getOrCreateTagElement(SoulVessel.KEY).put("View",view);
+        }
         tag.put("Vessel",display.save(new CompoundTag()));
       }
       return tag;

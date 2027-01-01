@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.14.1 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. [Luminancy Automatons](https://github.com/Impshial/luminancy-automatons) 0.24.0 adds workers, machines and a GuideME handbook. [Luminancy Deco](https://github.com/Impshial/luminancy-deco) and [Luminancy Chimera](https://github.com/Impshial/luminancy_chimera) are separate add-ons. All three are optional and require Luminancy on both client and server.
+Luminancy 0.14.2 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. [Luminancy Automatons](https://github.com/Impshial/luminancy-automatons) 0.24.0 adds workers, machines and a GuideME handbook. [Luminancy Deco](https://github.com/Impshial/luminancy-deco) and [Luminancy Chimera](https://github.com/Impshial/luminancy_chimera) are separate add-ons. All three are optional and require Luminancy on both client and server.
 
 ## Getting started
 
@@ -9,19 +9,19 @@ Luminancy 0.14.1 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge
 3. Place the Collector near vegetation and the pedestal within eight blocks of the Collector. Let the Collector gather 250 mB of Luminall. Right-click the pedestal corners with five raw shards, in batches of up to four. Each costs 50 mB. No wand is needed.
 4. Surround another uncharged shard with four glass blocks to make an Empty Core. Surround that core with four infused shards to make a Lumina Core. Use the fifth infused shard and the core to make the Wand Head, then assemble the [Luminance Wand](#luminance-wand). It starts empty.
 
-## Soul Vessel and Soul Cradle
+## Binder and Soul Cradle
 
-Right-click a living mob with an empty Soul Vessel. A stack holds 16 empty vessels. Free an inventory slot before using a stack. An occupied vessel holds one creature in suspension. Hold Shift to preview it. Right-click a block to release it on the selected face. Leave enough room for the whole creature.
+Right-click a living mob with an empty Binder. A stack holds 16 empty Binders. Free an inventory slot before using a stack. A filled Binder holds one creature in suspension. Hold Shift to preview it. Right-click a block to release it on the selected face. Leave enough room for the whole creature.
 
-Right-click a Soul Cradle to seat a vessel. Retrieve it with an empty hand. A rising redstone signal releases the creature above the stand and leaves the vessel in place. If the space is blocked, clear it and pulse again. Comparators read 0 with no vessel, 1 with an empty vessel and 15 with an occupied vessel.
+Right-click a Soul Cradle with a Binder to place it above the stepped obsidian platform. Jade shows the contents when you look at the stand or floating Binder. Retrieve it with an empty hand. A rising redstone signal releases the creature above the stand and leaves the Binder in place. If the space is blocked, clear it and pulse again. Comparators read 0 with no Binder, 1 with an empty Binder and 15 with an occupied Binder.
 
-Both recipes use a 3×3 Crafting Table or Artisan's Bench. Use quartz, ender pearl, quartz across both the top and bottom of the Vessel recipe. Put a finished Lumina Core between two obsidian blocks in the middle. For a Cradle, put gold nuggets in the top corners, two more on either side of an Infused Steel Ingot, and redstone dust between two Polished Crying Obsidian blocks across the bottom. Leave the top center empty.
+Both recipes use a 3×3 Crafting Table or Artisan's Bench. Use quartz, ender pearl, quartz across both the top and bottom of the Binder recipe. Put a finished Lumina Core between two obsidian blocks in the middle. For a Cradle, put gold nuggets in the top corners, two more on either side of an Infused Steel Ingot, and redstone dust between two Polished Crying Obsidian blocks across the bottom. Leave the top center empty.
 
-Keep the overworld's `data/luminancy_souls.dat` with the world. A vessel references a single-use record shared across dimensions. A copied item cannot release a second creature. Destroying the item forfeits the creature. Unclaimed records stay in the save because a vessel may be in offline storage. Add unsupported or boss entity IDs to the `luminancy:soul_vessel_excluded` entity type tag.
+Keep the overworld's `data/luminancy_souls.dat` with the world. A filled Binder references a single-use record shared across dimensions. A copied item cannot release a second creature. Destroying the item forfeits the creature. Unclaimed records stay in the save because a Binder may be in offline storage. Add unsupported or boss entity IDs to the `luminancy:soul_vessel_excluded` entity type tag.
 
 ### Display integration
 
-Depend on `dev.luminancy:luminancy:0.14.1` from local Maven. Use `dev.luminancy.SoulVessel.isVessel(ItemStack)` and `SoulVessel.isOccupied(ItemStack)` on either side. Both return booleans.
+Depend on `dev.luminancy:luminancy:0.14.2` from local Maven. Use `dev.luminancy.SoulVessel.isVessel(ItemStack)` and `SoulVessel.isOccupied(ItemStack)` on either side. Both return booleans.
 
 On the client, call `dev.luminancy.client.SoulVesselRenderer.render(ItemStack stack, AABB bounds, PoseStack pose, MultiBufferSource buffers, int light, int overlay)` once per slot. Bounds are in the caller's local space. The method centers the shell or preview using the smallest extent and leaves buffer flushing to the caller. Draw the stand separately. No server-side rendering calls or additional keys are needed.
 

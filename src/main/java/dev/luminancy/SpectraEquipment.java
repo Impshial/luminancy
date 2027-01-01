@@ -16,6 +16,7 @@ public final class SpectraEquipment {
       ()->BlockEntityType.Builder.of(SpectraReservoirBlockEntity::new,RESERVOIR.get()).build(null));
   static final RegistryObject<CenteredSocketRecipe.Serializer> SOCKET=Luminancy.SERIALIZERS.register("centered_socket",CenteredSocketRecipe.Serializer::new);
   static final DeferredRegister<SoundEvent> SOUNDS=DeferredRegister.create(ForgeRegistries.SOUND_EVENTS,Luminancy.MOD_ID);
+  public static final RegistryObject<SoundEvent> BINDER_WHOOSH=SOUNDS.register("binder_whoosh",()->SoundEvent.createVariableRangeEvent(Luminancy.id("binder_whoosh")));
   public static final RegistryObject<SoundEvent> WHISTLE=SOUNDS.register("falling_whistle",()->SoundEvent.createVariableRangeEvent(Luminancy.id("falling_whistle")));
   public static final RegistryObject<SoundEvent> GROWL=SOUNDS.register("mimic_growl",()->SoundEvent.createVariableRangeEvent(Luminancy.id("mimic_growl")));
   public static final RegistryObject<SoundEvent> BEAM=SOUNDS.register("resonator_beam",()->SoundEvent.createVariableRangeEvent(Luminancy.id("resonator_beam")));

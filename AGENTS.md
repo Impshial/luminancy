@@ -1,3 +1,7 @@
+# Git workflow
+
+Always commit and push completed changes in every repository touched by the task, including same-version fixes. Verify that each remote branch matches the local commit before reporting completion. If a push fails, report which changes remain local.
+
 # Minecraft testing
 
 Run gameplay checks in disposable Forge instances in the background. Reserve Rackworks Tester and Luminancy for delivering builds to the user.

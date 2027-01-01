@@ -28,6 +28,20 @@ final class SoulStore extends SavedData {
   private static SoulStore get(ServerLevel level){
     return level.getServer().overworld().getDataStorage().computeIfAbsent(SoulStore::read,SoulStore::new,"luminancy_souls");
   }
+  // Older stacks also have a ticket, but their View omits custom names.
+  // Only send the plain label, never the record or an interactive component.
+  static void copyDisplayName(ServerLevel level,ItemStack vessel,CompoundTag view){
+    var tag=vessel.getTagElement(KEY);
+    if(tag==null||!tag.hasUUID("Ticket"))return;
+    var record=get(level).records.get(tag.getUUID("Ticket"));
+    if(record==null||!record.contains("CustomName",Tag.TAG_STRING))return;
+    try{
+      var name=net.minecraft.network.chat.Component.Serializer.fromJson(record.getString("CustomName"));
+      if(name!=null)view.putString("DisplayName",name.getString(256));
+    }catch(com.google.gson.JsonParseException ignored){
+      // A malformed name must not prevent the rest of the display from syncing.
+    }
+  }
   private static SoulStore read(CompoundTag n){
     var store=new SoulStore();
     for(String id:n.getAllKeys()){
@@ -233,7 +247,11 @@ final class SoulStore extends SavedData {
     n.putFloat("Yaw",mob.getYRot());n.putFloat("Height",mob.getBbHeight());
     if(seat!=null)n.putLong("Seat",seat.getBlockPos().asLong());
     else{n.putInt("Player",p.getId());n.putBoolean("Offhand",hand==InteractionHand.OFF_HAND);}
-    try{LuminaNetwork.tracking(level,mob.blockPosition(),"soul_fx",n);}
+    try{
+      level.playSound(null,mob.getX(),mob.getY(),mob.getZ(),SpectraEquipment.BINDER_WHOOSH.get(),
+          net.minecraft.sounds.SoundSource.PLAYERS,1f,1f);
+      LuminaNetwork.tracking(level,mob.blockPosition(),"soul_fx",n);
+    }
     catch(RuntimeException ex){LogUtils.getLogger().warn("Soul transfer animation unavailable",ex);}
   }
 }

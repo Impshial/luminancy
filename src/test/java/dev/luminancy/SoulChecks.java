@@ -52,8 +52,11 @@ public final class SoulChecks {
     return hand();
   }
   private boolean use(BlockPos pos){
+    return use(pos,MAIN_HAND);
+  }
+  private boolean use(BlockPos pos,InteractionHand hand){
     var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
-    return p.gameMode.useItemOn(p,world,hand(),MAIN_HAND,hit).consumesAction();
+    return p.gameMode.useItemOn(p,world,p.getItemInHand(hand),hand,hit).consumesAction();
   }
   private Mob release(Mob mob){
     check(use(target.below())&&!isOccupied(hand())&&hand().getCount()==1
@@ -114,7 +117,7 @@ public final class SoulChecks {
         !item.getTag().toString().contains("secret")&&!SoulStore.capture(p,OFF_HAND,mob).consumesAction(),"offhand precedence, stack split, private payload, double capture");
     var lines=new ArrayList<Component>();
     item.getItem().appendHoverText(item,world,lines,TooltipFlag.NORMAL);
-    check(lines.size()==3&&lines.get(2).getString().equals("Health: 4/20 ♥"),"occupied tooltip");
+    check(lines.size()==3&&lines.get(2).getString().equals("Health: 4/20"),"occupied tooltip");
     inv.clearContent();hold(item);
     var copy=item.copy();
     world.setBlockAndUpdate(target.above(),Blocks.STONE.defaultBlockState());
@@ -193,10 +196,95 @@ public final class SoulChecks {
   private int signal(){return world.getBlockState(stand).getAnalogOutputSignal(world,stand);}
   private ItemStack seat(){return ((SoulCradle.Seat)world.getBlockEntity(stand)).vessel();}
   private void power(boolean high){world.setBlockAndUpdate(stand.below(),(high?Blocks.REDSTONE_BLOCK:Blocks.STONE).defaultBlockState());}
+  private static final class Sounds {
+    int count;
+    @SubscribeEvent public void played(net.minecraftforge.event.PlayLevelSoundEvent.AtPosition event){
+      if(event.getSound().value()==SpectraEquipment.BINDER_WHOOSH.get())count++;
+    }
+  }
+
+  private void binderTransfers(){
+    p.getInventory().clearContent();
+    world.setBlockAndUpdate(stand,Luminancy.SOUL_CRADLE.get().defaultBlockState());
+    var shape=world.getBlockState(stand).getShape(world,stand);
+    for(int x=4;x<12;x++)for(int z=4;z<12;z++){
+      int dx=Math.min(x-4,11-x),dz=Math.min(z-4,11-z);
+      int inset=Math.min(dx,dz);
+      double y=dx==0&&dz==0?12:inset<2?10:inset==2?9:8;
+      var start=Vec3.atLowerCornerOf(stand).add((x+.5)/16,1,(z+.5)/16);
+      var below=start.subtract(0,.75,0);
+      var hit=shape.clip(start,below,stand);
+      if(hit==null||Math.abs((hit.getLocation().y-stand.getY())*16-y)>1e-5)
+        throw new AssertionError("Cradle surface at "+x+","+z);
+      if(inset==3)continue; // The shaft meets the center of the setting.
+      double underside=inset==0?9:inset==1?8:7;
+      var lowerHit=shape.clip(below,start,stand);
+      if(lowerHit==null||Math.abs((lowerHit.getLocation().y-stand.getY())*16-underside)>1e-5)
+        throw new AssertionError("Cradle underside at "+x+","+z);
+    }
+    check(Math.abs(SoulCradle.CENTER-SoulCradle.DIAMETER/2-13.0/16)<1e-6,
+        "stepped Cradle surface and one pixel of air above the tips");
+    var sounds=new Sounds();
+    MinecraftForge.EVENT_BUS.register(sounds);
+    try{
+      check(use(stand)&&signal()==0&&seat().isEmpty(),"empty hand on empty Cradle");
+      var stack=empty(16);
+      stack.setHoverName(Component.literal("Tagged Binder"));
+      var single=stack.copyWithCount(1);
+      p.setItemInHand(OFF_HAND,stack);
+      p.setShiftKeyDown(true);
+      check(use(stand)&&hand().isEmpty()&&p.getOffhandItem().getCount()==15&&ItemStack.matches(seat(),single),
+          "sneaking with empty main hand routes to offhand exactly once");
+      var state=world.getBlockState(stand);
+      check(state.getShape(world,stand).max(Direction.Axis.Y)==17.75/16
+          &&world.getBlockEntity(stand).getRenderBoundingBox().maxY==stand.getY()+17.75/16
+          &&state.getCollisionShape(world,stand).max(Direction.Axis.Y)==1,
+          "raised Binder bounds extend above the Cradle without blocking release");
+      check(!use(stand,OFF_HAND)&&p.getOffhandItem().getCount()==15&&signal()==1,"reject repeated offhand insert");
+      p.setItemInHand(OFF_HAND,ItemStack.EMPTY);
+      check(use(stand,OFF_HAND)&&ItemStack.matches(p.getOffhandItem(),single)&&signal()==0,"exact offhand retrieval");
+      var update=world.getBlockEntity(stand).getUpdateTag();
+      check(!update.isEmpty()&&update.getCompound("Vessel").isEmpty(),"clear render packet");
+      p.setItemInHand(OFF_HAND,ItemStack.EMPTY);
+      var mob=spawn(EntityType.PIG);mob.setCustomName(Component.literal("Copper"));
+      var filled=capture(mob);
+      check(sounds.count==1&&use(stand)&&hand().isEmpty()&&ItemStack.matches(seat(),filled)&&signal()==15,
+          "one capture sound and sneaking filled insert");
+      var tag=world.getBlockEntity(stand).getUpdateTag();
+      check(appearance(ItemStack.of(tag.getCompound("Vessel"))).getString("DisplayName").equals("Copper")
+          &&!tag.toString().contains("Ticket"),"Cradle display name without ticket");
+      var rabbit=spawn(EntityType.RABBIT);
+      var second=capture(rabbit);
+      check(!use(stand)&&ItemStack.matches(hand(),second)&&ItemStack.matches(seat(),filled)&&sounds.count==2,
+          "reject second occupied Binder without release");
+      hold(ItemStack.EMPTY);
+      check(use(stand)&&ItemStack.matches(hand(),filled)&&signal()==0,"exact sneaking retrieval");
+      p.setItemInHand(OFF_HAND,hand());hold(ItemStack.EMPTY);
+      check(use(stand,OFF_HAND)&&p.getOffhandItem().isEmpty()&&signal()==15,"filled offhand insertion");
+      world.setBlockAndUpdate(stand.above(),Blocks.STONE.defaultBlockState());
+      power(true);world.removeBlock(stand.above(),false);
+      check(sounds.count==2&&signal()==15&&world.getEntity(mob.getUUID())==null,"silent blocked pulse");
+      power(false);power(true);
+      check(sounds.count==3&&signal()==1&&!isOccupied(seat())&&world.getEntity(mob.getUUID())!=null,"one redstone whoosh");
+      world.getEntity(mob.getUUID()).discard();
+      check(use(stand)&&signal()==0,"retrieve after pulse");
+      hold(second);check(use(stand)&&signal()==15&&sounds.count==3,"sustained power leaves next Binder occupied");
+      power(false);
+      check(use(stand)&&use(target.below())&&sounds.count==4,"one manual release whoosh");
+      world.getEntity(rabbit.getUUID()).discard();
+      check(world.destroyBlock(stand,true),"break empty Cradle");
+      var drops=world.getEntitiesOfClass(ItemEntity.class,new AABB(stand).inflate(.5));
+      check(drops.size()==1&&drops.get(0).getItem().is(Luminancy.SOUL_CRADLE_ITEM.get()),"only Cradle drops");
+      drops.forEach(Entity::discard);
+    }finally{
+      p.setShiftKeyDown(false);
+      MinecraftForge.EVENT_BUS.unregister(sounds);
+    }
+  }
   public void run(){
     p.getInventory().clearContent();p.setGameMode(GameType.SURVIVAL);
     for(boolean a:new boolean[]{false,true})for(boolean c:new boolean[]{false,true})craft(a,c);
-    transactions();creatures();
+    transactions();creatures();binderTransfers();
     p.setGameMode(GameType.CREATIVE);
     world.setBlockAndUpdate(stand,Luminancy.SOUL_CRADLE.get().defaultBlockState());
     hold(empty(16));check(signal()==0&&use(stand)&&signal()==1&&hand().getCount()==15,"seat empty in creative");

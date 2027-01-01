@@ -63,6 +63,21 @@ public final class SoulVessel extends Item {
   @SubscribeEvent(priority=EventPriority.LOWEST)
   public static void general(PlayerInteractEvent.EntityInteract e){interact(e,e.getTarget());}
 
+  // Route sneaking and ordinary clicks through the same block action. Don't
+  // let a denied Cradle click fall through to release on the adjacent face.
+  @SubscribeEvent(priority=EventPriority.LOWEST)
+  public static void cradle(PlayerInteractEvent.RightClickBlock e){
+    if(!e.getItemStack().isEmpty()&&!isVessel(e.getItemStack()))return;
+    if(!e.getLevel().getBlockState(e.getPos()).is(Luminancy.SOUL_CRADLE.get()))return;
+    if(e.getUseBlock()==Event.Result.DENY||e.getUseItem()==Event.Result.DENY){
+      e.setCanceled(true);
+      e.setCancellationResult(InteractionResult.FAIL);
+      return;
+    }
+    e.setUseItem(Event.Result.DENY);
+    e.setUseBlock(Event.Result.ALLOW);
+  }
+
   private static void interact(PlayerInteractEvent e,Entity target){
     if(!(target instanceof LivingEntity||target instanceof StoneFigure))return;
     var p=e.getEntity();
