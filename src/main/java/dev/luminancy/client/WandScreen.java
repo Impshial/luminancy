@@ -6,19 +6,18 @@ import dev.luminancy.StationMenu.Tab;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import static dev.luminancy.client.MagicClient.text;
 import static dev.luminancy.client.Walnut.*;
 
-final class WandScreen extends AbstractContainerScreen<StationMenu> {
+final class WandScreen extends FittedContainerScreen<StationMenu> {
   private static final int LIST=82, TOP=24, PITCH=13;
   private Tab shown;
   private int scroll,slot=-1;
   private boolean dragging;
-  private float angle,scale=1;
+  private float angle;
   private List<MagicRecipe> choices=List.of();
   private MagicRecipe selection;
   private Walnut.Control action,clear;
@@ -26,7 +25,7 @@ final class WandScreen extends AbstractContainerScreen<StationMenu> {
   private ItemStack hover=ItemStack.EMPTY,previous=ItemStack.EMPTY;
 
   WandScreen(StationMenu menu,Inventory inv,Component title){
-    super(menu,inv,title);imageWidth=350;imageHeight=244;
+    super(menu,inv,title,0);imageWidth=350;imageHeight=244;
   }
   private boolean busy(){return !menu.state.getString("Work").isEmpty();}
   private void send(int id){minecraft.gameMode.handleInventoryButtonClick(menu.containerId,id);}
@@ -56,8 +55,6 @@ final class WandScreen extends AbstractContainerScreen<StationMenu> {
     });
   }
   @Override protected void init(){
-    scale=Math.min(1,Math.min(width/(float)imageWidth,height/(float)imageHeight));
-    width=(int)(width/scale);height=(int)(height/scale);
     super.init();
     for(var tab:Tab.values())button(0,23+tab.ordinal()*19,42,text(tab.name().toLowerCase(Locale.ROOT)),tab,
         ()->{if(tab!=menu.tab())send(StationMenu.TAB_BUTTON+tab.ordinal());});
@@ -241,7 +238,7 @@ final class WandScreen extends AbstractContainerScreen<StationMenu> {
     return true;
   }
   @Override public boolean mouseClicked(double x,double y,int button){
-    x/=scale;y/=scale;int mx=(int)x-leftPos,my=(int)y-topPos;
+    int mx=net.minecraft.util.Mth.floor(localX(x)),my=net.minecraft.util.Mth.floor(localY(y));
     if(craft()&&button==0&&inside(mx,my,166,35,78,78)){dragging=true;return true;}
     if(!craft()&&button==0){
       if(inside(mx,my,LIST,TOP,90,rows()*PITCH)){
@@ -262,19 +259,16 @@ final class WandScreen extends AbstractContainerScreen<StationMenu> {
   }
   @Override public boolean mouseDragged(double x,double y,int b,double dx,double dy){
     if(dragging){angle+=(float)(dx*2/scale);return true;}
-    return super.mouseDragged(x/scale,y/scale,b,dx/scale,dy/scale);
+    return super.mouseDragged(x,y,b,dx,dy);
   }
   @Override public boolean mouseReleased(double x,double y,int b){
     if(dragging){dragging=false;return true;}
-    return super.mouseReleased(x/scale,y/scale,b);
+    return super.mouseReleased(x,y,b);
   }
   @Override public void render(GuiGraphics g,int mx,int my,float partial){
     update();tip=null;hover=ItemStack.EMPTY;
-    int x=(int)(mx/scale),y=(int)(my/scale);
-    g.pose().pushPose();g.pose().scale(scale,scale,1);
-    renderBackground(g);super.render(g,x,y,partial);renderTooltip(g,x,y);
-    if(!hover.isEmpty())g.renderTooltip(font,hover,x,y);
-    else if(tip!=null)g.renderTooltip(font,tip,x,y);
-    g.pose().popPose();
+    super.render(g,mx,my,partial);renderTooltip(g,mx,my);
+    if(!hover.isEmpty())g.renderTooltip(font,hover,mx,my);
+    else if(tip!=null)g.renderTooltip(font,tip,mx,my);
   }
 }

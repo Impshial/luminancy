@@ -219,6 +219,32 @@ public final class RitualView {
       }
     }
   }
+  /** Draw the guide at the same projected size as the real model. Scaling around the eye
+   * separates every face, including stair treads and risers on the block's middle planes. */
+  public static void guideBlock(PoseStack pose,VertexConsumer out,Vec3 eye,BlockPos pos,
+                                net.minecraft.world.level.block.state.BlockState state,boolean green,boolean red,float fade){
+    pose.pushPose();
+    float depthScale=.9995f;
+    pose.scale(depthScale,depthScale,depthScale);
+    pose.translate(pos.getX()-eye.x,pos.getY()-eye.y,pos.getZ()-eye.z);
+    var model=Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+    // Use the same baked model faces as the placed block, tinted as a construction silhouette.
+    var random=RandomSource.create(42);
+    for(int face=0;face<=6;face++) {
+      Direction dir=face==6 ? null : Direction.from3DDataValue(face);
+      for(var quad:model.getQuads(state,dir,random)) {
+        var vertices=quad.getVertices();
+        int stride=vertices.length/4;
+        for(int v=0;v<4;v++) {
+          int j=v*stride;
+          out.vertex(pose.last().pose(),Float.intBitsToFloat(vertices[j]),Float.intBitsToFloat(vertices[j+1]),Float.intBitsToFloat(vertices[j+2]))
+              .color(green ? .12f : 1f,red ? .12f : 1f,(red || green) ? .16f : 1f,green ? .42f : .3f*fade).endVertex();
+        }
+      }
+    }
+    pose.popPose();
+  }
+
   private static boolean builds(ItemStack s) {
     return Ritual.ALTARS.values().stream().anyMatch(a->s.is(a.get().asItem())) || s.is(Ritual.PYLON.get().asItem())
         || s.is(Ritual.FOUNDATION.get().asItem()) || s.is(Luminancy.LUMINANCE_WAND.get());
@@ -263,27 +289,8 @@ public final class RitualView {
         if(installed && !green || !green && fade<=0) continue;
         var p=c.offset(Ritual.OFFSETS.get(i));
         boolean red=!installed && !mc.level.getBlockState(p).canBeReplaced();
-        pose.pushPose();
-        pose.translate(p.getX()-eye.x-.003,p.getY()-eye.y-.003,p.getZ()-eye.z-.003);
-        pose.scale(1.006f,1.006f,1.006f);
-        var state=Ritual.required(i).defaultBlockState();
-        var model=mc.getBlockRenderer().getBlockModel(state);
-        var out=buffers.getBuffer(type);
-        // Use the same baked model faces as the placed block, tinted as a construction silhouette.
-        var random=RandomSource.create(42);
-        for(int face=0;face<=6;face++) {
-          Direction dir=face==6 ? null : Direction.from3DDataValue(face);
-          for(var quad:model.getQuads(state,dir,random)) {
-            var vertices=quad.getVertices();
-            int stride=vertices.length/4;
-            for(int v=0;v<4;v++) {
-              int j=v*stride;
-              out.vertex(pose.last().pose(),Float.intBitsToFloat(vertices[j]),Float.intBitsToFloat(vertices[j+1]),Float.intBitsToFloat(vertices[j+2]))
-                  .color(green ? .12f : 1f,red ? .12f : 1f,(red || green) ? .16f : 1f,green ? .42f : .3f*fade).endVertex();
-            }
-          }
-        }
-        pose.popPose();
+        var state=green ? mc.level.getBlockState(p) : Ritual.required(i).defaultBlockState();
+        guideBlock(pose,buffers.getBuffer(type),eye,p,state,green,red,fade);
       }
     }
     buffers.endBatch(type);

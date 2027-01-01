@@ -1,3 +1,8 @@
+# Luminancy 0.14.4
+
+- Fixed flickering placement highlights on the Imbuement Altar guide and shared the renderer with Chimera.
+- Fixed the screen bounds reported to JEI by the Wand Crafter, Orrery and Alchemy Table. Scaled add-on screens can use the same layout.
+
 # Luminancy 0.14.3
 
 - Added Ritual Platform Stairs. Six Ritual Platform Bricks craft four stairs. The Imbuement Altar still needs its full 9×9 floor.
