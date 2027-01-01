@@ -23,6 +23,24 @@ import static dev.luminancy.SoulVessel.*;
 final class SoulStore extends SavedData {
   private static final TagKey<EntityType<?>> EXCLUDED=TagKey.create(Registries.ENTITY_TYPE,Luminancy.id("soul_vessel_excluded"));
   private static final int MAX_SAVE=512*1024, MAX_VIEW=16*1024;
+  static boolean available(ServerLevel level,ItemStack vessel){
+    var tag=vessel.getTagElement(KEY);
+    if(tag==null||!tag.hasUUID("Ticket"))return false;
+    var store=get(level);
+    var record=store.records.get(tag.getUUID("Ticket"));
+    if(record==null||!record.hasUUID("UUID"))return false;
+    var uuid=record.getUUID("UUID");
+    if(store.busy.contains(uuid)||!store.suspended.contains(uuid))return false;
+    var type=EntityType.by(record).orElse(null);
+    if(type==null||type.is(EXCLUDED)||type.is(TimedSpell.IMMUNE)
+        ||type.is(net.minecraftforge.common.Tags.EntityTypes.BOSSES)
+        ||type==EntityType.ENDER_DRAGON||type==EntityType.WITHER)return false;
+    var view=appearance(vessel);
+    if(view.sizeInBytes()>MAX_VIEW)return false;
+    for(var k:LOOK)if(!Objects.equals(record.get(k),view.get(k)))return false;
+    for(var world:level.getServer().getAllLevels())if(world.getEntity(uuid)!=null)return false;
+    return true;
+  }
   private final Map<UUID,CompoundTag> records=new HashMap<>();
   private final Set<UUID> suspended=new HashSet<>(), busy=new HashSet<>();
   private static SoulStore get(ServerLevel level){

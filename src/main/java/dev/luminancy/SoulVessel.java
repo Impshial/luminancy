@@ -24,6 +24,11 @@ public final class SoulVessel extends Item {
   static final String KEY="LuminancySoul";
   SoulVessel(){super(new Properties().stacksTo(16));}
   public static boolean isVessel(ItemStack stack){return stack.getItem() instanceof SoulVessel;}
+  /** Read-only server check for an available capture. Never exposes the stored entity. */
+  public static boolean liveCapture(ServerLevel level,ItemStack stack){
+    return level.getServer().isSameThread() && stack.getCount()==1 && isOccupied(stack)
+        && SoulStore.available(level,stack);
+  }
   public static boolean isOccupied(ItemStack stack){
     return isVessel(stack)&&stack.getTag()!=null&&stack.getTag().contains(KEY);
   }

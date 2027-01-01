@@ -1,3 +1,7 @@
+# Luminancy 0.14.6
+
+- Added a read-only Binder check so add-ons can verify live captures without releasing creatures or reading private records.
+
 # Luminancy 0.14.5
 
 - Rebuilt the 9×9 Imbuement Altar floor with 57 full bricks, four Cornerstones and 20 inward-facing stairs. On a flat platform, replace edge positions 2, 4, 5, 6 and 8 on every side, counting each corner as 1. Existing equipment and supplies stay in place.
