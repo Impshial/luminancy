@@ -6,7 +6,9 @@ Before launching any background Minecraft client, set `soundCategory_music:0.0` 
 
 ## Release compatibility
 
-For every new Luminancy version, publish the build to local Maven and build both add-ons against that exact version from the sibling checkouts `../Automatons` and `../LuminancyDeco`. Test Luminancy on its own and with all three mods loaded together in disposable Forge instances. Verify that both add-ons work, including Luminancy Deco recipes that use Luminancy items. Make any compatibility fixes in the appropriate repository. Automatons and Luminancy Deco each require Luminancy. Luminancy must remain usable without either add-on.
+For every Luminancy update, including replacement builds of the same version, run `./gradlew checkAddons` (`.\gradlew.bat checkAddons` on Windows) before delivery. This builds and publishes Luminancy to local Maven, builds all three add-ons against that exact version from `../Automatons`, `../LuminancyDeco` and `../LuminancyChimera`, and runs their compatibility GameTests together in a disposable Forge instance.
+
+Test Luminancy on its own as well as with all four mods loaded. Verify Automatons integration, Deco recipes that use Luminancy items, and Chimera's required parent dependency and registry access. Exercise any add-on features affected by the update. Fix incompatibilities in the appropriate repository and rerun the checks. All three add-ons require Luminancy. Luminancy must work without any add-ons.
 
 ## CurseForge delivery
 

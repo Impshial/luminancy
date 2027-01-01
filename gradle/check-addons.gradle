@@ -1,0 +1,49 @@
+// Release checks are separate from build so Luminancy can still be built on its own.
+def instance = file("run/addons/${mod_version}-${System.currentTimeMillis()}")
+def addons = [LuminancyDeco: 'luminancy_deco', LuminancyChimera: 'luminancy_chimera']
+
+def testJars = addons.collect { checkout, id ->
+    def sibling = file("../${checkout}")
+    def buildAddon = tasks.register("build${checkout}", GradleBuild) {
+        dependsOn 'build', 'publishToMavenLocal'
+        dir = sibling
+        tasks = ['build']
+        startParameter.projectProperties = [luminancy_build_version: project.version.toString()]
+    }
+
+    // The development server uses mapped classes. Only these temporary JARs include tests.
+    tasks.register("stage${checkout}", Jar) {
+        dependsOn buildAddon
+        archiveFileName = "${id}-test.jar"
+        destinationDirectory = new File(instance, 'mods')
+        from new File(sibling, 'build/classes/java/main')
+        from new File(sibling, 'build/resources/main')
+        from new File(sibling, 'build/classes/java/test')
+        from new File(sibling, 'build/resources/test')
+    }
+}
+
+// Automatons supplies GuideME and supports selecting multiple GameTest namespaces.
+// Its paired build reads ../Luminancy/gradle.properties without raising its runtime minimum.
+tasks.register('checkAddons', GradleBuild) {
+    group = 'verification'
+    description = 'Build Luminancy and all three add-ons and run their Forge compatibility tests together.'
+    dependsOn testJars
+    dir = file('../Automatons')
+    tasks = ['build', 'runGameTestServer']
+    startParameter.projectProperties = [
+        gameTestDirectory: instance.absolutePath,
+        gameTestNamespaces: (['automatons_bottles'] + addons.values()).join(',')
+    ]
+    doLast {
+        // A Forge startup failure can return exit code zero without running the tests.
+        def log = new File(instance, 'logs/latest.log')
+        def output = log.isFile() ? log.getText('UTF-8') : ''
+        if (!output.contains("Loaded Luminancy (luminancy) ${project.version}") ||
+                !output.contains('Loaded Luminancy Deco ') || !output.contains('Loaded Luminancy Chimera ') ||
+                !(output =~ /All [1-9][0-9]* required tests passed/)) {
+            throw new GradleException("Incomplete add-on compatibility run. Check ${log}")
+        }
+        logger.lifecycle("Add-on checks passed for Luminancy ${project.version}. Log: ${log}")
+    }
+}

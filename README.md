@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.14.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. Automatons 0.23.6 is an optional add-on with workers, machines and a GuideME handbook. It requires Luminancy on both client and server.
+Luminancy 0.14.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. [Automatons](https://github.com/Impshial/automatons) 0.23.6 adds workers, machines and a GuideME handbook. [Luminancy Deco](https://github.com/Impshial/luminancy-deco) and [Luminancy Chimera](https://github.com/Impshial/luminancy_chimera) are separate add-ons. All three are optional and require Luminancy on both client and server.
 
 ## Getting started
 
@@ -39,7 +39,7 @@ Combine the tool with one completely uncharged Lumite Shard in either crafting g
 
 Craft one full, unwaxed Oxidized Copper block into **9 Oxidized Copper Ingots**. Cut pieces, stairs and slabs cannot be used. The ingots are separate from ordinary copper.
 
-Add-ons can reference `luminancy:lumite_dust` and `luminancy:oxidized_copper_ingot` directly. Luminancy works without either add-on.
+Add-ons can reference `luminancy:lumite_dust` and `luminancy:oxidized_copper_ingot` directly.
 
 ## Infusing Pedestal recipes
 
@@ -364,9 +364,21 @@ Install a JDK 17 and run these commands from the repository root. The first buil
 .\gradlew.bat runClient
 ```
 
-The production JAR is `build/libs/luminancy-0.10.4.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
+The production JAR is `build/libs/luminancy-<version>.jar`. On macOS or Linux, use `./gradlew`. Development client data goes in `run/client`. To test a dedicated server, run `runServer` with the same wrapper. Its data and Minecraft EULA file go in `run/server`.
 
-To build Automatons against this release, first run `.\gradlew.bat build publishToMavenLocal` here. This publishes `dev.luminancy:luminancy:0.10.4`. In the Automatons checkout, run `.\gradlew.bat build -Pluminancy_version=0.10.4`. Install the two JARs separately. Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
+### Add-on compatibility
+
+For every Luminancy update, keep the four checkouts side by side as `Luminancy`, `Automatons`, `LuminancyDeco` and `LuminancyChimera`. From the Luminancy root, run
+
+```powershell
+.\gradlew.bat checkAddons
+```
+
+This builds Luminancy, publishes its current version to local Maven and builds all three add-ons against it. A fresh Forge server under `run/addons/` runs Automatons bottle and tank checks, Deco's GameTests including crafting with Luminancy items, and Chimera's dependency and registry checks together. Automatons supplies the GuideME runtime. Test Luminancy separately without add-ons as well.
+
+Standalone builds need only the Luminancy checkout. Install each mod's production JAR separately from its own `build/libs/` directory. The JARs under `run/addons/` contain test code and are only for the development server.
+
+Add-ons importing the former fluid Reservoir classes must rebuild against LuminallTankBlockEntity, LuminallTankBlock and LuminallTankItem. Existing tank and Lumina Collector registry IDs and saved fluid data are preserved.
 
 Automated checks use a separate Forge instance with disposable worlds under `run/`. Run dedicated-server checks in the background with `runServer` (configured with `--nogui`). Run graphical checks in an isolated background desktop session.
 
@@ -382,4 +394,4 @@ Both instances must already exist under `%USERPROFILE%\curseforge\minecraft\Inst
 
 For one profile, run `.\tools\install_test_instance.ps1 -InstanceDirectory 'C:\path\to\instance' -TestedHash $testedHash`. Use the instance root containing the `mods` directory. This command waits for that profile to close.
 
-If the instance includes Automatons, replace older standalone versions with 0.23.4 before launching.
+If the instance includes Automatons, update it to 0.23.6 or later before launching.

@@ -88,3 +88,5 @@ def opticalChecks = tasks.register('opticalChecks', JavaExec) {
     doFirst { workingDir.mkdirs() }
 }
 tasks.named('check') { dependsOn opticalChecks }
+
+apply from: 'gradle/check-addons.gradle'
