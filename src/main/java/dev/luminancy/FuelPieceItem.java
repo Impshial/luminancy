@@ -10,8 +10,8 @@ public final class FuelPieceItem extends Item {
 
   public static String canonical(String id) {
     return switch (id) {
-      case "automatons:coal_piece" -> "luminancy:coal_piece";
-      case "automatons:charcoal_piece" -> "luminancy:charcoal_piece";
+      case "luminancy_automatons:coal_piece" -> "luminancy:coal_piece";
+      case "luminancy_automatons:charcoal_piece" -> "luminancy:charcoal_piece";
       default -> id;
     };
   }

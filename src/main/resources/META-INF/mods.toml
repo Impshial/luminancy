@@ -23,8 +23,8 @@ ordering="NONE"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
-modId="automatons"
+modId="luminancy_automatons"
 mandatory=false
-versionRange="[0.23.6,)"
+versionRange="[0.24.0,)"
 ordering="NONE"
 side="BOTH"

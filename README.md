@@ -1,6 +1,6 @@
 # Luminancy
 
-Luminancy 0.14.0 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. [Automatons](https://github.com/Impshial/automatons) 0.23.6 adds workers, machines and a GuideME handbook. [Luminancy Deco](https://github.com/Impshial/luminancy-deco) and [Luminancy Chimera](https://github.com/Impshial/luminancy_chimera) are separate add-ons. All three are optional and require Luminancy on both client and server.
+Luminancy 0.14.1 is a standalone mod for Minecraft Java Edition 1.20.1 and Forge 47.4.10. [Luminancy Automatons](https://github.com/Impshial/luminancy-automatons) 0.24.0 adds workers, machines and a GuideME handbook. [Luminancy Deco](https://github.com/Impshial/luminancy-deco) and [Luminancy Chimera](https://github.com/Impshial/luminancy_chimera) are separate add-ons. All three are optional and require Luminancy on both client and server.
 
 ## Getting started
 
@@ -21,7 +21,7 @@ Keep the overworld's `data/luminancy_souls.dat` with the world. A vessel referen
 
 ### Display integration
 
-Depend on `dev.luminancy:luminancy:0.14.0` from local Maven. Use `dev.luminancy.SoulVessel.isVessel(ItemStack)` and `SoulVessel.isOccupied(ItemStack)` on either side. Both return booleans.
+Depend on `dev.luminancy:luminancy:0.14.1` from local Maven. Use `dev.luminancy.SoulVessel.isVessel(ItemStack)` and `SoulVessel.isOccupied(ItemStack)` on either side. Both return booleans.
 
 On the client, call `dev.luminancy.client.SoulVesselRenderer.render(ItemStack stack, AABB bounds, PoseStack pose, MultiBufferSource buffers, int light, int overlay)` once per slot. Bounds are in the caller's local space. The method centers the shell or preview using the smallest extent and leaves buffer flushing to the caller. Draw the stand separately. No server-side rendering calls or additional keys are needed.
 
@@ -184,7 +184,7 @@ A batch takes 30 ticks before bonuses. The Hat shortens this time, Robes save Lu
 
 The Infused Lumite Shard is the basic crystal. In the Athanor, use 100 mB of Luminall and 10 SU of one Spectra to color a loose shard in five seconds. Upgrade a colored crystal one rank at a time at the Artisan's Bench with the listed materials, Luminall and a Spatium vial. Fit the upgraded crystal directly, or swap in a spare shard first to free the crystal you want to upgrade. Only the installed crystal determines rank. Housing, handle, cap and color are cosmetic. Lowering rank caps the charge and leaves unavailable assignments dormant until the crystal supports them again.
 
-**Learn** shows eligible spells and their costs. Insert the ingredients, supply Spectra and Luminall, select Learn and take the finished wand. **Attune** assigns a learned spell to a slot. Clear Slot removes that assignment. Hold **V** to see every attuned spell by name. Click once to toggle a spell in the rotation. Click the same spell again to enable and select it. **Enable All** and **Disable All** keep the slot assignments. Release **V** and right-click to cast. Sneak and scroll retains Automatons mode selection.
+**Learn** shows eligible spells and their costs. Insert the ingredients, supply Spectra and Luminall, select Learn and take the finished wand. **Attune** assigns a learned spell to a slot. Clear Slot removes that assignment. Hold **V** to see every attuned spell by name. Click once to toggle a spell in the rotation. Click the same spell again to enable and select it. **Enable All** and **Disable All** keep the slot assignments. Release **V** and right-click to cast. Sneak and scroll retains Luminancy Automatons mode selection.
 
 Tap **V** to cycle forward in slot order or **Shift + V** to go back. Gold marks the active spell, lilac marks enabled spells, and grey marks disabled spells. The active name appears above the wand bar. Turn on `wandHud.skipCoolingSpells` in the client config to skip spells on cooldown when cycling. The Librum spell list also sorts by Rank and Spectra.
 
@@ -289,7 +289,7 @@ Only the selected wand can supply an Infusing Pedestal within the donor range (f
 
 The HUD shows the selected wand and a purple Lumina bar. During a spell cooldown, the wand turns gray and regains color from cap to tip. Switching spells shows the cooldown of the selected spell. Hover over the wand in your inventory to see current and maximum Lumina. In the client config, under `[wandHud]`, set `position` to `BOTTOM_LEFT` (default) or `BOTTOM_RIGHT`. Set `orientation` independently to `HORIZONTAL` (default) or `VERTICAL`.
 
-Wrench is the standalone wand's only mode. Sneak-scroll moves through the hotbar. With Automatons 0.23.6 installed, sneak-scroll selects Assign, Protect, Revoke or Wrench.
+Wrench is the standalone wand's only mode. Sneak-scroll moves through the hotbar. With Luminancy Automatons 0.24.0 installed, sneak-scroll selects Assign, Protect, Revoke or Wrench.
 
 ## Collecting and storing Luminall
 
@@ -330,7 +330,7 @@ Use the Luminance Wand in Wrench mode on either system.
 
 ## Upgrading from 0.3
 
-Back up the world first. If using Automatons, upgrade both mods together on the server and all clients. Automatons 0.23.6 requires Luminancy 0.8.1 or later for Minecraft 1.20.1. Luminancy still runs on its own. Automatons now owns the existing `luminancy:luminall_bottle` item. With both mods installed, inventories, stored servings and orders retain their IDs. Players cannot drink it. Before upgrading standalone, empty any existing Luminall bottles or keep a backup. Saving without Automatons can discard missing bottle stacks. Existing Fluid Tanks keep their local saved fluid and begin settling after load. Coal and charcoal pieces move from the automatons namespace to luminancy. Update external recipe and filter IDs to `luminancy:coal_piece` and `luminancy:charcoal_piece`.
+Luminancy runs on its own. For worker villages, install Luminancy Automatons 0.24.0 and Luminancy 0.14.1 or later on the server and all clients. Start a new world for this add-on. The registry namespace changed to `luminancy_automatons`. The add-on supplies the Luminall Bottle. Luminancy supplies Coal Pieces and Charcoal Pieces.
 
 ## Operator testing commands
 
@@ -368,13 +368,13 @@ The production JAR is `build/libs/luminancy-<version>.jar`. On macOS or Linux, u
 
 ### Add-on compatibility
 
-For every Luminancy update, keep the four checkouts side by side as `Luminancy`, `Automatons`, `LuminancyDeco` and `LuminancyChimera`. From the Luminancy root, run
+For every Luminancy update, keep the four checkouts side by side as `Luminancy`, `LuminancyAutomatons`, `LuminancyDeco` and `LuminancyChimera`. From the Luminancy root, run
 
 ```powershell
 .\gradlew.bat checkAddons
 ```
 
-This builds Luminancy, publishes its current version to local Maven and builds all three add-ons against it. A fresh Forge server under `run/addons/` runs Automatons bottle and tank checks, Deco's GameTests including crafting with Luminancy items, and Chimera's dependency and registry checks together. Automatons supplies the GuideME runtime. Test Luminancy separately without add-ons as well.
+This builds Luminancy, publishes its current version to local Maven and builds all three add-ons against it. A fresh Forge server under `run/addons/` runs Luminancy Automatons bottle and tank checks, Deco's GameTests including crafting with Luminancy items, and Chimera's dependency and registry checks together. Luminancy Automatons supplies the GuideME runtime. Test Luminancy separately without add-ons as well.
 
 Standalone builds need only the Luminancy checkout. Install each mod's production JAR separately from its own `build/libs/` directory. The JARs under `run/addons/` contain test code and are only for the development server.
 
@@ -394,4 +394,4 @@ Both instances must already exist under `%USERPROFILE%\curseforge\minecraft\Inst
 
 For one profile, run `.\tools\install_test_instance.ps1 -InstanceDirectory 'C:\path\to\instance' -TestedHash $testedHash`. Use the instance root containing the `mods` directory. This command waits for that profile to close.
 
-If the instance includes Automatons, update it to 0.23.6 or later before launching.
+If the instance includes Luminancy Automatons, update it to 0.24.0 or later before launching.

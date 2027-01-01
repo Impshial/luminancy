@@ -1,3 +1,7 @@
+# Luminancy 0.14.1
+
+- Updated spell targeting, Soul Vessel exclusions and add-on checks for Luminancy Automatons 0.24.0 and its new registry ID.
+
 # Luminancy 0.14.0
 
 - Added Soul Vessels and Soul Cradles. Both recipes work at a Crafting Table and the Artisan's Bench.

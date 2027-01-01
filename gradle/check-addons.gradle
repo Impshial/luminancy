@@ -23,23 +23,28 @@ def testJars = addons.collect { checkout, id ->
     }
 }
 
-// Automatons supplies GuideME and supports selecting multiple GameTest namespaces.
+// Luminancy Automatons supplies GuideME and supports selecting multiple GameTest namespaces.
 // Its paired build reads ../Luminancy/gradle.properties without raising its runtime minimum.
 tasks.register('checkAddons', GradleBuild) {
     group = 'verification'
     description = 'Build Luminancy and all three add-ons and run their Forge compatibility tests together.'
     dependsOn testJars
-    dir = file('../Automatons')
+    dir = file('../LuminancyAutomatons')
     tasks = ['build', 'runGameTestServer']
+    // The dedicated GameTest server needs no client asset downloads.
+    if (gradle.startParameter.offline) {
+        startParameter.excludedTaskNames = ['downloadMCMeta', 'downloadAssets']
+    }
     startParameter.projectProperties = [
         gameTestDirectory: instance.absolutePath,
-        gameTestNamespaces: (['automatons_bottles'] + addons.values()).join(',')
+        gameTestNamespaces: (['luminancy_automatons_bottles'] + addons.values()).join(',')
     ]
     doLast {
         // A Forge startup failure can return exit code zero without running the tests.
         def log = new File(instance, 'logs/latest.log')
         def output = log.isFile() ? log.getText('UTF-8') : ''
         if (!output.contains("Loaded Luminancy (luminancy) ${project.version}") ||
+                !output.contains('Loaded Luminancy Automatons (luminancy_automatons) ') ||
                 !output.contains('Loaded Luminancy Deco ') || !output.contains('Loaded Luminancy Chimera ') ||
                 !(output =~ /All [1-9][0-9]* required tests passed/)) {
             throw new GradleException("Incomplete add-on compatibility run. Check ${log}")

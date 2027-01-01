@@ -56,7 +56,7 @@ abstract class TimedSpell {
   static boolean eligible(ServerPlayer p,Mob m){
     return m!=null&&m.isAlive()&&!boss(m)&&!Spell.ally(p,m)&&!(m instanceof SpellCompanion)
         &&!(m instanceof TamableAnimal animal&&animal.isTame())
-        &&!net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(m.getType()).getNamespace().equals("automatons");
+        &&!net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(m.getType()).getNamespace().equals("luminancy_automatons");
   }
   static boolean hostile(ServerPlayer p,Mob m){return m instanceof Enemy&&eligible(p,m);}
   static Vec3 point(ServerPlayer p,int range){

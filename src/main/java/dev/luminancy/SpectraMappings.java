@@ -10,7 +10,7 @@ public final class SpectraMappings {
     for(var m:e.getMappings(ForgeRegistries.Keys.BLOCKS,Luminancy.MOD_ID))
       if(m.getKey().getPath().equals("pedestal"))m.remap(Optics.PLATFORM.get());
       else if(m.getKey().getPath().equals("wandcrafting_cradle"))m.remap(Magic.BLOCKS.get(Magic.Kind.WAND_CRAFTER).get());
-    for (var m : e.getMappings(ForgeRegistries.Keys.ITEMS,"automatons")) {
+    for (var m : e.getMappings(ForgeRegistries.Keys.ITEMS,"luminancy_automatons")) {
       switch (m.getKey().getPath()) {
         case "coal_piece" -> m.remap(Luminancy.COAL_PIECE.get());
         case "charcoal_piece" -> m.remap(Luminancy.CHARCOAL_PIECE.get());

@@ -182,9 +182,9 @@ public final class SoulChecks {
       MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(p,MAIN_HAND,e));
       check(!isOccupied(hand())&&!e.isRemoved(),"ineligible "+e.getType());
     }
-    EntityType.byString("automatons:lumberton").ifPresent(type->{
+    EntityType.byString("luminancy_automatons:lumberton").ifPresent(type->{
       for(String id:List.of("lumberton","guardington","utility_scooter")){
-        var m=(Mob)EntityType.byString("automatons:"+id).orElseThrow().create(world);
+        var m=(Mob)EntityType.byString("luminancy_automatons:"+id).orElseThrow().create(world);
         m.moveTo(target,0,0);world.addFreshEntity(m);
         check(!SoulStore.eligible(p,m),id+" excluded");m.discard();
       }

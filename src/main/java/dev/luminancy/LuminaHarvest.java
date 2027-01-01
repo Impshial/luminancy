@@ -21,7 +21,7 @@ public final class LuminaHarvest {
 
   private static final Map<String, Pending> pending = new LinkedHashMap<>();
 
-  // Some protection hooks (including Automatons) post a nested Forge break event
+  // Some protection hooks (including Luminancy Automatons) post a nested Forge break event
   // to query claims. That probe is not another harvest.
   private static final Set<String> checkingPermission = new HashSet<>();
 
