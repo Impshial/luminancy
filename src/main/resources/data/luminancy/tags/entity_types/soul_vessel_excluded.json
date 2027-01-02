@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "luminancy:wisp",
     {"id": "luminancy_automatons:lumberton", "required": false},
     {"id": "luminancy_automatons:guardington", "required": false},
     {"id": "luminancy_automatons:utility_scooter", "required": false}

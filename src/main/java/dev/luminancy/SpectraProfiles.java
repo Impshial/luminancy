@@ -65,7 +65,12 @@ public final class SpectraProfiles extends SimpleJsonResourceReloadListener {
     return blocks.getOrDefault(ForgeRegistries.BLOCKS.getKey(block),Map.of());
   }
   static Map<Optics.Color,Integer> lookup(ItemStack s){
-    if(s.isEmpty())return Map.of();var v=items.get(ForgeRegistries.ITEMS.getKey(s.getItem()));
+    if(s.isEmpty())return Map.of();
+    if(s.getItem() instanceof SampleJar){
+      var color=SampleJar.color(s);
+      return color==null?Map.of():Map.of(color,SampleJar.YIELD);
+    }
+    var v=items.get(ForgeRegistries.ITEMS.getKey(s.getItem()));
     return v!=null?v:s.getItem() instanceof BlockItem b?blocks.getOrDefault(ForgeRegistries.BLOCKS.getKey(b.getBlock()),Map.of()):Map.of();
   }
 }

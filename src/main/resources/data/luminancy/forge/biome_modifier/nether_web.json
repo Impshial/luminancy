@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_features",
+  "biomes": [
+    "minecraft:nether_wastes",
+    "minecraft:basalt_deltas",
+    "minecraft:soul_sand_valley"
+  ],
+  "features": [
+    "luminancy:nether_web"
+  ],
+  "step": "vegetal_decoration"
+}

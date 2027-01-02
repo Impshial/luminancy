@@ -1,3 +1,10 @@
+# Luminancy 0.15.0
+
+- Moved animated axe felling and the shared timber API into Luminancy. The Tree Felling imbuement still harvests logs directly. Use Automatons 0.24.1 or newer for worker integration.
+- Added Wisps, Lumirays, Nests and their Brood, Lumideer, White Widows, Nethermares, Ender Jellies and Ender Cubes.
+- Added reusable Sample Jars for capturing Wisps and extracting 250 SU on a Platform.
+- Added venison, antlers, Infused Apples and Antlers, membranes, Nest Hearts, Nether Silk and Webs, Ender Gel and teleporting Gel Blocks.
+
 # Luminancy 0.14.7
 
 - Added optional Binder reservations, settlement recovery and shared ritual rendering for add-ons.

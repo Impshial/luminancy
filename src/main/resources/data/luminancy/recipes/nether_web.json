@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S S",
+    " S ",
+    "S S"
+  ],
+  "key": {
+    "S": {
+      "item": "luminancy:nether_silk"
+    }
+  },
+  "result": {
+    "item": "luminancy:nether_web",
+    "count": 1
+  }
+}

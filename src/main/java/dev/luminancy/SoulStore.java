@@ -79,7 +79,7 @@ final class SoulStore extends SavedData {
   }
   static boolean eligible(ServerPlayer p,Mob m){
     var id=ForgeRegistries.ENTITY_TYPES.getKey(m.getType());
-    return (!(m instanceof SoulBinding.Display custom)||custom.canCapture()) && id!=null&&!m.getType().is(EXCLUDED)
+    return !(m instanceof Wisp) && (!(m instanceof SoulBinding.Display custom)||custom.canCapture()) && id!=null&&!m.getType().is(EXCLUDED)
         &&m.isAlive()&&!m.isRemoved()&&m.isAddedToWorld()&&m.level()==p.level()&&!m.isPassenger()&&!m.isVehicle()
         &&!(m instanceof Afterimage)&&!(m instanceof SpellCompanion)&&!TimedSpell.boss(m)&&!m.isLeashed()
         &&!(m instanceof AbstractVillager v&&v.getTradingPlayer()!=null)
@@ -183,6 +183,8 @@ final class SoulStore extends SavedData {
       var data=new CompoundTag();
       if(!mob.save(data)||!data.hasUUID("UUID")||data.contains("Passengers")||data.contains("Leash")
           ||data.contains("LuminancySlots"))return error(p,"unsafe");
+      // A released Nest uses the new ceiling, never its former natural spawn claim.
+      if(mob instanceof Nest)data.remove("Ceiling");
       // SimpleContainer.createTag omits empty slots and addItem merges stacks
       // on load. Preserve their positions as well as the mob's native save.
       if(mob instanceof InventoryCarrier carrier){
@@ -234,7 +236,8 @@ final class SoulStore extends SavedData {
         return error(player,"blocked");
       var mob=restore(level,data,Vec3.atBottomCenterOf(pos));
       if(mob==null)return error(player,"missing");
-      var box=mob.getBoundingBox();
+      if(mob instanceof Nest)mob.setPos(pos.getX()+.5,pos.getY()+1-mob.getBbHeight(),pos.getZ()+.5);
+      var box=Wildlife.placementBox(mob);
       if(!Double.isFinite(box.getSize())||box.getSize()>32||box.minY<level.getMinBuildHeight()||box.maxY>level.getMaxBuildHeight()
           ||!level.hasChunksAt(BlockPos.containing(box.minX,box.minY,box.minZ),BlockPos.containing(box.maxX,box.maxY,box.maxZ)))
         return error(player,"blocked");
@@ -244,7 +247,7 @@ final class SoulStore extends SavedData {
         if(!level.getWorldBorder().isWithinBounds(q))return error(player,"blocked");
         if(player!=null?!allowed(player,q):seat==null||!seat.permitted(level,q))return error(player,"denied");
       }
-      if(!level.noCollision(mob,box)||!level.isUnobstructed(mob)
+      if(!Wildlife.suitable(level,mob,box)||!level.noCollision(mob,box)||!level.isUnobstructed(mob)
           ||!level.getEntities(mob,box,e->e instanceof LivingEntity&&!e.isSpectator()).isEmpty())return error(player,"blocked");
       var visible=view(mob,data);
       if(visible.sizeInBytes()>MAX_VIEW)return error(player,"unsafe");
@@ -262,7 +265,7 @@ final class SoulStore extends SavedData {
       return error(player,"failed");
     }finally{store.busy.remove(uuid);}
   }
-  private static void effect(ServerLevel level,Mob mob,CompoundTag view,ServerPlayer p,InteractionHand hand,
+  static void effect(ServerLevel level,Mob mob,CompoundTag view,ServerPlayer p,InteractionHand hand,
                              SoulCradle.Seat seat,boolean release){
     var n=new CompoundTag();
     n.put("View",view);n.putBoolean("Release",release);n.putInt("Entity",mob.getId());

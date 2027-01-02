@@ -29,6 +29,10 @@ public final class SoulTransfer {
   private SoulTransfer(CompoundTag data,long start){
     this.data=data;this.start=start;release=data.getBoolean("Release");
   }
+  static boolean releasing(Entity entity){
+    var fx=active.get(entity.getId());
+    return fx!=null&&fx.release&&entity.level().getGameTime()-fx.start<TICKS;
+  }
   static void clear(){active.clear();SoulPreview.clear();}
   static void receive(CompoundTag n){
     var level=Minecraft.getInstance().level;

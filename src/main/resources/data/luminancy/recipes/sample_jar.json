@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GGG",
+    "G G",
+    "ISI"
+  ],
+  "key": {
+    "G": {
+      "item": "luminancy:binding_glass_pane"
+    },
+    "I": {
+      "item": "luminancy:infused_steel_ingot"
+    },
+    "S": {
+      "item": "luminancy:platform_socket"
+    }
+  },
+  "result": {
+    "item": "luminancy:sample_jar",
+    "count": 1
+  }
+}

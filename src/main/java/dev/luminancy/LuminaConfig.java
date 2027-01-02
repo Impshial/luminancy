@@ -3,6 +3,7 @@ package dev.luminancy;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class LuminaConfig {
+  public static final ForgeConfigSpec.IntValue FALL;
   public static final int SCAN_HEIGHT = 25;
   public static final float INFUSION_VOLUME = .60f;
   public static final int RUNE_LIFETIME = 10, RUNE_LIMIT = 2;
@@ -34,6 +35,7 @@ public final class LuminaConfig {
     addYield(b, "leaves", 0, 2);
     addYield(b, "grass", 0, 2);
     b.pop();
+    FALL = b.defineInRange("fallAnimationTicks",30,20,100);
     b.push("luminall");
     PLANT_RESERVE =
         b.comment(

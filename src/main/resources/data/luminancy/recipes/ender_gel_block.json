@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GGG",
+    "GGG",
+    "GGG"
+  ],
+  "key": {
+    "G": {
+      "item": "luminancy:ender_gel"
+    }
+  },
+  "result": {
+    "item": "luminancy:ender_gel_block",
+    "count": 1
+  }
+}

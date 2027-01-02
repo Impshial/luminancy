@@ -23,6 +23,8 @@ record ItemEmission(int level, int rgb) {
 
   static ItemEmission of(Entity carrier) {
     if (carrier.isSpectator()) return NONE;
+    if(carrier instanceof dev.luminancy.Wisp w)return new ItemEmission(14,w.color().rgb);
+    if(carrier instanceof dev.luminancy.EnderJelly j)return new ItemEmission(4+j.size()*2,0xba70ff);
     ItemEmission light = NONE;
     if (carrier instanceof LivingEntity living)
       light = stack(living.getMainHandItem(), carrier).mix(stack(living.getOffhandItem(), carrier));
@@ -39,6 +41,8 @@ record ItemEmission(int level, int rgb) {
     if (stack.isEmpty()) return NONE;
     var world = carrier.level();
     BlockPos pos = carrier.blockPosition();
+    var captive=dev.luminancy.SampleJar.color(stack);
+    if(captive!=null)return new ItemEmission(7,captive.rgb);
     ItemEmission light = NONE;
     if (stack.getItem() instanceof BlockItem item) {
       var state = item.getBlock().defaultBlockState();

@@ -127,6 +127,8 @@ public final class Luminancy {
     var info = context.getContainer().getModInfo();
     LogUtils.getLogger().info("Loaded {} ({}) {}", info.getDisplayName(), info.getModId(), info.getVersion());
     var bus = context.getModEventBus();
+    dev.luminancy.felling.Felling.register();
+    Wildlife.register(bus);
     Optics.register(bus);
     Ritual.register();
     ITEMS.register("lumite_ore", () -> new BlockItem(LUMITE_ORE.get(), new Item.Properties()));

@@ -32,6 +32,7 @@ public final class ExtractionCycles {
         ||source.tank.getFluidAmount()<EXTRACTION_COST_MB)return false;
     var trace=BeamTrace.extraction(source,p->!locked(w,p)&&permitted(w,p,player));
     if(trace.sample==null||trace.sample.stack().isEmpty()||locked(w,trace.sample.getBlockPos())||!permitted(w,trace.sample.getBlockPos(),player))return false;
+    if(trace.sample.stack().getItem() instanceof SampleJar && !SampleJar.valid(w,trace.sample.stack()))return false;
     var route=new BeamInterference.Route(trace.segments,trace.contacts);
     var conflicts=BeamInterference.conflicts(route,active.getOrDefault(w,List.of()).stream().map(Cycle::route).toList());
     var chunks=new HashSet<net.minecraft.world.level.ChunkPos>();
@@ -46,9 +47,10 @@ public final class ExtractionCycles {
       for(var viewer:viewers)LuminaNetwork.flash(viewer,flash);
       return false;
     }
+    if(trace.sample.stack().getItem() instanceof SampleJar)SampleJar.consume(w,trace.sample.stack());
     source.stopPreview();
     var state=new BeamState(UUID.randomUUID(),source.getBlockPos(),w.getGameTime(),true,List.copyOf(trace.segments),
-        trace.sample.getBlockPos(),trace.sample.take(),Map.copyOf(trace.gains));
+        trace.sample.getBlockPos(),trace.sample.commitExtraction(),Map.copyOf(trace.gains));
     source.tank.drain(EXTRACTION_COST_MB,IFluidHandler.FluidAction.EXECUTE);
     var cycle=new Cycle(trace,route,state,Set.copyOf(chunks),new HashSet<>(),new ExtractionDamage(state.segments()));
     active.computeIfAbsent(w,k->new ArrayList<>()).add(cycle);

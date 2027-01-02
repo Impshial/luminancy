@@ -14,6 +14,14 @@ public final class PlatformSampleRenderer implements BlockEntityRenderer<Platfor
     if(stack.isEmpty())return;
     double time=s.getLevel().getGameTime()+(double)partial;
     double erosion=impact==null?0:impact.erosion(time);
+    if(stack.getItem() instanceof dev.luminancy.SampleJar){
+      pose.pushPose();
+      pose.translate(.5,1,.5);
+      pose.scale(.375f,.375f,.375f);
+      JarRenderer.draw(stack,time,erosion,pose,buffers,light);
+      pose.popPose();
+      return;
+    }
     if(erosion>=1)return;
     if(impact!=null)cycle=impact.beam();
     pose.pushPose();pose.translate(.5,1.25,.5);

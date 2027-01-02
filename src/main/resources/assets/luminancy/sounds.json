@@ -1,4 +1,119 @@
 {
+  "wisp": {
+    "subtitle": "subtitles.luminancy.wisp",
+    "sounds": [
+      {
+        "name": "minecraft:entity.allay.ambient_without_item",
+        "type": "event",
+        "pitch": 1.4
+      }
+    ]
+  },
+  "lumiray": {
+    "subtitle": "subtitles.luminancy.lumiray",
+    "sounds": [
+      {
+        "name": "minecraft:entity.dolphin.ambient_water",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "nest_pulse": {
+    "subtitle": "subtitles.luminancy.nest_pulse",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.heartbeat",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "nest_scratch": {
+    "subtitle": "subtitles.luminancy.nest_scratch",
+    "sounds": [
+      {
+        "name": "minecraft:entity.silverfish.step",
+        "type": "event",
+        "pitch": 0.65
+      }
+    ]
+  },
+  "nest_alarm": {
+    "subtitle": "subtitles.luminancy.nest_alarm",
+    "sounds": [
+      {
+        "name": "minecraft:entity.wither.hurt",
+        "type": "event",
+        "pitch": 1.4
+      }
+    ]
+  },
+  "brood": {
+    "subtitle": "subtitles.luminancy.brood",
+    "sounds": [
+      {
+        "name": "minecraft:entity.bee.loop",
+        "type": "event",
+        "pitch": 1.6
+      }
+    ]
+  },
+  "lumideer": {
+    "subtitle": "subtitles.luminancy.lumideer",
+    "sounds": [
+      {
+        "name": "minecraft:entity.goat.ambient",
+        "type": "event",
+        "pitch": 1.18
+      }
+    ]
+  },
+  "jelly": {
+    "subtitle": "subtitles.luminancy.jelly",
+    "sounds": [
+      {
+        "name": "minecraft:entity.allay.ambient_with_item",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "cube": {
+    "subtitle": "subtitles.luminancy.cube",
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.jump",
+        "type": "event",
+        "pitch": 0.72
+      },
+      {
+        "name": "minecraft:entity.dolphin.ambient_water",
+        "type": "event",
+        "pitch": 0.57
+      }
+    ]
+  },
+  "blink": {
+    "subtitle": "subtitles.luminancy.blink",
+    "sounds": [
+      {
+        "name": "minecraft:entity.enderman.teleport",
+        "type": "event",
+        "pitch": 1.24
+      }
+    ]
+  },
+  "gel": {
+    "subtitle": "subtitles.luminancy.gel",
+    "sounds": [
+      {
+        "name": "minecraft:block.slime_block.fall",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
   "binder_whoosh": {
     "subtitle": "subtitles.luminancy.binder_whoosh",
     "sounds": ["luminancy:binder_whoosh"]

@@ -32,6 +32,14 @@ public final class PlatformSample extends BlockEntity {
   private LazyOptional<IItemHandler> topInput=LazyOptional.of(()->new SampleInput(true));
   public PlatformSample(BlockPos p,BlockState s){super(SpectraEquipment.SAMPLE.get(),p,s);}
   public ItemStack stack(){return stack;}
+  // Only live extraction consumes the contents. Retrieval and breaking take the whole jar.
+  ItemStack commitExtraction(){
+    if(!(stack.getItem() instanceof SampleJar))return take();
+    var filled=stack;
+    stack=SampleJar.empty(filled);
+    sync();
+    return filled;
+  }
   public ItemStack take(){var old=stack;stack=ItemStack.EMPTY;overheadFeed=null;sync();return old;}
   boolean fedThrough(BlockState state){
     return overheadFeed!=null&&overheadFeed.equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
@@ -93,7 +101,7 @@ public final class PlatformSample extends BlockEntity {
     if(held.isEmpty()&&!s.stack.isEmpty()){player.setItemInHand(hand,s.take());return InteractionResult.CONSUME;}
     if(!held.isEmpty()&&s.stack.isEmpty()){
       GuideProgress.mark(sp,"sample");
-      s.displayOne(held);if(!player.getAbilities().instabuild)held.shrink(1);return InteractionResult.CONSUME;
+      s.displayOne(held);if(!player.getAbilities().instabuild||SampleJar.occupied(held))held.shrink(1);return InteractionResult.CONSUME;
     }
     return InteractionResult.FAIL;
   }
