@@ -21,6 +21,8 @@ public final class SpectraReservoirRenderer implements BlockEntityRenderer<Spect
     var state=d.mounted()?RitualView.forPylon(pos.below()):null;
     float t=RitualView.mountFrame(state,pos.below(),level.getGameTime(),partial);
     pose.pushPose();
+    var binding=BindingEffects.mount(pos.below());
+    if(binding!=null)t=binding.frame(partial);
     if(d.mounted())pose.translate(0,RitualMotion.cap(t),0);
     reservoir(pose,buffers,level.getGameTime(),pos.asLong(),contents.color(),
         displayed(d,state,t),LuminaConfig.RESERVOIR_SU.get());
@@ -32,12 +34,16 @@ public final class SpectraReservoirRenderer implements BlockEntityRenderer<Spect
     pose.popPose();
   }
   private static float displayed(SpectraReservoirBlockEntity d,RitualAreas.State state,float t){
+    var binding=BindingEffects.mount(d.getBlockPos().below());
+    if(binding!=null)return RitualMotion.units(t,d.contents().units(),binding.debit(),binding.paid());
     return RitualMotion.units(t,d.contents().units(),state==null?0:state.lane(d.getBlockPos().below()),state!=null && state.paid());
   }
   public static net.minecraft.network.chat.Component label(SpectraReservoirBlockEntity d){
     var pos=d.getBlockPos().below();
     var state=d.mounted()?RitualView.forPylon(pos):null;
     float t=RitualView.mountFrame(state,pos,d.getLevel().getGameTime(),net.minecraft.client.Minecraft.getInstance().getFrameTime());
+    var binding=BindingEffects.mount(pos);
+    if(binding!=null)t=binding.frame(net.minecraft.client.Minecraft.getInstance().getFrameTime());
     return new SpectraContents(d.contents().color(),Math.round(displayed(d,state,t))).label(LuminaConfig.RESERVOIR_SU.get());
   }
   static void reservoir(PoseStack pose,MultiBufferSource buffers,long ticks,long offset,Optics.Color color,float units,int capacity){

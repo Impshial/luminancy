@@ -1,3 +1,7 @@
+# Luminancy 0.14.7
+
+- Added optional Binder reservations, settlement recovery and shared ritual rendering for add-ons.
+
 # Luminancy 0.14.6
 
 - Added a read-only Binder check so add-ons can verify live captures without releasing creatures or reading private records.

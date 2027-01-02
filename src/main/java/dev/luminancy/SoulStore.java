@@ -41,9 +41,10 @@ final class SoulStore extends SavedData {
     for(var world:level.getServer().getAllLevels())if(world.getEntity(uuid)!=null)return false;
     return true;
   }
-  private final Map<UUID,CompoundTag> records=new HashMap<>();
-  private final Set<UUID> suspended=new HashSet<>(), busy=new HashSet<>();
-  private static SoulStore get(ServerLevel level){
+  final Map<UUID,CompoundTag> records=new HashMap<>();
+  final Set<UUID> suspended=new HashSet<>(), busy=new HashSet<>();
+  long checkpoint;
+  static SoulStore get(ServerLevel level){
     return level.getServer().overworld().getDataStorage().computeIfAbsent(SoulStore::read,SoulStore::new,"luminancy_souls");
   }
   // Older stacks also have a ticket, but their View omits custom names.
@@ -62,7 +63,9 @@ final class SoulStore extends SavedData {
   }
   private static SoulStore read(CompoundTag n){
     var store=new SoulStore();
+    store.checkpoint=n.getLong("Checkpoint");
     for(String id:n.getAllKeys()){
+      if(id.equals("Checkpoint"))continue;
       var mob=n.getCompound(id);
       store.records.put(UUID.fromString(id),mob);
       if(mob.hasUUID("UUID"))store.suspended.add(mob.getUUID("UUID"));
@@ -70,12 +73,13 @@ final class SoulStore extends SavedData {
     return store;
   }
   @Override public CompoundTag save(CompoundTag n){
+    n.putLong("Checkpoint",checkpoint);
     records.forEach((key,mob)->n.put(key.toString(),mob));
     return n;
   }
   static boolean eligible(ServerPlayer p,Mob m){
     var id=ForgeRegistries.ENTITY_TYPES.getKey(m.getType());
-    return id!=null&&!m.getType().is(EXCLUDED)
+    return (!(m instanceof SoulBinding.Display custom)||custom.canCapture()) && id!=null&&!m.getType().is(EXCLUDED)
         &&m.isAlive()&&!m.isRemoved()&&m.isAddedToWorld()&&m.level()==p.level()&&!m.isPassenger()&&!m.isVehicle()
         &&!(m instanceof Afterimage)&&!(m instanceof SpellCompanion)&&!TimedSpell.boss(m)&&!m.isLeashed()
         &&!(m instanceof AbstractVillager v&&v.getTradingPlayer()!=null)
@@ -90,10 +94,11 @@ final class SoulStore extends SavedData {
     "HasPumpkin","Pumpkin","AngerTime","MainGene","HiddenGene","LeftHanded","NoAI",
     "GlowingEyes","SkeletonType","IsImmuneToZombification","IsChickenJockey","IsBabyZombie"
   };
-  private static CompoundTag view(Mob m,CompoundTag saved){
+  static CompoundTag view(Mob m,CompoundTag saved){
     var view=new CompoundTag();
     for(var k:LOOK)if(saved.contains(k))view.put(k,saved.get(k).copy());
     if(m instanceof TamableAnimal pet)view.putBoolean("Tamed",pet.isTame());
+    if(m instanceof SoulBinding.Display custom)custom.writeDisplay(view);
     view.putFloat("Health",m.getHealth());view.putFloat("MaxHP",m.getMaxHealth());
     // Use just the equipment's public appearance. Strip storage components
     // even from nested equipment, such as a carried shulker box.
@@ -122,7 +127,7 @@ final class SoulStore extends SavedData {
         &&mob.getType()==EntityType.by(data).orElse(null)&&!mob.isVehicle()&&!mob.isPassenger()
         &&Float.compare(mob.getHealth(),data.getFloat("Health"))==0;
   }
-  private static Mob restore(ServerLevel l,CompoundTag saved,Vec3 where){
+  static Mob restore(ServerLevel l,CompoundTag saved,Vec3 where){
     var n=saved.copy();
     ListTag pos=new ListTag(),motion=new ListTag();
     for(double d:new double[]{where.x,where.y,where.z}){
@@ -137,7 +142,7 @@ final class SoulStore extends SavedData {
       m.getAttributes().load(saved.getList("Attributes",Tag.TAG_COMPOUND));
       m.setHealth(saved.getFloat("Health"));
     }
-    if(!same(m,saved))return null;
+    if(!same(m,saved)||m instanceof SoulBinding.Display custom&&!custom.canCapture())return null;
     if(saved.contains("LuminancySlots")){
       if(!(m instanceof InventoryCarrier carrier))return null;
       var slots=saved.getList("LuminancySlots",Tag.TAG_COMPOUND);
@@ -157,7 +162,7 @@ final class SoulStore extends SavedData {
 
   // Exercise the actual save format before removing the live mob. A tag can
   // fit the heap estimate yet contain strings or nesting NBT cannot persist.
-  private static boolean serializable(CompoundTag data){
+  static boolean serializable(CompoundTag data){
     if(data.sizeInBytes()>MAX_SAVE)return false;
     try{
       var bytes=new ByteArrayOutputStream();
@@ -222,7 +227,7 @@ final class SoulStore extends SavedData {
     var data=store.records.get(ticket);
     if(data==null||!data.hasUUID("UUID"))return error(player,"missing");
     var uuid=data.getUUID("UUID");
-    if(!store.busy.add(uuid))return error(player,"duplicate");
+    if(SoulBinding.reserved(store,ticket)||!store.busy.add(uuid))return error(player,"duplicate");
     try{
       for(var world:level.getServer().getAllLevels())if(world.getEntity(uuid)!=null)return error(player,"duplicate");
       if(!level.hasChunkAt(pos)||level.isOutsideBuildHeight(pos)||!level.getWorldBorder().isWithinBounds(pos))

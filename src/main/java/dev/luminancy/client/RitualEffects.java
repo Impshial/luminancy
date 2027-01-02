@@ -67,14 +67,14 @@ final class RitualEffects {
         if(be==null || !be.reservoir())continue;
         var color=be.vessel().contents().color();
         if(color==null)continue;
-        if(pass==0)mist(out,matrix,i,t,color.rgb);
+        if(pass==0)mist(out,matrix,i,t,color.rgb,Ritual.OFFSETS.get(i));
         else RitualLightning.cloud(out,matrix,i,state.center().asLong()^state.start(),t,color.rgb);
       }
       buffers.endBatch(type);
     }
   }
-  private static void mist(VertexConsumer out,Matrix4f m,int lane,float t,int rgb){
-    Vec3 from=source(lane,t),to=orbitEntry(lane),delta=to.subtract(from);
+  static void mist(VertexConsumer out,Matrix4f m,int lane,float t,int rgb,net.minecraft.core.BlockPos offset){
+    Vec3 from=new Vec3(offset.getX()+.5,2+cap(t),offset.getZ()+.5),to=orbit(azimuth(offset),0,0),delta=to.subtract(from);
     var sideways=new Vec3(-delta.z,0,delta.x).normalize();
     var camera=Minecraft.getInstance().gameRenderer.getMainCamera();
     var right=new Vec3(camera.getLeftVector()).scale(-1);
@@ -106,7 +106,7 @@ final class RitualEffects {
     if(t<55)return;
     // Continue the soft plume around the whole set. Stagger ages so the cloud grows
     // from the inlet and the last puffs keep circulating after the Reservoir drains.
-    double entry=azimuth(Ritual.OFFSETS.get(lane));
+    double entry=azimuth(offset);
     int count=40+32*density();
     for(int n=0;n<count;n++){
       float age=(t-55+n*ORBIT_LIFETIME/count)%ORBIT_LIFETIME;

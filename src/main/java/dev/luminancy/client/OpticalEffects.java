@@ -174,6 +174,7 @@ public final class OpticalEffects {
   public static void lights(ClientLevel w,Map<Object,LightSources.Moving> lights){
     storeLights(w,lights);
     RitualView.lights(w,lights);
+    BindingEffects.lights(w,lights);
   }
   private static void beamLights(Map<Object,LightSources.Moving> lights,UUID id,BlockPos sampleAt,double age,List<BeamLeg> path){
       var sample=Vec3.atBottomCenterOf(sampleAt).add(0,1.25,0);

@@ -76,7 +76,7 @@ public final class SoulCradle extends BaseEntityBlock {
       return InteractionResult.FAIL;
     }
     if(l.isClientSide)return InteractionResult.SUCCESS;
-    if(!(player instanceof ServerPlayer p)||!allowed(p,pos)||!p.canReach(pos,0)||seat.busy)return error(player,"denied");
+    if(!(player instanceof ServerPlayer p)||!allowed(p,pos)||!p.canReach(pos,0)||seat.busy||SoulBinding.locked(l,pos))return error(player,"denied");
     if(!held.isEmpty()){
       if(!seat.stack.isEmpty())return error(p,"seated");
       if(isOccupied(held)&&held.getCount()!=1)return error(p,"unsafe");
@@ -99,7 +99,7 @@ public final class SoulCradle extends BaseEntityBlock {
     if(power==s.getValue(BlockStateProperties.POWERED))return;
     // Latch the edge before trying a release. A failed attempt spends the pulse too.
     if(!level.setBlock(pos,s.setValue(BlockStateProperties.POWERED,power),Block.UPDATE_CLIENTS))return;
-    if(power&&level.getBlockEntity(pos) instanceof Seat seat&&!seat.busy&&isOccupied(seat.stack)&&seat.permitted(level,pos)){
+    if(power&&!SoulBinding.locked(level,pos)&&level.getBlockEntity(pos) instanceof Seat seat&&!seat.busy&&isOccupied(seat.stack)&&seat.permitted(level,pos)){
       if(net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new RedstoneRelease(level,pos,s)))return;
       seat.busy=true;
       try{
@@ -141,7 +141,7 @@ public final class SoulCradle extends BaseEntityBlock {
           && level.getBlockEntity(worldPosition)==this && allowed(player,worldPosition);
     }
     public void setVessel(ServerPlayer player,ItemStack next){
-      if(!accessibleBy(player) || !next.isEmpty() && (!isVessel(next) || next.getCount()!=1))
+      if(SoulBinding.locked(level,worldPosition)||!accessibleBy(player) || !next.isEmpty() && (!isVessel(next) || next.getCount()!=1))
         throw new IllegalStateException("Invalid Soul Cradle transfer");
       stack=next;
       owner=stack.isEmpty()?null:player.getUUID();

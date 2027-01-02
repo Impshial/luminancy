@@ -42,7 +42,9 @@ final class RitualLightning {
 
   static void cloud(VertexConsumer out,Matrix4f matrix,int lane,long seed,float t,int rgb){
     // Only light short stretches of the mist. Its leading and trailing edges travel with the flow.
-    Vec3 from=source(lane,t),to=orbitEntry(lane);
+    cloud(out,matrix,lane,seed,t,rgb,source(lane,t),orbitEntry(lane));
+  }
+  static void cloud(VertexConsumer out,Matrix4f matrix,int lane,long seed,float t,int rgb,Vec3 from,Vec3 to){
     for(int i=0;i<(density()==1?1:2);i++){
       float clock=t+lane*3+i*6;
       int cycle=(int)(clock/13);
@@ -79,6 +81,10 @@ final class RitualLightning {
     bolt(out,matrix,center.add(side.scale(.15)),origin.add(side.scale(.29)),random,pulse,rgb);
   }
 
+  static void impact(VertexConsumer out,Matrix4f matrix,Vec3 center,long seed,float age){
+    float strength=strike(age);
+    if(strength>0)bolt(out,matrix,center.add(0,4,0),center,new Random(seed),strength,0xffffff);
+  }
   private static void bolt(VertexConsumer out,Matrix4f matrix,Vec3 a,Vec3 b,Random random,float intensity,int rgb){
     var delta=b.subtract(a);
     double length=delta.length();

@@ -64,6 +64,8 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
       int lane=state==null?0:state.lane(pos);
       float elapsed=RitualView.mountFrame(state,pos,level.getGameTime(),partial);
       if(state!=null && state.running(level.getGameTime()))light=LightTexture.FULL_BRIGHT;
+      var binding=BindingEffects.mount(pos);
+      if(binding!=null){elapsed=binding.frame(partial);lane=binding.debit();light=LightTexture.FULL_BRIGHT;}
       float height=cap(elapsed);
       if(height<=0) model("pylon",entity,pose,stone,light,overlay);
       else {
@@ -84,6 +86,27 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
       var quote=RitualView.quote(area);
       boolean ready=quote!=null && quote.ready();
       int rgb=area.start()>=0 || ready?0xffffff:quote==null?0x643785:0xffae34;
+      rings(level,partial,pose,buffers,t,ready,rgb,pos.asLong()^area.start());
+      if(area.running(level.getGameTime()))RitualEffects.catalystFlight(level,t,partial,pose,buffers,area);
+      var burst=RitualView.burst(area.center(),level.getGameTime());
+      if(burst!=null)RitualEffects.burst(pose.last().pose(),buffers,burst.center(),burst.progress(level.getGameTime(),partial));
+    }
+    var stack=entity.stack();
+    if(stack.isEmpty()) return;
+    light=area!=null && area.running(level.getGameTime())?LightTexture.FULL_BRIGHT
+        :LevelRenderer.getLightColor(level,pos.above(lift>.5f ? 2 : 1));
+    boolean block=stack.getItem() instanceof BlockItem;
+    pose.pushPose(); pose.translate(.5,Mth.lerp(lift,block ? 1.52f : AltarTarget.HEIGHT,TOP),.5);
+    pose.mulPose(Axis.YP.rotationDegrees(((level.getGameTime()%360)+partial)*2));
+    var ability=displayedImbuement(entity,area,level.getGameTime());
+    if(ability!=null)renderName(mc.font,ability,pose,buffers);
+    if(block)pose.scale(1.45f,1.45f,1.45f);
+    mc.getItemRenderer().renderStatic(stack,ItemDisplayContext.FIXED,Math.max(light,LightTexture.pack(10,0)),overlay,pose,buffers,level,0);
+    pose.popPose();
+  }
+  static void rings(net.minecraft.world.level.Level level,float partial,PoseStack pose,MultiBufferSource buffers,
+                    float t,boolean ready,int rgb,long seed){
+      float lift=lift(t);
       float clock=level.getGameTime()%720+partial;
       pose.pushPose(); pose.translate(.5,Mth.lerp(lift,REST,TOP),.5);
       var out=buffers.getBuffer(SpectraBeamMaterial.RITUAL_RING);
@@ -114,23 +137,7 @@ public final class RitualRenderer implements BlockEntityRenderer<RitualEntity> {
       pose.popPose();
       if(t>10&&t<Ritual.FRAMES)blur(buffers.getBuffer(SpectraBeamMaterial.GUIDE),pose.last().pose(),t);
       if(charge(t)>0)RitualLightning.rings(buffers.getBuffer(SpectraBeamMaterial.SAMPLE_GLOW),pose.last().pose(),
-          pos.asLong()^area.start(),t);
-      if(area.running(level.getGameTime()))RitualEffects.catalystFlight(level,t,partial,pose,buffers,area);
-      var burst=RitualView.burst(area.center(),level.getGameTime());
-      if(burst!=null)RitualEffects.burst(pose.last().pose(),buffers,burst.center(),burst.progress(level.getGameTime(),partial));
-    }
-    var stack=entity.stack();
-    if(stack.isEmpty()) return;
-    light=area!=null && area.running(level.getGameTime())?LightTexture.FULL_BRIGHT
-        :LevelRenderer.getLightColor(level,pos.above(lift>.5f ? 2 : 1));
-    boolean block=stack.getItem() instanceof BlockItem;
-    pose.pushPose(); pose.translate(.5,Mth.lerp(lift,block ? 1.52f : AltarTarget.HEIGHT,TOP),.5);
-    pose.mulPose(Axis.YP.rotationDegrees(((level.getGameTime()%360)+partial)*2));
-    var ability=displayedImbuement(entity,area,level.getGameTime());
-    if(ability!=null)renderName(mc.font,ability,pose,buffers);
-    if(block)pose.scale(1.45f,1.45f,1.45f);
-    mc.getItemRenderer().renderStatic(stack,ItemDisplayContext.FIXED,Math.max(light,LightTexture.pack(10,0)),overlay,pose,buffers,level,0);
-    pose.popPose();
+          seed,t);
   }
   static Imbuement displayedImbuement(RitualEntity altar,RitualAreas.State area,long now){
     // At impact the selection clears. Keep the installed name through spin-down and descent.

@@ -27,10 +27,11 @@ public final class SpectraReservoirBlockEntity extends BlockEntity {
   public SpectraContents contents(){return contents;}
   public boolean mounted(){return getBlockState().getValue(SpectraReservoirBlock.MOUNTED);}
   boolean locked(){return mounted() && level instanceof net.minecraft.server.level.ServerLevel server
-      && RitualAreas.get(server).locked(worldPosition.below(),server.getGameTime());}
-  void settle(SpectraContents value){initialized=true;contents=value;setChanged();StorageLight.refresh(this);}
+      && (SoulBinding.locked(server,worldPosition) || RitualAreas.get(server).locked(worldPosition.below(),server.getGameTime()));}
+  void stage(SpectraContents value){initialized=true;contents=value;}
+  void settle(SpectraContents value){stage(value);setChanged();StorageLight.refresh(this);}
   void sync(){if(level!=null&&!level.isClientSide)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),2);}
-  public void set(SpectraContents value){settle(value);sync();}
+  public void set(SpectraContents value){if(!locked()){settle(value);sync();}}
   @Override public net.minecraft.world.phys.AABB getRenderBoundingBox(){
     return new net.minecraft.world.phys.AABB(worldPosition).expandTowards(0,mounted()?.5:0,0);
   }
